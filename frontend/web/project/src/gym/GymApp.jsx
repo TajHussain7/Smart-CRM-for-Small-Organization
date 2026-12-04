@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react'
 import {
-  getGymDashboard,
   getMembers,
   createMember,
+  updateMember,
   renewMember as apiRenewMember,
   getGymReports,
 } from '../api/gym.js'
@@ -15,14 +15,6 @@ const plans = [
   { name: 'STANDARD', label: 'Standard', price: 5000, description: 'Basic gym floor and cardio equipment access.' },
   { name: 'PREMIUM', label: 'Premium', price: 8000, description: 'All access: strength machines, group classes, locker.' },
   { name: 'ANNUAL', label: 'Annual Pass', price: 60000, description: 'Best value 1-year unlimited fitness pass.' },
-]
-
-const navigation = [
-  ['dashboard', 'Overview', 'grid'],
-  ['members', 'Members', 'users'],
-  ['renewal', 'Membership Renewal', 'renew'],
-  ['training', 'Training Sessions', 'gym'],
-  ['reports', 'Reports & Analytics', 'chart'],
 ]
 
 function Icon({ name }) {
@@ -87,128 +79,6 @@ function Panel({ title, action, children, className = '' }) {
       </div>
       {children}
     </section>
-  )
-}
-
-function Metrics({ summary }) {
-  const rows = [
-    { label: 'TOTAL MEMBERS', value: (summary?.totalMembers ?? 0).toString(), note: 'Enrolled members' },
-    { label: 'ACTIVE MEMBERS', value: (summary?.activeMembers ?? 0).toString(), note: 'Current active plans' },
-    { label: 'EXPIRING SOON', value: (summary?.expiringSoon ?? 0).toString(), note: 'Within next 7 days' },
-    { label: 'SESSIONS TODAY', value: (summary?.sessionsToday ?? 0).toString(), note: 'Scheduled sessions' },
-  ]
-
-  return (
-    <div className="g-metrics">
-      {rows.map((item, i) => (
-        <section key={item.label}>
-          <div>
-            <span className="g-eyebrow">{item.label}</span>
-            <strong>{item.value}</strong>
-            <small>{item.note}</small>
-          </div>
-          <span className={`g-stat-icon tone-${i}`}>
-            <Icon name={['users', 'chart', 'renew', 'gym'][i]} />
-          </span>
-        </section>
-      ))}
-    </div>
-  )
-}
-
-function Revenue() {
-  const [period, setPeriod] = useState('Last 30 Days')
-  const periods = {
-    'Last 30 Days': { labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'], values: [58, 76, 86, 72] },
-    'Last 3 Months': { labels: ['Aug', 'Sep', 'Oct'], values: [54, 72, 91] },
-    'Last 6 Months': { labels: ['May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct'], values: [35, 49, 62, 57, 78, 95] },
-  }
-  const data = periods[period]
-
-  return (
-    <Panel
-      title="Revenue Trend"
-      action={
-        <select aria-label="Revenue period" value={period} onChange={e => setPeriod(e.target.value)}>
-          {Object.keys(periods).map(p => (
-            <option key={p}>{p}</option>
-          ))}
-        </select>
-      }
-    >
-      <div className="g-chart-summary">
-        <strong>Rs. 75,000</strong>
-        <span>Estimated monthly fitness revenue · {period.toLowerCase()}</span>
-      </div>
-      <div className="g-bars">
-        {data.values.map((v, i) => (
-          <div key={data.labels[i]}>
-            <div className="g-bar" style={{ height: `${v}%` }} title={`Relative revenue: ${v}`} />
-            <small>{data.labels[i]}</small>
-          </div>
-        ))}
-      </div>
-    </Panel>
-  )
-}
-
-function Overview({ summary }) {
-  const recentMembers = summary?.recentMembers || []
-  const planBreakdown = summary?.planBreakdown || []
-
-  return (
-    <>
-      <Metrics summary={summary} />
-      <div className="g-columns">
-        <Revenue />
-        <Panel title="Membership Plan Breakdown">
-          <p className="g-muted">Current member distribution</p>
-          {planBreakdown.map(item => (
-            <div className="g-growth" key={item.plan}>
-              <div>
-                <span>{item.plan}</span>
-                <strong>{item.count} members</strong>
-              </div>
-              <div className="g-track">
-                <span
-                  style={{
-                    width: `${Math.min(100, item.count * 20)}%`,
-                    background: item.plan === 'PREMIUM' ? '#0755D7' : '#007A89',
-                  }}
-                />
-              </div>
-            </div>
-          ))}
-          {!planBreakdown.length && <p className="g-empty">No active plans recorded yet.</p>}
-        </Panel>
-      </div>
-
-      <Panel title="Recent Members">
-        <div className="g-table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Member</th>
-                <th>Plan</th>
-                <th>Phone</th>
-                <th>Expiry</th>
-              </tr>
-            </thead>
-            <tbody>
-              {recentMembers.map(row => (
-                <tr key={row._id || row.id}>
-                  <td><strong>{row.name}</strong></td>
-                  <td>{row.plan}</td>
-                  <td>{row.phone}</td>
-                  <td>{row.expiryDate ? row.expiryDate.split('T')[0] : 'Active'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {!recentMembers.length && <p className="g-empty">No members enrolled yet.</p>}
-        </div>
-      </Panel>
-    </>
   )
 }
 
@@ -278,7 +148,7 @@ function Members({ members }) {
   )
 }
 
-function AddMember({ onAdd }) {
+function AddMember({ onAdd, member }) {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -309,24 +179,24 @@ function AddMember({ onAdd }) {
 
   return (
     <div className="g-form-layout">
-      <Panel title="Member Registration">
+      <Panel title={member ? "Edit Member" : "Member Registration"}>
         <form className="g-form" onSubmit={submit}>
           <div className="g-form-grid">
             <label>
               Full Name
-              <input name="name" type="text" required maxLength={100} placeholder="e.g. Usman Ali" />
+              <input name="name" defaultValue={member?.name} type="text" minLength={2} required maxLength={100} placeholder="e.g. Usman Ali" />
             </label>
             <label>
               Phone Number
-              <input name="phone" type="tel" required placeholder="e.g. 03001234567" />
+              <input name="phone" defaultValue={member?.phone} type="tel" minLength={10} required placeholder="e.g. 03001234567" />
             </label>
             <label>
               Email Address (Optional)
-              <input name="email" type="email" placeholder="e.g. usman@gmail.com" />
+              <input name="email" defaultValue={member?.email} type="email" placeholder="e.g. usman@gmail.com" />
             </label>
             <label>
               Membership Plan
-              <select name="plan" required defaultValue="STANDARD">
+              <select name="plan" required defaultValue={member?.plan || "STANDARD"}>
                 {plans.map(p => (
                   <option key={p.name} value={p.name}>
                     {p.label} (Rs. {p.price.toLocaleString()})
@@ -339,7 +209,7 @@ function AddMember({ onAdd }) {
           <div className="g-form-footer">
             <a className="g-button secondary" href="#gym-members">Cancel</a>
             <button className="g-button" type="submit" disabled={loading}>
-              {loading ? 'Adding Member...' : 'Add Member'}
+              {loading ? 'Saving...' : member ? 'Save Changes' : 'Add Member'}
             </button>
           </div>
         </form>
@@ -368,6 +238,7 @@ function Profile({ member }) {
           <p>{member.membershipId} · Joined {member.startDate ? member.startDate.split('T')[0] : 'Recently'}</p>
         </div>
         <Badge status={member.status} />
+        <a className="g-button secondary" href={`#gym-edit-member/${member._id || member.id}`}>Edit Member</a>
         <a className="g-button" href={`#gym-renewal/${member._id || member.id}`}>Renew Membership</a>
       </div>
       <div className="g-columns">
@@ -473,8 +344,8 @@ function Renewal({ members, initialId, onRenewed }) {
         </Panel>
       </div>
 
-      <Panel title="Payment Summary" className="g-summary">
-        <p className="g-muted">{planInfo.label} Renewal</p>
+      <Panel title="Renewal Summary" className="g-summary">
+        <p className="g-muted">{planInfo.label} Renewal</p><p>This action extends membership only; it does not record a payment. Displayed fees are reference prices.</p>
         <dl>
           <div>
             <dt>Renewal Fee</dt>
@@ -496,12 +367,16 @@ function Renewal({ members, initialId, onRenewed }) {
 
 function Reports() {
   const [reports, setReports] = useState(null)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     getGymReports()
       .then(res => setReports(res))
-      .catch(err => console.error('Failed to load gym reports:', err))
+      .catch(err => setError(err.message || 'Failed to load gym reports.'))
   }, [])
+
+  if (error) return <p role="alert">{error}</p>
+  if (!reports) return <p role="status">Loading gym reports...</p>
 
   const totalMembers = reports?.totalMembers ?? 0
   const newSignups = reports?.newSignups30Days ?? 0
@@ -529,7 +404,7 @@ function Reports() {
       </div>
 
       <div className="g-columns">
-        <Revenue />
+        <Panel title="Training"><p>Manage scheduled sessions and attendance status.</p><a href="#gym-training">Open training sessions →</a></Panel>
         <Panel title="Plan Distribution">
           {(reports?.planBreakdown || []).map(p => (
             <div className="g-growth" key={p.plan}>
@@ -551,21 +426,18 @@ function Reports() {
 
 export default function GymApp({ route }) {
   const [members, setMembers] = useState([])
-  const [summary, setSummary] = useState(null)
   const [notice, setNotice] = useState('')
-  const [menu, setMenu] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [reload, setReload] = useState(0)
 
   async function loadGymData() {
     try {
-      const [membersRes, dashRes] = await Promise.all([
-        getMembers(),
-        getGymDashboard(),
-      ])
+      const membersRes = await getMembers()
       const mList = Array.isArray(membersRes) ? membersRes : membersRes?.data || []
       setMembers(mList)
-      setSummary(dashRes)
     } catch (err) {
-      console.error('Failed to load gym data:', err)
+      setError(err.message || 'Failed to load gym data.')
     }
   }
 
@@ -573,26 +445,26 @@ export default function GymApp({ route }) {
     let mounted = true
     async function fetchData() {
       try {
-        const [membersRes, dashRes] = await Promise.all([getMembers(), getGymDashboard()])
+        const membersRes = await getMembers()
         if (!mounted) return
         const mList = Array.isArray(membersRes) ? membersRes : membersRes?.data || []
         setMembers(mList)
-        setSummary(dashRes)
+          setError('')
       } catch (err) {
-        console.error('Failed to load gym data:', err)
+        if (mounted) setError(err.message || 'Failed to load gym data.')
       }
     }
-    fetchData()
+    fetchData().finally(() => { if (mounted) setLoading(false) })
     return () => { mounted = false }
-  }, [])
+  }, [route, reload])
 
   const path = route.slice(5).split('/')
   const page = path[0]
   const titles = {
-    dashboard: 'Overview',
     members: 'Members',
     'add-member': 'Add Member',
     member: 'Member Profile',
+    'edit-member': 'Edit Member',
     renewal: 'Membership Renewal',
     reports: 'Reports & Analytics',
     training: 'Training Sessions',
@@ -608,70 +480,21 @@ export default function GymApp({ route }) {
   }
 
   return (
-    <div className="gym-app">
-      <aside className={`g-sidebar ${menu ? 'open' : ''}`}>
-        <a className="g-brand" href="#gym-dashboard">
-          <span><Icon name="gym" /></span>Smart CRM
-        </a>
-        <div className="g-workspace">
-          <span className="g-workspace-icon"><Icon name="gym" /></span>
-          <div>
-            <strong>Gym Management</strong>
-            <small>Fitness workspace</small>
-          </div>
-        </div>
-        <p className="g-nav-label">WORKSPACE</p>
-        <nav aria-label="Gym navigation">
-          {navigation.map(([key, label, icon]) => (
-            <a
-              key={key}
-              href={`#gym-${key}`}
-              aria-current={page === key || (key === 'members' && ['member', 'add-member'].includes(page)) ? 'page' : undefined}
-              onClick={() => setMenu(false)}
-            >
-              <Icon name={icon} />
-              {label}
-            </a>
-          ))}
-        </nav>
-        <div className="g-sidebar-bottom">
-          <a href="#school-dashboard">← Back to School Workspace</a>
-        </div>
-      </aside>
-
-      <div className="g-main">
-        <header className="g-topbar">
-          <button
-            className="g-menu"
-            aria-label="Toggle navigation"
-            aria-expanded={menu}
-            onClick={() => setMenu(!menu)}
-          >
-            ☰
-          </button>
-          <span>Workspace <span className="g-slash">/</span> <strong>Gym Management</strong></span>
-          <div className="g-admin">
-            <span className="g-avatar">GA</span>
+    <>
+          {page !== 'renewal' && <div className="g-heading">
             <div>
-              <strong>Gym Admin</strong>
-              <small>Administrator</small>
-            </div>
-          </div>
-        </header>
 
-        <main className="g-content">
-          <div className="g-heading">
-            <div>
-              <p className="g-eyebrow">GYM MANAGEMENT</p>
               <h1>{titles[page] || 'Gym Management'}</h1>
             </div>
-            {['dashboard', 'members'].includes(page) && (
+            {page === 'members' && (
               <a href="#gym-add-member" className="g-button">
                 <Icon name="plus" />Add Member
               </a>
             )}
-          </div>
+          </div>}
 
+          {loading && <p role="status">Loading gym data...</p>}
+          {error && <p role="alert">{error} <button onClick={() => { setError(''); setLoading(true); setReload(value => value + 1) }}>Retry</button></p>}
           {notice && (
             <div className="g-notice" role="status">
               <span>{notice}</span>
@@ -679,12 +502,12 @@ export default function GymApp({ route }) {
             </div>
           )}
 
-          {page === 'dashboard' ? (
-            <Overview summary={summary} />
-          ) : page === 'members' ? (
+          {!loading && !error && (page === 'members' ? (
             <Members members={members} />
           ) : page === 'add-member' ? (
             <AddMember onAdd={handleAddMember} />
+          ) : page === 'edit-member' && member ? (
+            <AddMember key={member._id || member.id} member={member} onAdd={async data => { await updateMember(member._id || member.id, data); setNotice('Member updated successfully.'); await loadGymData(); location.hash = `#gym-member/${member._id || member.id}` }} />
           ) : page === 'member' && member ? (
             <Profile key={member._id || member.id} member={member} notify={setNotice} />
           ) : page === 'renewal' ? (
@@ -702,12 +525,7 @@ export default function GymApp({ route }) {
             <Panel title="Page not found">
               <a href="#gym-members">Return to members</a>
             </Panel>
-          )}
-        </main>
-        <footer className="g-footer">
-          Smart CRM <span>Gym Management Workspace</span>
-        </footer>
-      </div>
-    </div>
+          ))}
+    </>
   )
 }

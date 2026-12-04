@@ -4,9 +4,10 @@ import FeeInvoiceForm from './FeeInvoiceForm'
 import BarberApp from '../barber/BarberApp'
 import BarberReports from '../barber/BarberReports'
 import TrainingSessions from '../gym/TrainingSessions'
+import GymApp from '../gym/GymApp'
+import { getSessions } from '../api/gym.js'
 import { useWorkspace } from '../workspace-store'
 import { useAccount } from '../account-store'
-import { useTraining } from '../training-store'
 import { useBookings } from '../barber/barber-bookings-store'
 import TeacherTimetable from './TeacherTimetable'
 import SchoolDashboard from './SchoolDashboard'
@@ -27,6 +28,8 @@ const links = [
   ['#school-fees', 'Fee Management', 'fees'],
   ['#school-timetable', 'Timetable', 'calendar'],
   ['#gym-training', 'Gym Training', 'gym'],
+  ['#gym-sessions', 'Gym Sessions', 'calendar'],
+  ['#gym-renewal', 'Membership Renewal', 'gym'],
   ['#barber-clients', 'Barber Clients', 'people'],
   ['#barber-appointments', 'Barber Appointments', 'calendar'],
   ['#barber-payments', 'Record Barber Service', 'money'],
@@ -36,9 +39,18 @@ const links = [
 ]
 
 function GymReport() {
-  const sessions = useTraining()
+  const [sessions, setSessions] = useState([])
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
+  useEffect(() => {
+    let mounted = true
+    getSessions().then(items => { if (mounted) setSessions(items.map(item => ({ id: item._id, studentId: item.memberId?._id, student: item.memberId?.name || 'Unavailable member', trainer: item.trainerId?.name || 'Unavailable trainer', type: item.notes || 'Training', date: new Date(item.scheduledAt).toLocaleDateString(), time: new Date(item.scheduledAt).toLocaleTimeString() }))) }).catch(err => { if (mounted) setError(err.message) }).finally(() => { if (mounted) setLoading(false) })
+    return () => { mounted = false }
+  }, [])
   return (
     <section className="g-panel">
+      {loading && <p role="status">Loading sessions...</p>}
+      {error && <p role="alert">{error}</p>}
       <h2>Gym · Student Training</h2>
       <p>{sessions.length} sessions · {new Set(sessions.map(s => s.studentId)).size} students participating</p>
       <div className="g-table-wrap">
@@ -65,7 +77,7 @@ function GymReport() {
           </tbody>
         </table>
       </div>
-      {!sessions.length && <p className="g-empty">No training sessions booked yet.</p>}
+      {!loading && !error && !sessions.length && <p className="g-empty">No training sessions booked yet.</p>}
     </section>
   )
 }
@@ -93,7 +105,12 @@ function SharedReports() {
 
 function Overview() {
   const students = useStudents()
-  const training = useTraining()
+  const [training, setTraining] = useState([])
+  useEffect(() => {
+    let mounted = true
+    getSessions().then(items => { if (mounted) setTraining(items) }).catch(() => { if (mounted) setTraining(null) })
+    return () => { mounted = false }
+  }, [])
   const bookings = useBookings()
 
   return (
@@ -101,7 +118,7 @@ function Overview() {
       <div className="g-metrics">
         {[
           ['Student records', students.length, '#students'],
-          ['Gym sessions', training.length, '#gym-training'],
+          ['Gym sessions', training === null ? 'Unavailable' : training.length, '#gym-training'],
           ['Barber appointments', bookings.filter(b => b.status !== 'Cancelled').length, '#barber-appointments'],
         ].map(([label, value, href]) => (
           <section key={label}>
@@ -267,10 +284,10 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
   if (['#gym-dashboard', '#barber-dashboard'].includes(route)) route = '#school-dashboard'
   if (['#gym-alerts', '#barber-alerts'].includes(route)) route = '#school-alerts'
   if (['#gym-reports', '#barber-reports'].includes(route)) route = '#school-reports'
-  if (route.startsWith('#gym-') && route !== '#gym-training') route = '#students'
+
 
   const profile = route.startsWith('#student/')
-  const title = profile ? 'Student Profile' : links.find(([href]) => href === route)?.[1] || 'Workspace'
+  const title = profile ? 'Student Profile' : route.startsWith('#gym-renewal') ? 'Membership Renewal' : links.find(([href]) => href === route)?.[1] || 'Workspace'
 
   return (
     <div className="gym-app school-web">
@@ -343,8 +360,10 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
             <SharedReports />
           ) : route.startsWith('#school-timetable') ? (
             <TeacherTimetable key={route} teacherId={route.split('/')[1]} />
-          ) : route === '#gym-training' ? (
-            <TrainingSessions />
+          ) : route === '#gym-training' || route === '#gym-sessions' ? (
+            <TrainingSessions key={route} sessionsOnly={route === '#gym-sessions'} />
+          ) : route.startsWith('#gym-') ? (
+            <GymApp key={route} route={route} />
           ) : route.startsWith('#barber-') ? (
             <BarberApp key={route} page={route.slice(8)} />
           ) : (

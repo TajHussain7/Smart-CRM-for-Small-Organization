@@ -5,6 +5,10 @@
 
 import { request } from './client.js';
 
+export async function getTrainers() {
+  return request('/users');
+}
+
 // ─── Dashboard ─────────────────────────────────────────────────────────────
 export async function getGymDashboard() {
   return request('/gym/dashboard');
