@@ -45,9 +45,11 @@ interface GetStudentsFilters {
 }
 
 export const createStudent = async (input: CreateStudentInput) => {
+  const teacher = await Teacher.findOne({ _id: input.assignedTeacherId, workspaceId: input.workspaceId });
   const existing = await Student.findOne({
     workspaceId: input.workspaceId,
     studentId: input.studentId,
+    
   });
   if (existing) {
     throw new ConflictError("A student with this Student ID already exists in this workspace");

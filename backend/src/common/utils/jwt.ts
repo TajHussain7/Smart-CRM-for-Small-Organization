@@ -1,24 +1,17 @@
 import jwt from "jsonwebtoken";
 import { env } from "../../config/env";
+import { AuthPayload } from "../types/auth.types";
 
-export interface JwtPayload {
-  userId: string;
-  workspaceId: string;
-  role: string;
-}
+export type JwtPayload = AuthPayload;
 
-export const signAccessToken = (payload: JwtPayload): string => {
-  return jwt.sign(payload, env.jwtSecret, { expiresIn: "15m" });
-};
+export const signAccessToken = (payload: AuthPayload): string =>
+  jwt.sign(payload, env.jwtSecret, { expiresIn: "15m" });
 
-export const signRefreshToken = (payload: JwtPayload): string => {
-  return jwt.sign(payload, env.jwtRefreshSecret, { expiresIn: "30d" });
-};
+export const signRefreshToken = (payload: AuthPayload): string =>
+  jwt.sign(payload, env.jwtRefreshSecret, { expiresIn: "30d" });
 
-export const verifyAccessToken = (token: string): JwtPayload => {
-  return jwt.verify(token, env.jwtSecret) as JwtPayload;
-};
+export const verifyAccessToken = (token: string): AuthPayload =>
+  jwt.verify(token, env.jwtSecret) as AuthPayload;
 
-export const verifyRefreshToken = (token: string): JwtPayload => {
-  return jwt.verify(token, env.jwtRefreshSecret) as JwtPayload;
-};
+export const verifyRefreshToken = (token: string): AuthPayload =>
+  jwt.verify(token, env.jwtRefreshSecret) as AuthPayload;

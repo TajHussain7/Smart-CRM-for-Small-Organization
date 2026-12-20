@@ -1,6 +1,6 @@
 import mongoose, { Schema, Document, Types } from "mongoose";
 import { ClassLevel } from "../../../common/constants/classLevel";
-import { Section }     from "../../../common/constants/section";
+import { Section } from "../../../common/constants/section";
 
 export interface IStudent extends Document {
   workspaceId:       Types.ObjectId;
