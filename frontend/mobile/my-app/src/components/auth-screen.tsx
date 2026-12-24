@@ -79,10 +79,6 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
         </View>
         {!!notice && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={s.notice}>{notice}</Text>}
         {!workspace && <><View style={s.divider}><View style={s.line} /><Text style={s.dividerText}>OR CONTINUE WITH</Text><View style={s.line} /></View><Pressable accessibilityRole="button" style={s.google} onPress={() => setNotice('Google sign-in will be available when the service is connected.')}><Text style={s.googleG}>G</Text><Text style={s.googleText}>Sign in with Google</Text></Pressable><View style={s.footer}><Text style={s.footerText}>Don’t have a workspace? </Text><Pressable accessibilityRole="link" hitSlop={8} onPress={() => router.push('./create-workspace')}><Text style={[s.footerText, { color: '#0054ed' }]}>Create one</Text></Pressable></View></>}
-        <View style={s.previews}>
-          <Text style={s.previewLabel}>School workspace</Text>
-          <Pressable accessibilityRole="link" style={s.previewButton} onPress={() => router.push('/school-dashboard')}><Text style={s.link}>Preview School Dashboard</Text><Icon name="arrow" color={blue} size={20} /></Pressable>
-        </View>
       </View>
     </ScrollView>
   </KeyboardAvoidingView></SafeAreaView>;
@@ -101,9 +97,6 @@ const s = StyleSheet.create({
   feature:{flexDirection:'row',alignItems:'center',gap:10,minHeight:44,paddingVertical:10},
   featureText:{fontSize:14,color:'#344763',flex:1},
   safe: { flex: 1, backgroundColor: '#f7f8fa' },
-  previews: { marginTop: 24, gap: 10 },
-  previewLabel: { color: '#68758b', fontSize: 12, textAlign: 'center', marginBottom: 2 },
-  previewButton: { minHeight: 48, paddingHorizontal: 14, paddingVertical: 12, borderWidth: 1, borderColor: '#d7dfec', borderRadius: 9, backgroundColor: '#f4f7ff', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 8 },
   page: { padding: 16, paddingTop: 16, alignItems: 'center', flexGrow: 1 },
   workspacePage: { paddingTop: 12 },
   card: { width: '100%', maxWidth: 430, backgroundColor: 'white', borderWidth: 1, borderColor: '#d7dfec', borderRadius: 16, paddingHorizontal: 18, paddingTop: 28, paddingBottom: 24 },
