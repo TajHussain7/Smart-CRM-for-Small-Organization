@@ -44,12 +44,29 @@ function Icon({ name, size = 24 }) {
 }
 
 function Field({ label, icon, children, ...props }) {
+  const [visible, setVisible] = useState(false)
+  const isPassword = props.type === 'password'
   return (
     <div className="field">
       <label htmlFor={props.id}>{label}</label>
       <div className="input-wrap">
         <Icon name={icon} />
-        {children || <input {...props} required />}
+        {children || <input {...props} type={isPassword && visible ? 'text' : props.type} required />}
+        {isPassword && (
+          <button
+            type="button"
+            className="password-toggle"
+            aria-label={visible ? 'Hide password' : 'Show password'}
+            aria-controls={props.id}
+            onClick={() => setVisible(value => !value)}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+              <path d="M2 12Q12 -3 22 12Q12 27 2 12Z" />
+              <circle cx="12" cy="12" r="3" />
+              {visible && <path d="M3 3L21 21" />}
+            </svg>
+          </button>
+        )}
       </div>
     </div>
   )
@@ -260,6 +277,7 @@ export default function App() {
                 </button>
               )}
               <Field
+                key={isWorkspacePage ? 'signup-password' : 'login-password'}
                 label="Password"
                 id="password"
                 icon="lock"

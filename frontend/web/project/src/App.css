@@ -19,6 +19,9 @@ form { text-align: left; margin-top: 48px; }
 input:not([type=checkbox]), select { background: transparent; color: #202326; width: 100%; min-width: 0; border: 0; outline: 0; font-size: 20px; height: 100%; }
 input::placeholder { color: #a9acb7; opacity: 1; }
 .password-field { position: relative; }
+.password-toggle { display: grid; place-items: center; flex: 0 0 40px; height: 40px; margin-right: -9px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #58677e; cursor: pointer; }
+.password-toggle:hover { color: #064bcb; }
+.password-toggle:focus-visible { outline: 2px solid #064bcb; }
 .text-link { border: 0; padding: 0; background: transparent; color: #0053e5; font-size: 15px; font-weight: 600; letter-spacing: .4px; }
 .forgot { position: absolute; right: 4px; top: 0; }
 .remember { display: flex; align-items: center; gap: 14px; color: #484b60; font-size: 17px; margin: 0 4px 28px; cursor: pointer; }
