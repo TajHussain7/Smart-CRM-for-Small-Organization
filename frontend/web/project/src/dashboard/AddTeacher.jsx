@@ -1,6 +1,27 @@
 import { useEffect, useRef, useState } from 'react'
 import { createTeacher, updateTeacher, getTeacherById } from '../api/school.js'
 import { addTeacher } from './teachers-store'
+import { useAuth } from '../auth-store.js'
+import { useWorkspace } from '../workspace-store'
+
+function slugifySchoolDomain(schoolName) {
+  const cleaned = (schoolName || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '')
+  return `${cleaned || 'school'}.edu.pk`
+}
+
+function buildTeacherEmail(teacherName, schoolName) {
+  const localPart = (teacherName || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '.')
+    .replace(/[^a-z0-9._-]+/g, '')
+    .replace(/\.{2,}/g, '.')
+    .replace(/^\.+|\.+$/g, '')
+  if (!localPart) return ''
+  return `${localPart}@${slugifySchoolDomain(schoolName)}`
+}
 
 export default function AddTeacher({ onCreated, teacher }) {
   const [open, setOpen] = useState(false)
@@ -25,6 +46,14 @@ export default function AddTeacher({ onCreated, teacher }) {
 
 function TeacherDialog({ close, onCreated, teacher }) {
   const ref = useRef(null)
+  const auth = useAuth()
+  const workspace = useWorkspace()
+  const schoolName = auth.workspace?.name || workspace.name || 'school'
+  const schoolDomain = slugifySchoolDomain(schoolName)
+
+  const [name, setName] = useState(teacher?.name || '')
+  const [email, setEmail] = useState(teacher?.email || '')
+  const [emailManuallyEdited, setEmailManuallyEdited] = useState(Boolean(teacher))
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -34,6 +63,22 @@ function TeacherDialog({ close, onCreated, teacher }) {
     return () => dialog.close()
   }, [])
 
+  function handleNameChange(event) {
+    const nextName = event.target.value
+    setName(nextName)
+    if (!teacher && !emailManuallyEdited) {
+      setEmail(buildTeacherEmail(nextName, schoolName))
+    }
+  }
+
+  function handleEmailChange(event) {
+    const nextEmail = event.target.value
+    setEmail(nextEmail)
+    if (!teacher) {
+      setEmailManuallyEdited(nextEmail.trim().length > 0)
+    }
+  }
+
   async function save(event) {
     event.preventDefault()
     if (loading) return
@@ -41,19 +86,19 @@ function TeacherDialog({ close, onCreated, teacher }) {
     setLoading(true)
 
     const form = new FormData(event.currentTarget)
-    const name = form.get('name')?.trim()
-    const email = form.get('email')?.trim().toLowerCase()
+    const cleanName = name.trim()
+    const cleanEmail = email.trim().toLowerCase()
     const subject = form.get('subject')?.trim()
     const phone = form.get('phone')?.trim()
 
-    if (name.length < 2 || !email || !subject) {
+    if (cleanName.length < 2 || !cleanEmail || !subject) {
       setLoading(false)
       setError('Name, email and subject are required.')
       return
     }
 
     try {
-      const input = { name, email, subject, phone }
+      const input = { name: cleanName, email: cleanEmail, subject, phone }
       const created = teacher ? await updateTeacher(teacher._id, input) : await createTeacher(input)
       addTeacher(created)
       if (onCreated) onCreated(created)
@@ -74,19 +119,35 @@ function TeacherDialog({ close, onCreated, teacher }) {
       <form className="student-form" onSubmit={save}>
         <label>
           Full Name
-          <input name="name" defaultValue={teacher?.name} minLength={2} required maxLength={100} placeholder="e.g. Tariq Mehmood" />
+          <input
+            name="name"
+            value={name}
+            onChange={handleNameChange}
+            minLength={2}
+            required
+            maxLength={100}
+            placeholder="Tariq Mehmood"
+          />
         </label>
         <label>
           Email Address
-          <input name="email" defaultValue={teacher?.email} required type="email" maxLength={100} placeholder="e.g. tariq@school.edu.pk" />
+          <input
+            name="email"
+            value={email}
+            onChange={handleEmailChange}
+            required
+            type="email"
+            maxLength={100}
+            placeholder={`name@${schoolDomain}`}
+          />
         </label>
         <label>
           Subject / Speciality
-          <input name="subject" defaultValue={teacher?.subject} required maxLength={100} placeholder="e.g. Mathematics" />
+          <input name="subject" defaultValue={teacher?.subject} required maxLength={100} placeholder="Mathematics" />
         </label>
         <label>
           Phone Number
-          <input name="phone" defaultValue={teacher?.phone} type="tel" maxLength={20} placeholder="e.g. 03001234567" />
+          <input name="phone" defaultValue={teacher?.phone} type="tel" maxLength={20} placeholder="03001234567" />
         </label>
         {error && <p role="alert" className="student-error" style={{ color: '#d32f2f' }}>{error}</p>}
         <button className="student-submit" disabled={loading}>

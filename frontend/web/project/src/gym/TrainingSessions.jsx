@@ -231,7 +231,7 @@ export default function TrainingSessions() {
               <input
                 value={contact || (student?.guardianPhone || '')}
                 onChange={e => setContact(e.target.value)}
-                placeholder="e.g. 03001234567"
+                placeholder="03001234567"
               />
             </label>
           </section>

@@ -10,6 +10,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 const blue = '#064bcb';
+const passwordRules = [
+  { id: 'length', label: 'At least 8 characters', test: (v: string) => v.length >= 8 },
+  { id: 'upper', label: 'At least one uppercase letter (A-Z)', test: (v: string) => /[A-Z]/.test(v) },
+  { id: 'lower', label: 'At least one lowercase letter (a-z)', test: (v: string) => /[a-z]/.test(v) },
+  { id: 'number', label: 'At least one number (0-9)', test: (v: string) => /[0-9]/.test(v) },
+  { id: 'special', label: 'At least one special character (!@#$%^&*)', test: (v: string) => /[^A-Za-z0-9]/.test(v) },
+];
 const paths: Record<string, string> = {
   mail: 'M3 5h18v14H3z M3 6l9 7 9-7',
   lock: 'M5 10h14v11H5z M8 10V6a4 4 0 0 1 8 0v4 M12 14v3',
@@ -51,7 +58,11 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
     if (loading) return;
     if (workspace && (!business.trim() || !owner.trim())) { setNotice('Please enter your business name and owner name.'); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setNotice('Please enter a valid email address.'); return; }
-    if (!password || (workspace && password.length < 8)) { setNotice(workspace ? 'Use at least 8 characters for your password.' : 'Please enter your password.'); return; }
+    if (!password) { setNotice('Please enter your password.'); return; }
+    if (workspace) {
+      const unmetRule = passwordRules.find((rule) => !rule.test(password));
+      if (unmetRule) { setNotice(`Password requirement not met: ${unmetRule.label}.`); return; }
+    }
     setLoading(true); setNotice('');
     try {
       const data = await authenticate({ email: email.trim(), password, ...(workspace ? { name: owner.trim(), businessName: business.trim() } : {}) }, workspace, remember);
@@ -70,9 +81,10 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
         <Text accessibilityRole="header" style={[s.title, workspace && s.workspaceTitle]}>{workspace ? 'Workspace Setup' : 'Welcome Back'}</Text>
         <Text style={[s.subtitle, workspace && s.workspaceSubtitle]}>{workspace ? 'Set up your school with Gym and Barber services included.' : 'Sign in to manage your school, team and services.'}</Text>
         <View style={[s.form, workspace && s.workspaceForm]}>
-          {workspace && <><Field workspace label="School Name" icon="store" placeholder="e.g. Sunrise School" value={business} onChange={setBusiness} /><Field workspace label="Owner Name" icon="user" placeholder="Full Name" value={owner} onChange={setOwner} /></>}
+          {workspace && <><Field workspace label="School Name" icon="store" placeholder="Sunrise School" value={business} onChange={setBusiness} /><Field workspace label="Owner Name" icon="user" placeholder="Full Name" value={owner} onChange={setOwner} /></>}
           <Field workspace={workspace} label="Email" icon="mail" placeholder={workspace ? 'name@business.com' : 'name@school.edu'} value={email} onChange={setEmail} email />
-          <Field workspace={workspace} label="Password" icon="lock" placeholder={workspace ? 'Min. 8 characters' : '••••••••'} value={password} onChange={setPassword} password action={!workspace && <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setNotice('Password recovery will be available when the service is connected.')}><Text style={s.link}>Forgot password?</Text></Pressable>} />
+          <Field workspace={workspace} label="Password" icon="lock" placeholder={workspace ? 'Create a strong password' : '••••••••'} value={password} onChange={setPassword} password action={!workspace && <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setNotice('Password recovery will be available when the service is connected.')}><Text style={s.link}>Forgot password?</Text></Pressable>} />
+          {workspace && <View style={s.passwordRules} accessibilityLiveRegion="polite">{passwordRules.map((rule) => { const met = rule.test(password); return <View key={rule.id} style={s.passwordRuleRow}><Ionicons name={met ? 'checkmark-circle' : 'ellipse-outline'} size={16} color={met ? '#15803d' : '#8792a7'} /><Text style={[s.passwordRuleText, met && s.passwordRuleMet]}>{rule.label}</Text></View>; })}</View>}
           {workspace && <View style={s.moduleSection}><Text style={s.label}>Included services</Text>{[{name:'School',icon:'school-outline' as const,detail:'Students, admission, fees and timetable'},{name:'Gym',icon:'barbell-outline' as const,detail:'Training sessions for students'},{name:'Barber',icon:'cut-outline' as const,detail:'Clients, appointments and services'}].map(item=><View key={item.name} style={s.included}><Ionicons name={item.icon} size={24} color={blue}/><View style={{flex:1,gap:4}}><Text style={s.moduleTitle}>{item.name}</Text><Text style={s.moduleDescription}>{item.detail}</Text></View><Text style={s.includedBadge}>Included</Text></View>)}<Text style={s.moduleDescription}>One overview, alerts and reports page for all services.</Text></View>}
           {!workspace && <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: remember }} onPress={() => setRemember(!remember)} style={s.remember}><View style={[s.checkbox, remember && { backgroundColor: blue, borderColor: blue }]}><Text style={{ color: 'white' }}>{remember ? '✓' : ''}</Text></View><Text style={s.rememberText}>Remember me</Text></Pressable>}
           <Pressable accessibilityRole="button" style={({ pressed }) => [s.primary, workspace && s.workspacePrimary, pressed && { opacity: 0.8 }]} disabled={loading} onPress={submit}><Text style={[s.primaryText, workspace && { fontSize: 20 }]}>{loading ? 'Please wait...' : workspace ? 'Create Workspace' : 'Login'}</Text><Icon name={workspace ? 'rocket' : 'arrow'} color="white" size={26} /></Pressable>
@@ -89,6 +101,10 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
 }
 const s = StyleSheet.create({
   passwordToggle: { minWidth:44,minHeight:44,alignItems:'center',justifyContent:'center' },
+  passwordRules: { gap: 6, marginTop: -8, marginBottom: 18, padding: 12, borderRadius: 8, backgroundColor: '#f9fbff', borderWidth: 1, borderColor: '#e3e8f2' },
+  passwordRuleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  passwordRuleText: { fontSize: 12, color: '#6b7689', flex: 1 },
+  passwordRuleMet: { color: '#15803d', fontWeight: '600' },
   moduleSection:{gap:12,marginBottom:22},
   included:{flexDirection:'row',alignItems:'center',gap:10,padding:12,borderRadius:12,backgroundColor:'#edf4ff',flexWrap:'wrap'},
   includedBadge:{fontSize:12,fontWeight:'600',color:blue},

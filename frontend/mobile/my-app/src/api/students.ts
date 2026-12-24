@@ -21,7 +21,7 @@ export function studentClassLevel(grade: string) {
   return classLevels[grade];
 }
 export type StudentRecord = { _id: string; studentId: string; name: string; grade: string; classLevel: string; section: string; guardianName: string; guardianPhone: string; guardianEmail?: string; monthlyFee: number; feeStatus: string; notes?: string; admissionDate?: string };
-export type StudentInput = Omit<StudentRecord, '_id' | 'feeStatus'>;
+export type StudentInput = Omit<StudentRecord, '_id' | 'feeStatus' | 'studentId'> & { studentId?: string };
 export const listStudents = () => request<StudentRecord[]>('/school/students');
 export const getStudent = (id: string) => request<StudentRecord>('/school/students/' + encodeURIComponent(id));
 export const createStudent = (input: StudentInput) => request<StudentRecord>('/school/students', { method: 'POST', body: JSON.stringify(input) });

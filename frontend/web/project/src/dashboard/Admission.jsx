@@ -22,7 +22,6 @@ export default function Admission() {
 
     const formData = new FormData(e.currentTarget)
     const value = Object.fromEntries(formData.entries())
-    const id = value.id?.trim().toUpperCase()
     const name = value.name?.trim()
     const grade = value.grade?.trim()
     const guardian = value.guardian?.trim()
@@ -31,7 +30,7 @@ export default function Admission() {
     const fee = Number(value.fee)
     const address = value.address?.trim()
 
-    if (!id || !name || !grade || !guardian || !phone) {
+    if (!name || !grade || !guardian || !phone) {
       setLoading(false)
       setError('Please fill in all required fields.')
       return
@@ -39,7 +38,6 @@ export default function Admission() {
 
     try {
       const created = await createStudent({
-        studentId: id,
         name,
         grade,
         classLevel: studentClassLevel(grade),
@@ -52,7 +50,8 @@ export default function Admission() {
       })
 
       addStudent(created)
-      location.hash = `#student/${encodeURIComponent(id)}`
+      const assignedId = created.studentId || created.id || created._id
+      location.hash = `#student/${encodeURIComponent(assignedId)}`
     } catch (err) {
       setLoading(false)
       setError(err.message || 'Failed to admit student. Please try again.')
@@ -66,24 +65,24 @@ export default function Admission() {
       <form className="g-form" onSubmit={handleSubmit}>
         <div className="g-form-grid">
           <label>
-            Student ID
-            <input name="id" required placeholder="e.g. S101" />
+            Student ID (Auto-generated)
+            <input name="id" readOnly disabled placeholder="Generated automatically on admission" />
           </label>
           <label>
             Full Name
-            <input name="name" minLength={2} required placeholder="e.g. Ali Raza" />
+            <input name="name" minLength={2} required placeholder="Ali Raza" />
           </label>
           <label>
             Parent / Guardian
-            <input name="guardian" minLength={2} required placeholder="e.g. Muhammad Raza" />
+            <input name="guardian" minLength={2} required placeholder="Muhammad Raza" />
           </label>
           <label>
             Guardian Phone
-            <input name="phone" type="tel" minLength={10} required placeholder="e.g. 03001234567" />
+            <input name="phone" type="tel" minLength={10} required placeholder="03001234567" />
           </label>
           <label>
             Guardian Email
-            <input name="email" type="email" placeholder="e.g. parent@example.com" />
+            <input name="email" type="email" placeholder="parent@example.com" />
           </label>
           <label>
             Monthly Tuition Fee (Fixed by Class)
@@ -114,7 +113,7 @@ export default function Admission() {
           </label>
           <label>
             Residential Address
-            <input name="address" placeholder="e.g. House 14, Street 3, Lahore" />
+            <input name="address" placeholder="House 14, Street 3, Lahore" />
           </label>
           <label>
             Class / Grade
