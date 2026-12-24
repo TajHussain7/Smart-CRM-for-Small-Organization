@@ -3,7 +3,7 @@ import { ClassLevel } from "../../../common/constants/classLevel";
 import { Section } from "../../../common/constants/section";
 
 export const createStudentSchema = z.object({
-  studentId: z.string().min(1, "Student ID is required").trim(),
+  studentId: z.string().trim().optional(),
   name: z.string().min(2, "Name must be at least 2 characters").trim(),
   grade: z.string().min(1, "Grade is required").trim(),
   classLevel: z.nativeEnum(ClassLevel),

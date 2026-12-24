@@ -314,15 +314,15 @@ function AddMember({ onAdd }) {
           <div className="g-form-grid">
             <label>
               Full Name
-              <input name="name" type="text" required maxLength={100} placeholder="e.g. Usman Ali" />
+              <input name="name" type="text" required maxLength={100} placeholder="Usman Ali" />
             </label>
             <label>
               Phone Number
-              <input name="phone" type="tel" required placeholder="e.g. 03001234567" />
+              <input name="phone" type="tel" required placeholder="03001234567" />
             </label>
             <label>
               Email Address (Optional)
-              <input name="email" type="email" placeholder="e.g. usman@gmail.com" />
+              <input name="email" type="email" placeholder="usman@gmail.com" />
             </label>
             <label>
               Membership Plan

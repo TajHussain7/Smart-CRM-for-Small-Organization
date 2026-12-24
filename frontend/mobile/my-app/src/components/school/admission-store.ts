@@ -10,7 +10,7 @@ export async function admitStudent(input: Admission) {
   if (!value.monthlyFee || !Number.isFinite(Number(value.monthlyFee)) || Number(value.monthlyFee) < 0) throw new Error('Enter a valid monthly fee (zero is allowed).');
   if (!value.section) throw new Error('Select a section.');
   const record = await createStudent({
-    studentId: value.id || `S${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`.toUpperCase(),
+    ...(value.id ? { studentId: value.id } : {}),
     name: value.name, grade: value.grade, classLevel: studentClassLevel(value.grade),
     section: (value.section === 'B' || value.section.startsWith('Section B')) ? 'B' : 'A', guardianName: value.guardian, guardianPhone: value.phone,
     guardianEmail: value.email || undefined, monthlyFee: Number(value.monthlyFee),
