@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import icons from './icons.json'
-import { getSchoolDashboard } from '../api/school.js'
+import { getSchoolDashboard, getStudents } from '../api/school.js'
 import './dashboard.css'
 
 function Icon({ name, size = 22 }) {
@@ -61,6 +61,68 @@ function DetailDialog({ title, close, open }) {
         </p>
       )}
     </dialog>
+  )
+}
+
+function StudentGrowth() {
+  const [months, setMonths] = useState(null)
+  const [selected, setSelected] = useState(5)
+
+  useEffect(() => {
+    let active = true
+    getStudents().then(students => {
+      if (!active) return
+      const now = new Date()
+      const buckets = Array.from({ length: 6 }, (_, i) => {
+        const date = new Date(now.getFullYear(), now.getMonth() - 5 + i, 1)
+        return {
+          label: date.toLocaleDateString('en', { month: 'short' }),
+          full: date.toLocaleDateString('en', { month: 'long', year: 'numeric' }),
+          count: 0,
+        }
+      })
+      for (const student of students) {
+        const date = new Date(student.admissionDate || student.createdAt)
+        const age = (now.getFullYear() - date.getFullYear()) * 12 + now.getMonth() - date.getMonth()
+        if (age >= 0 && age < 6 && date <= now) buckets[5 - age].count++
+      }
+      setMonths(buckets)
+    }).catch(() => { if (active) setMonths([]) })
+    return () => { active = false }
+  }, [])
+
+  const peak = Math.max(1, ...(months || []).map(month => month.count))
+  return (
+    <section className="school-panel school-growth">
+      <div className="school-panel-heading">
+        <div>
+          <h2>Student Growth</h2>
+          <p>New admissions · Last 6 months</p>
+        </div>
+      </div>
+      {!months?.length ? (
+        <p role="status">{months ? 'Unable to load admissions.' : 'Loading admissions…'}</p>
+      ) : (
+        <>
+          <div className="revenue-readout" aria-live="polite">
+            <strong>{months[selected].count.toLocaleString()}</strong>
+            <span>{months[selected].full}</span>
+          </div>
+          <div className="growth-columns" role="group" aria-label="Monthly admissions">
+            {months.map(({ label, full, count }, i) => (
+              <button key={full} type="button" aria-label={full + ': ' + count + ' admissions'}
+                aria-pressed={selected === i} onClick={() => setSelected(i)}
+                onMouseEnter={() => setSelected(i)} onFocus={() => setSelected(i)}>
+                <span style={{ height: (count / peak) * 86 + '%' }}>
+                  <b>{count.toLocaleString()}</b>
+                </span>
+                <small>{label}</small>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </section>
   )
 }
 
@@ -235,47 +297,7 @@ export default function SchoolDashboard() {
             </div>
           </section>
 
-          <section className="school-panel school-growth">
-            <div className="school-panel-heading">
-              <div>
-                <h2>Student Growth</h2>
-                <p>Enrolled Students</p>
-              </div>
-            </div>
-            <div
-              className="school-ring"
-              role="img"
-              aria-label={`Student count ${totalStudents}`}
-            >
-              <svg viewBox="0 0 180 180" aria-hidden="true">
-                <circle cx="90" cy="90" r="72" fill="none" stroke="#ebedef" strokeWidth="14" />
-                <circle
-                  cx="90"
-                  cy="90"
-                  r="72"
-                  fill="none"
-                  stroke="#064bcb"
-                  strokeWidth="14"
-                  strokeDasharray="47 66"
-                  transform="rotate(-108 90 90)"
-                />
-              </svg>
-              <div>
-                <strong>{totalStudents ? `+${Math.min(100, totalStudents)}` : '0'}</strong>
-                <span>Enrolled</span>
-              </div>
-            </div>
-            <div className="school-legend">
-              <div>
-                <span><i />Active</span>
-                <strong>{totalStudents}</strong>
-              </div>
-              <div>
-                <span><i />Pending Fees</span>
-                <strong>{pendingInvoices}</strong>
-              </div>
-            </div>
-          </section>
+          <StudentGrowth />
         </div>
 
         <section className="school-panel school-schedule" id="school-schedule">

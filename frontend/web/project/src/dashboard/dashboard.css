@@ -97,3 +97,11 @@
 .revenue-point span { position:absolute; top:calc(100% + 12px); left:50%; transform:translateX(-50%); }
 .revenue-point[aria-pressed=true] { color:#155bd7; font-weight:700; }
 .revenue-point[aria-pressed=true]::before { background:#155bd7; border-color:white; box-shadow:0 0 0 5px #155bd726; width:10px; height:10px; }
+.growth-columns { display:flex; height:166px; margin:22px 0 36px; border-bottom:1px solid #dbe3f0; background:repeating-linear-gradient(to bottom,#edf1f8 0 1px,transparent 1px 25%); }
+.growth-columns button { position:relative; flex:1; min-width:0; display:flex; align-items:flex-end; justify-content:center; padding:0; border:0; background:transparent; color:#65748d; cursor:pointer; }
+.growth-columns button span { position:relative; width:62%; max-width:36px; border-radius:7px 7px 0 0; background:linear-gradient(#8cbaff,#d6e7ff); }
+.growth-columns b, .growth-columns small { position:absolute; left:50%; transform:translateX(-50%); font-size:11px; }
+.growth-columns b { bottom:calc(100% + 5px); font-weight:600; }
+.growth-columns small { top:calc(100% + 12px); }
+.growth-columns button[aria-pressed=true] { color:#155bd7; font-weight:700; }
+.growth-columns button[aria-pressed=true] span { background:linear-gradient(#155bd7,#599cff); }
