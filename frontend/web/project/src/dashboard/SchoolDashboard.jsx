@@ -66,7 +66,7 @@ function DetailDialog({ title, close, open }) {
 
 export default function SchoolDashboard() {
   const [period, setPeriod] = useState('monthly')
-  const [selectedBar, setSelectedBar] = useState(5)
+  const [selectedPoint, setSelectedPoint] = useState(5)
   const [expanded, setExpanded] = useState(false)
   const [panel, setPanel] = useState(null)
   const [summary, setSummary] = useState(null)
@@ -135,7 +135,12 @@ export default function SchoolDashboard() {
     ? { labels: monthlyLabels, values: monthlyValues }
     : { labels: weeklyLabels, values: weeklyValues }
 
-  const maxVal = Math.max(...series.values, 1)
+  const ceiling = Math.ceil(Math.max(...series.values, 1) / 4) * 4
+  const points = series.values.map((value, i) => ({
+    x: 100 * i / (series.values.length - 1),
+    y: 100 - value * 100 / ceiling,
+  }))
+  const line = points.map(({ x, y }) => x + ',' + y).join(' ')
 
   return (
     <div className="school-shell">
@@ -182,41 +187,49 @@ export default function SchoolDashboard() {
             <div className="school-panel-heading">
               <div>
                 <h2>Revenue Trend</h2>
-                <p>{period === 'monthly' ? 'Last 6 Months (PKR in Thousands)' : 'This Week'}</p>
+                <p>{period === 'monthly' ? 'Estimated monthly trend' : 'Sample week'}</p>
               </div>
               <select
                 aria-label="Revenue period"
                 value={period}
                 onChange={e => {
                   setPeriod(e.target.value)
-                  setSelectedBar(period === 'monthly' ? 5 : 6)
+                  setSelectedPoint(e.target.value === 'monthly' ? 5 : 6)
                 }}
               >
                 <option value="monthly">Monthly</option>
                 <option value="weekly">Weekly</option>
               </select>
             </div>
-            <div className="school-bars" aria-label="Revenue chart">
-              {series.values.map((value, index) => (
-                <button
-                  key={series.labels[index]}
-                  aria-label={`${series.labels[index]}: Rs. ${value}K`}
-                  aria-pressed={selectedBar === index}
-                  onClick={() => setSelectedBar(index)}
-                  className={'school-bar-column' + (selectedBar === index ? ' current' : '')}
-                >
-                  <span
-                    className="school-bar"
-                    style={{ height: `${(value / maxVal) * 86}%` }}
-                  >
-                    {selectedBar === index && (
-                      <span className="school-tooltip">
-                        {index === 5 ? 'Current' : series.labels[index]}:<br />
-                        Rs. {value}K
-                      </span>
-                    )}
-                  </span>
-                  <span className="school-bar-label">{series.labels[index]}</span>
+            <div className="revenue-readout" aria-live="polite">
+              <strong>Rs. {series.values[selectedPoint].toLocaleString()}K</strong>
+              <span>{series.labels[selectedPoint]}</span>
+            </div>
+            <div className="revenue-plot" role="group" aria-label="Revenue chart">
+              {[0, 1, 2, 3, 4].map(step => (
+                <div key={step} className="revenue-grid" style={{ bottom: step * 25 + '%' }}>
+                  <span>{ceiling * step / 4}K</span>
+                </div>
+              ))}
+              <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="revenue-fill" x1="0" y1="0" x2="0" y2="1">
+                    <stop stopColor="#2563eb" stopOpacity=".23" />
+                    <stop offset="1" stopColor="#2563eb" stopOpacity=".01" />
+                  </linearGradient>
+                </defs>
+                <polygon points={'0,100 ' + line + ' 100,100'} fill="url(#revenue-fill)" />
+                <polyline points={line} fill="none" stroke="#155bd7" strokeWidth="3" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+              </svg>
+              {points.map(({ x, y }, i) => (
+                <button key={series.labels[i]} type="button" className="revenue-point"
+                  style={{ left: x + '%', '--point-y': y + '%' }}
+                  aria-label={series.labels[i] + ': Rs. ' + series.values[i] + 'K'}
+                  aria-pressed={selectedPoint === i}
+                  onClick={() => setSelectedPoint(i)}
+                  onMouseEnter={() => setSelectedPoint(i)}
+                  onFocus={() => setSelectedPoint(i)}>
+                  <span>{series.labels[i]}</span>
                 </button>
               ))}
             </div>
