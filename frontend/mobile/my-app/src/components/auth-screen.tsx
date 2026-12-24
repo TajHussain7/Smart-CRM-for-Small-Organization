@@ -1,5 +1,5 @@
-import { authenticate } from '@/api/auth';
-import { getAccount, saveAccount } from './account-store';
+import { login, register } from '@/api/auth';
+import { saveAccount } from './account-store';
 import { Ionicons } from '@expo/vector-icons';
 import { Text, TextInput } from '@/components/responsive-text';
 import { saveWorkspace } from './workspace-store';
@@ -49,14 +49,17 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
   const [loading, setLoading] = useState(false);
   async function submit() {
     if (loading) return;
-    if (workspace && (!business.trim() || !owner.trim())) { setNotice('Please enter your business name and owner name.'); return; }
+    if (workspace && (business.trim().length < 2 || owner.trim().length < 2)) { setNotice('Business name and owner name must each have at least 2 characters.'); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setNotice('Please enter a valid email address.'); return; }
-    if (!password || (workspace && password.length < 8)) { setNotice(workspace ? 'Use at least 8 characters for your password.' : 'Please enter your password.'); return; }
+    if (!password || (workspace && password.length < 6)) { setNotice(workspace ? 'Use at least 6 characters for your password.' : 'Please enter your password.'); return; }
     setLoading(true); setNotice('');
     try {
-      const data = await authenticate({ email: email.trim(), password, ...(workspace ? { name: owner.trim(), businessName: business.trim() } : {}) }, workspace, remember);
+      const credentials = { email: email.trim(), password };
+      const data = workspace
+        ? await register({ ...credentials, name: owner.trim(), businessName: business.trim() })
+        : await login(credentials, remember);
       saveWorkspace(data.workspace.name);
-      saveAccount({ ...getAccount(), name: data.user.name, email: data.user.email });
+      saveAccount({ phone: '', address: '', bio: '', photo: '', name: data.user.name, email: data.user.email });
       router.replace('/students');
     } catch (error) { setNotice(error instanceof Error ? error.message : 'Unable to sign in.'); }
     finally { setLoading(false); }
@@ -72,7 +75,7 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
         <View style={[s.form, workspace && s.workspaceForm]}>
           {workspace && <><Field workspace label="School Name" icon="store" placeholder="e.g. Sunrise School" value={business} onChange={setBusiness} /><Field workspace label="Owner Name" icon="user" placeholder="Full Name" value={owner} onChange={setOwner} /></>}
           <Field workspace={workspace} label="Email" icon="mail" placeholder={workspace ? 'name@business.com' : 'name@school.edu'} value={email} onChange={setEmail} email />
-          <Field workspace={workspace} label="Password" icon="lock" placeholder={workspace ? 'Min. 8 characters' : '••••••••'} value={password} onChange={setPassword} password action={!workspace && <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setNotice('Password recovery will be available when the service is connected.')}><Text style={s.link}>Forgot password?</Text></Pressable>} />
+          <Field workspace={workspace} label="Password" icon="lock" placeholder={workspace ? 'Min. 6 characters' : '••••••••'} value={password} onChange={setPassword} password action={!workspace && <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setNotice('Password recovery will be available when the service is connected.')}><Text style={s.link}>Forgot password?</Text></Pressable>} />
           {workspace && <View style={s.moduleSection}><Text style={s.label}>Included services</Text>{[{name:'School',icon:'school-outline' as const,detail:'Students, admission, fees and timetable'},{name:'Gym',icon:'barbell-outline' as const,detail:'Training sessions for students'},{name:'Barber',icon:'cut-outline' as const,detail:'Clients, appointments and services'}].map(item=><View key={item.name} style={s.included}><Ionicons name={item.icon} size={24} color={blue}/><View style={{flex:1,gap:4}}><Text style={s.moduleTitle}>{item.name}</Text><Text style={s.moduleDescription}>{item.detail}</Text></View><Text style={s.includedBadge}>Included</Text></View>)}<Text style={s.moduleDescription}>One overview, alerts and reports page for all services.</Text></View>}
           {!workspace && <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: remember }} onPress={() => setRemember(!remember)} style={s.remember}><View style={[s.checkbox, remember && { backgroundColor: blue, borderColor: blue }]}><Text style={{ color: 'white' }}>{remember ? '✓' : ''}</Text></View><Text style={s.rememberText}>Remember me</Text></Pressable>}
           <Pressable accessibilityRole="button" style={({ pressed }) => [s.primary, workspace && s.workspacePrimary, pressed && { opacity: 0.8 }]} disabled={loading} onPress={submit}><Text style={[s.primaryText, workspace && { fontSize: 20 }]}>{loading ? 'Please wait...' : workspace ? 'Create Workspace' : 'Login'}</Text><Icon name={workspace ? 'rocket' : 'arrow'} color="white" size={26} /></Pressable>

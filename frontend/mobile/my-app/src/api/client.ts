@@ -1,7 +1,20 @@
 import { Platform } from 'react-native';
+import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 
-export const API_BASE_URL = (process.env.EXPO_PUBLIC_API_BASE_URL || (Platform.OS === 'android' ? 'http://10.0.2.2:5000/api/v1' : 'http://localhost:5000/api/v1')).replace(/\/$/, '');
+function localApiUrl() {
+  // A phone running Expo Go reaches the local API through the development PC.
+  const host = __DEV__ ? Constants.expoConfig?.hostUri?.split(':')[0] : undefined;
+  const lan = host && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)
+    && /^\d+(\.\d+){3}$/.test(host);
+  const address = lan ? host : Platform.OS === 'android' ? '10.0.2.2' : 'localhost';
+  return `http://${address}:5000/api/v1`;
+}
+
+const configuredUrl = process.env.EXPO_PUBLIC_API_BASE_URL?.trim().replace(/\/+$/, '');
+const useMetroProxy = __DEV__ && Platform.OS === 'web' &&
+  (!configuredUrl || /^http:\/\/(localhost|127\.0\.0\.1):5000\/api\/v1$/.test(configuredUrl));
+export const API_BASE_URL = useMetroProxy ? '/api/v1' : configuredUrl || localApiUrl();
 let accessToken: string | null = null;
 let refreshToken: string | null = null;
 let initialized = false;
