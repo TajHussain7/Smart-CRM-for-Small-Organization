@@ -64,3 +64,28 @@ export const refreshAccessToken = async (refreshToken: string) => {
 
   return signAccessToken({ userId: decoded.userId, workspaceId: decoded.workspaceId });
 };
+
+export const loginDemoAdmin = async () => {
+  // Find the designated demo workspace (by isDemo: true or fallback to name DEMO_WORKSPACE)
+  let workspace = await Workspace.findOne({ isDemo: true });
+  if (!workspace) {
+    workspace = await Workspace.findOne({ name: /demo/i });
+  }
+
+  if (!workspace) {
+    throw new UnauthorizedError("Demo Workspace is not initialized yet. Please seed demo data in MongoDB Atlas.");
+  }
+
+  const admin = await Admin.findOne({ workspaceId: workspace._id });
+  if (!admin) {
+    throw new UnauthorizedError("Demo Workspace administrator account not found.");
+  }
+
+  const payload = { userId: admin._id.toString(), workspaceId: workspace._id.toString() };
+  return {
+    admin,
+    workspace,
+    accessToken: signAccessToken(payload),
+    refreshToken: signRefreshToken(payload),
+  };
+};
