@@ -6,8 +6,31 @@ import routes from "./routes";
 import { errorHandler, notFound } from "./common/middleware/error.middleware";
 const app = express();
 app.use(helmet());
-app.use(cors());
-app.use(morgan("dev"));
+
+// ─── CORS ─────────────────────────────────────────────────────────────────────
+// CORS_ORIGIN can be a single origin or a comma-separated list of origins.
+// e.g. "http://localhost:5173,https://your-app.vercel.app"
+const allowedOrigins = env.corsOrigin
+  .split(",")
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      // Allow requests with no origin (mobile apps, curl, Postman)
+      if (!origin) return callback(null, true);
+      if (allowedOrigins.includes(origin)) return callback(null, true);
+      callback(new Error(`CORS: Origin '${origin}' is not allowed`));
+    },
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  })
+);
+
+// ─── Logging & body parsing ───────────────────────────────────────────────────
+app.use(morgan(env.nodeEnv === "production" ? "combined" : "dev"));
 app.use(express.json());
 app.use("/api/v1", routes);
 app.use(notFound);

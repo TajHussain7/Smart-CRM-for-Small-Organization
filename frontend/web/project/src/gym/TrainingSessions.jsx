@@ -1,0 +1,340 @@
+import { useState, useEffect } from 'react'
+import { createSession } from '../api/gym.js'
+import { getStudents } from '../api/school.js'
+import { useStudents, setStudents } from '../dashboard/students-store'
+import { recordTraining } from '../training-store'
+import { queueAlert } from '../alerts-store'
+import banner from './gym-training.jpg'
+import './training.css'
+
+const trainers = [
+  { id: 'trainer-1', name: 'Zubair Butt', initials: 'ZB', role: 'Head Fitness Trainer' },
+  { id: 'trainer-2', name: 'Ayesha Tariq', initials: 'AT', role: 'Aerobics & Strength Coach' },
+]
+
+const types = ['Strength Training', 'Personal Training', 'Cardio & HIIT', 'Flexibility & Yoga']
+const membershipPlans = ['Standard', 'Premium', 'Annual']
+const GYM_MEMBERSHIPS_KEY = 'crm_student_gym_memberships'
+
+function loadMemberships() {
+  try {
+    const raw = localStorage.getItem(GYM_MEMBERSHIPS_KEY)
+    return raw ? JSON.parse(raw) : {}
+  } catch {
+    return {}
+  }
+}
+
+export default function TrainingSessions() {
+  const students = useStudents()
+  const [memberships, setMemberships] = useState(loadMemberships)
+  const [selectedPlan, setSelectedPlan] = useState(membershipPlans[0])
+
+  const [contact, setContact] = useState('')
+  const [studentId, setStudentId] = useState('')
+  const [trainer, setTrainer] = useState(trainers[0].id)
+  const [date, setDate] = useState('')
+  const [time, setTime] = useState('10:00')
+  const [type, setType] = useState(types[0])
+  const [error, setError] = useState('')
+  const [booking, setBooking] = useState(null)
+  const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    if (students.length > 0) return
+    let mounted = true
+    getStudents()
+      .then(res => {
+        if (!mounted) return
+        const list = Array.isArray(res) ? res : res?.data || []
+        setStudents(list)
+      })
+      .catch(err => console.error('Failed to load students for gym:', err))
+    return () => { mounted = false }
+  }, [students.length])
+
+  const student = students.find(item => (item._id || item.id) === studentId || item.id === studentId)
+  const activeKey = student ? (student._id || student.id) : ''
+  const studentMembership = activeKey ? memberships[activeKey] : null
+  const hasMembership = Boolean(studentMembership?.active)
+
+  function toggleMembership(active) {
+    if (!activeKey) return
+    const next = {
+      ...memberships,
+      [activeKey]: active ? { active: true, plan: selectedPlan } : { active: false, plan: '' },
+    }
+    setMemberships(next)
+    try {
+      localStorage.setItem(GYM_MEMBERSHIPS_KEY, JSON.stringify(next))
+    } catch {
+      // ignore storage errors
+    }
+    setError('')
+  }
+
+  async function submit(event) {
+    event.preventDefault()
+    if (!student) {
+      setError('Please select a student from student records.')
+      return
+    }
+    if (!hasMembership) {
+      setError('Only students who have taken a gym membership can be assigned a trainer.')
+      return
+    }
+
+    if (!date || !time) {
+      setError('Please choose a valid session date and time.')
+      return
+    }
+
+    setError('')
+    setLoading(true)
+
+    const selectedTrainer = trainers.find(t => t.id === trainer)
+    const trainerName = selectedTrainer ? selectedTrainer.name : 'Gym Trainer'
+    const scheduledIso = `${date}T${time}:00.000Z`
+
+    try {
+      if (student._id) {
+        await createSession({
+          memberId: student._id,
+          trainerId: student._id,
+          scheduledAt: scheduledIso,
+          notes: `${type} session (${studentMembership.plan} membership)`,
+        }).catch(() => {
+          // Fallback if student is not yet mapped to a gym member record in backend
+        })
+      }
+
+      recordTraining({
+        id: `${activeKey}:${date}:${time}:${trainer}`,
+        studentId: activeKey,
+        student: student.name,
+        trainer: trainerName,
+        date,
+        time,
+        type,
+      })
+
+      queueAlert({
+        module: 'gym',
+        eventId: `training:${activeKey}:${date}:${time}`,
+        type: 'Appointment Reminder',
+        recipient: student.name,
+        contact: student.guardianPhone || contact,
+        channel: 'WHATSAPP',
+        message: `${type} for ${student.name} on ${date} at ${time} with trainer ${trainerName}.`,
+      })
+
+      setBooking({
+        date,
+        time,
+        type,
+        student: `${student.name} (${student.id} · Class ${student.grade})`,
+        trainer: trainerName,
+      })
+    } catch (err) {
+      setError(err.message || 'Failed to record session.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="training-layout">
+      <div>
+        <div className="training-banner">
+          <img src={banner} alt="Gym training equipment" />
+          <div>
+            <span>TRAINING SESSIONS</span>
+            <h2>Schedule Personal &amp; Group Training</h2>
+          </div>
+        </div>
+
+        <div>{error && <p role="alert" className="g-error">{error}</p>}</div>
+
+        <form className="training-form" onSubmit={submit} onChange={() => setBooking(null)}>
+          <section className="g-panel">
+            <h2 className="training-section-title">SELECT STUDENT</h2>
+            <label>
+              Student (from Student Records)
+              <select
+                required
+                value={studentId}
+                onChange={event => {
+                  setStudentId(event.target.value)
+                  setContact('')
+                  setError('')
+                }}
+              >
+                <option value="" disabled>Select a student</option>
+                {students.map(item => {
+                  const key = item._id || item.id
+                  const m = memberships[key]
+                  return (
+                    <option key={key} value={key}>
+                      {item.name} · {item.id} (Class {item.grade}-{item.section}) {m?.active ? `[Gym: ${m.plan}]` : '[No Gym Membership]'}
+                    </option>
+                  )
+                })}
+              </select>
+            </label>
+            {student && (
+              <div style={{ marginTop: 10, display: 'grid', gap: 8 }}>
+                <p className="g-caption">
+                  Class {student.grade}-{student.section} ·{' '}
+                  <span className={`g-badge ${hasMembership ? 'good' : 'warn'}`}>
+                    {hasMembership ? `Gym Membership Active (${studentMembership.plan})` : 'No Gym Membership'}
+                  </span>
+                </p>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                  {!hasMembership ? (
+                    <>
+                      <select
+                        aria-label="Gym membership plan"
+                        value={selectedPlan}
+                        onChange={e => setSelectedPlan(e.target.value)}
+                        style={{ width: 'auto' }}
+                      >
+                        {membershipPlans.map(p => (
+                          <option key={p} value={p}>{p} Plan</option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        className="g-button"
+                        onClick={() => toggleMembership(true)}
+                      >
+                        Activate Gym Membership
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      className="g-button secondary"
+                      onClick={() => toggleMembership(false)}
+                    >
+                      Cancel Gym Membership
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+            {!students.length && <p>No students found in student records. Admit a student first.</p>}
+          </section>
+
+          <section className="g-panel">
+            <label>
+              Student / Guardian Phone Contact (for reminders)
+              <input
+                value={contact || (student?.guardianPhone || '')}
+                onChange={e => setContact(e.target.value)}
+                placeholder="e.g. 03001234567"
+              />
+            </label>
+          </section>
+
+          <section className="g-panel">
+            <h2 className="training-section-title">SELECT DATE &amp; TIME</h2>
+            <div className="g-form-grid">
+              <label>
+                Session Date
+                <input
+                  type="date"
+                  required
+                  value={date}
+                  onChange={event => setDate(event.target.value)}
+                />
+              </label>
+              <label>
+                Session Time
+                <input
+                  type="time"
+                  required
+                  value={time}
+                  onChange={event => setTime(event.target.value)}
+                />
+              </label>
+            </div>
+          </section>
+
+          <section className="g-panel">
+            <h2 className="training-section-title">TRAINER &amp; WORKOUT</h2>
+            {student && !hasMembership && (
+              <p className="g-muted" style={{ marginBottom: 10 }}>
+                Activate a gym membership for {student.name} above before assigning a trainer.
+              </p>
+            )}
+            <fieldset className="training-trainers" disabled={!hasMembership}>
+              <legend>Select Trainer</legend>
+              {trainers.map(item => (
+                <label className={trainer === item.id ? 'selected' : ''} key={item.id}>
+                  <input
+                    type="radio"
+                    name="trainer"
+                    value={item.id}
+                    checked={trainer === item.id}
+                    onChange={() => setTrainer(item.id)}
+                  />
+                  <span className="g-avatar">{item.initials}</span>
+                  <span>
+                    <strong>{item.name}</strong>
+                    <small>{item.role}</small>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+            <label>
+              Session Type
+              <select value={type} onChange={event => setType(event.target.value)}>
+                {types.map(item => (
+                  <option key={item} value={item}>{item}</option>
+                ))}
+              </select>
+            </label>
+          </section>
+
+          <button className="g-button training-book" type="submit" disabled={loading || !students.length || !hasMembership}>
+            {loading ? 'Booking...' : '▣ Book Training Session'}
+          </button>
+        </form>
+      </div>
+
+      <aside>
+        <section className="g-panel training-summary">
+          <div className="g-panel-head">
+            <h2>Session Summary</h2>
+            <span className="g-badge good">GYM</span>
+          </div>
+          <dl>
+            {[
+              ['Student', student ? `${student.name} (${student.id})` : 'Select a student'],
+              ['Membership', hasMembership ? `${studentMembership.plan} (Active)` : 'Not enrolled'],
+              ['Trainer', trainers.find(item => item.id === trainer)?.name || 'Trainer'],
+              ['Session', type],
+              ['Date', date || 'Select date'],
+              ['Time', time || 'Select time'],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        {booking && (
+          <section className="g-panel training-success" role="status">
+            <h2>Session Confirmed</h2>
+            <p>Student: {booking.student}</p>
+            <p>{booking.type} with {booking.trainer}</p>
+            <p>{booking.date} at {booking.time}</p>
+            <p className="g-muted">Notification reminder generated in Alerts.</p>
+          </section>
+        )}
+      </aside>
+    </div>
+  )
+}
