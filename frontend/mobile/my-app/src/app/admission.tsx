@@ -1,4 +1,4 @@
-import { studentGrades } from '@/api/students';
+import { studentGrades, classFeeStructure } from '@/api/students';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
@@ -28,8 +28,15 @@ const genders = ['Male', 'Female', 'Other'];
 
 export default function AdmissionPage() {
   const [draft, setDraft] = useState<Admission>(empty);
+  const [kinship, setKinship] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+
+  const calcFee = (grade: string, hasKinship: boolean) => {
+    const base = classFeeStructure[grade]?.tuition;
+    if (base === undefined) return '';
+    return String(hasKinship ? Math.round(base * 0.90) : base);
+  };
 
   return (
     <WorkspacePage title="Student Admission">
@@ -50,7 +57,9 @@ export default function AdmissionPage() {
           label="Class"
           value={draft.grade}
           options={classes.map(value => ({ value, label: value }))}
-          onChange={grade => setDraft({ ...draft, grade })}
+          onChange={grade => {
+            setDraft({ ...draft, grade, monthlyFee: calcFee(grade, kinship) });
+          }}
         />
         <Select
           label="Section"
@@ -136,7 +145,49 @@ export default function AdmissionPage() {
             autoCapitalize="words"
           />
         </View>
-        <View style={{ gap: 8 }}><Text>Monthly Fee (PKR)</Text><TextInput accessibilityLabel="Monthly Fee" style={ui.input} value={draft.monthlyFee} onChangeText={monthlyFee => setDraft({ ...draft, monthlyFee })} keyboardType="numeric" placeholder="Enter monthly fee" /></View>
+        <Pressable
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: kinship }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 }}
+          onPress={() => {
+            const next = !kinship;
+            setKinship(next);
+            setDraft({ ...draft, monthlyFee: calcFee(draft.grade, next) });
+          }}
+        >
+          <View
+            style={{
+              width: 22,
+              height: 22,
+              borderRadius: 5,
+              borderWidth: 2,
+              borderColor: '#0754d5',
+              backgroundColor: kinship ? '#0754d5' : 'white',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            {kinship && <Text style={{ color: 'white', fontSize: 13, fontWeight: '700' }}>✓</Text>}
+          </View>
+          <Text>Kinship / Sibling Discount (10% off for year)</Text>
+        </Pressable>
+        <View style={{ gap: 8 }}>
+          <Text>Monthly Tuition Fee (Fixed by Class)</Text>
+          <TextInput
+            accessibilityLabel="Monthly Tuition Fee"
+            style={[ui.input, { backgroundColor: '#eef3fa', color: '#26354d' }]}
+            value={draft.monthlyFee}
+            editable={false}
+            placeholder="Select a class to view fixed fee"
+          />
+          {!!draft.grade && !!classFeeStructure[draft.grade] && (
+            <Text style={ui.note}>
+              {kinship
+                ? `Base Tuition: Rs. ${classFeeStructure[draft.grade].tuition.toLocaleString()} · Kinship (10% off): -Rs. ${Math.round(classFeeStructure[draft.grade].tuition * 0.10).toLocaleString()} · Final Tuition: Rs. ${Number(draft.monthlyFee || 0).toLocaleString()}`
+                : `Tuition: Rs. ${classFeeStructure[draft.grade].tuition.toLocaleString()} · Admission: Rs. ${classFeeStructure[draft.grade].admission.toLocaleString()} · Term: Rs. ${classFeeStructure[draft.grade].term.toLocaleString()} · Total Package: Rs. ${classFeeStructure[draft.grade].total.toLocaleString()}`}
+            </Text>
+          )}
+        </View>
       </View>
       {!!error && <Text accessibilityRole="alert" style={{ color: '#ba3442' }}>{error}</Text>}
       <Pressable
