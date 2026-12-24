@@ -6,7 +6,8 @@ import { NotificationType } from "../../../common/constants/notificationType";
 import { NotificationChannel } from "../../../common/constants/notificationChannel";
 import { NotificationStatus } from "../../../common/constants/notificationStatus";
 import { NotFoundError } from "../../../common/errors";
-
+import mongoose from "mongoose";
+import { BadRequestError } from "../../../common/errors";
 interface MarkAttendanceInput {
   workspaceId: string;
   markedById?: string;
@@ -15,7 +16,6 @@ interface MarkAttendanceInput {
   status: AttendanceStatus;
   note?: string;
 }
-
 interface BulkMarkAttendanceInput {
   workspaceId: string;
   markedById?: string;
@@ -26,14 +26,15 @@ interface BulkMarkAttendanceInput {
     note?: string;
   }>;
 }
-
 interface GetAttendanceFilters {
   studentId?: string;
   date?: string;
   status?: AttendanceStatus;
 }
-
 export const markAttendance = async (input: MarkAttendanceInput) => {
+   if (!mongoose.Types.ObjectId.isValid(input.studentId)) {
+    throw new BadRequestError("Invalid student ID");
+  }
   const student = await Student.findOne({
     _id: input.studentId,
     workspaceId: input.workspaceId,
@@ -41,7 +42,6 @@ export const markAttendance = async (input: MarkAttendanceInput) => {
   if (!student) {
     throw new NotFoundError("Student not found");
   }
-
   const attendance = await Attendance.findOneAndUpdate(
     {
       workspaceId: input.workspaceId,
@@ -124,19 +124,17 @@ export const getAttendanceSummary = async (
     present: 0,
     absent: 0,
     late: 0,
-    excused: 0,
+    leave: 0,
   };
 
   records.forEach((rec) => {
     if (rec.status === AttendanceStatus.PRESENT) summary.present++;
     else if (rec.status === AttendanceStatus.ABSENT) summary.absent++;
     else if (rec.status === AttendanceStatus.LATE) summary.late++;
-    else if (rec.status === AttendanceStatus.EXCUSED) summary.excused++;
+    else if (rec.status === AttendanceStatus.LEAVE) summary.leave++;
   });
-
   return summary;
 };
-
 export const updateAttendance = async (
   workspaceId: string,
   id: string,
@@ -147,10 +145,8 @@ export const updateAttendance = async (
     updates,
     { new: true }
   ).populate("studentId", "name studentId grade classLevel section");
-
   if (!attendance) {
     throw new NotFoundError("Attendance record not found");
   }
   return attendance;
 };
-

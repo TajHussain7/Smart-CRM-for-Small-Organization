@@ -5,8 +5,8 @@ import { InvoiceStatus } from "../../../common/constants/invoiceStatus";
 import { PaymentMethod } from "../../../common/constants/paymentMethod";
 import { generateInvoiceNumber } from "../../../common/utils/invoiceNumber";
 import { NotFoundError, BadRequestError } from "../../../common/errors";
-
-const DUE_DAY_OF_MONTH = 10; // fee due har mahine ki 10 tareekh tak
+import { Workspace } from "../../workspaces/workspace.model";
+const DUE_DAY_OF_MONTH = 10;
 
 interface GenerateInvoicesInput {
   workspaceId: string;
@@ -16,7 +16,6 @@ interface GenerateInvoicesInput {
 
 export const generateMonthlyInvoices = async (input: GenerateInvoicesInput) => {
   const students = await Student.find({ workspaceId: input.workspaceId });
-
   const dueDate = new Date(input.year, input.month - 1, DUE_DAY_OF_MONTH);
   let created = 0;
   let skipped = 0;
@@ -90,7 +89,11 @@ export const recordFeePayment = async (input: RecordPaymentInput) => {
     invoice.amountPaid >= invoice.amountDue ? InvoiceStatus.PAID : InvoiceStatus.PARTIAL;
   await invoice.save();
 
-  return { payment, invoice };
+  return {
+  payment,
+  invoice,
+  remainingBalance: invoice.amountDue - invoice.amountPaid,
+};
 };
 
 export const getInvoices = async (workspaceId: string) => {
@@ -122,4 +125,13 @@ export const getPaymentForReceipt = async (workspaceId: string, paymentId: strin
     throw new NotFoundError("Payment not found");
   }
   return payment;
+};
+export const getWorkspaceName = async (workspaceId: string) => {
+  const workspace = await Workspace.findById(workspaceId).select("name");
+
+  if (!workspace) {
+    throw new NotFoundError("Workspace not found");
+  }
+
+  return workspace.name;
 };
