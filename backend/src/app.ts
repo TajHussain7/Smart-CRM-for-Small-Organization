@@ -4,6 +4,7 @@ import helmet from "helmet";
 import morgan from "morgan";
 import routes from "./routes";
 import { errorHandler, notFound } from "./common/middleware/error.middleware";
+import { env } from "./config/env";
 const app = express();
 app.use(helmet());
 

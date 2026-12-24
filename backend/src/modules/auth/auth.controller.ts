@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from "express";
-import { registerAdmin, loginAdmin, refreshAccessToken } from "./auth.service";
+import { registerAdmin, loginAdmin, refreshAccessToken, loginDemoAdmin } from "./auth.service";
 import { sendSuccess } from "../../common/utils/apiResponse";
 import { BadRequestError } from "../../common/errors";
 
@@ -25,6 +25,27 @@ export const login = async (req: Request, res: Response, next: NextFunction) => 
       accessToken,
       refreshToken,
       user: { id: admin._id, name: admin.name, email: admin.email },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const loginDemo = async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { admin, workspace, accessToken, refreshToken } = await loginDemoAdmin();
+    return sendSuccess(res, 200, "Demo login successful", {
+      accessToken,
+      refreshToken,
+      user: { id: admin._id, name: admin.name, email: admin.email, isDemo: true },
+      workspace: {
+        id: workspace._id,
+        name: workspace.name,
+        schoolEnabled: workspace.schoolEnabled,
+        gymEnabled: workspace.gymEnabled,
+        barberEnabled: workspace.barberEnabled,
+        isDemo: true,
+      },
     });
   } catch (error) {
     next(error);
