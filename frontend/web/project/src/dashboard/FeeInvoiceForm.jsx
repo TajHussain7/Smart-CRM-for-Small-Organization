@@ -1,17 +1,23 @@
 import { useState, useEffect } from 'react'
 import { getInvoices, generateInvoices, recordPayment } from '../api/school.js'
+import { useStudents } from './students-store'
+import { studentGrades } from './student-fields'
 import './alerts.css'
 
 export default function FeeInvoiceForm() {
+  const students = useStudents()
   const [invoices, setInvoices] = useState([])
   const [loading, setLoading] = useState(false)
   const [notice, setNotice] = useState('')
   const [payNotice, setPayNotice] = useState('')
 
-  // Generate form state
+  // Generate & filter form state
   const now = new Date()
   const [month, setMonth] = useState(now.getMonth() + 1)
   const [year, setYear] = useState(now.getFullYear())
+  const [filterGrade, setFilterGrade] = useState('')
+  const [filterSection, setFilterSection] = useState('')
+  const [filterStudentId, setFilterStudentId] = useState('')
 
   // Pay form state
   const [selectedInvoice, setSelectedInvoice] = useState('')
@@ -44,6 +50,23 @@ export default function FeeInvoiceForm() {
     return () => { mounted = false }
   }, [])
 
+  const matchingStudents = students.filter(s =>
+    (!filterGrade || s.grade === filterGrade) &&
+    (!filterSection || s.section === filterSection)
+  )
+
+  const matchesInvoiceFilter = inv => {
+    const sid = inv.studentId?._id || inv.studentId
+    const student = students.find(s => s._id === sid || s.id === sid)
+    if (filterGrade && student?.grade !== filterGrade) return false
+    if (filterSection && student?.section !== filterSection) return false
+    if (filterStudentId && sid !== filterStudentId && student?.id !== filterStudentId) return false
+    return true
+  }
+
+  const filteredInvoices = invoices.filter(matchesInvoiceFilter)
+  const pendingInvoices = filteredInvoices.filter(i => i.status !== 'PAID')
+
   async function handleGenerate(e) {
     e.preventDefault()
     setNotice('')
@@ -52,7 +75,13 @@ export default function FeeInvoiceForm() {
     try {
       const result = await generateInvoices(Number(month), Number(year))
       const count = result?.invoicesCreated ?? (Array.isArray(result) ? result.length : 'all')
-      setNotice(`Successfully generated fee invoices (${count} created/updated for ${month}/${year}).`)
+      const scopeParts = [
+        filterGrade ? `Class ${filterGrade}` : '',
+        filterSection ? `Section ${filterSection}` : '',
+        filterStudentId ? `Student ${matchingStudents.find(s => (s._id || s.id) === filterStudentId)?.name || filterStudentId}` : '',
+      ].filter(Boolean)
+      const scopeText = scopeParts.length ? ` (filtered view: ${scopeParts.join(' · ')})` : ''
+      setNotice(`Successfully generated fee invoices (${count} created/updated for ${month}/${year})${scopeText}.`)
       await loadInvoices()
     } catch (err) {
       setNotice(`Error generating invoices: ${err.message}`)
@@ -90,9 +119,57 @@ export default function FeeInvoiceForm() {
       <section className="g-panel">
         <h2>Generate Monthly Fee Invoices</h2>
         <p className="g-muted">
-          Batch-generate tuition fee invoices for all active students for a given billing month and year.
+          Filter by class, section, or specific student, and generate monthly tuition fee invoices.
         </p>
         <form className="invoice-form" onSubmit={handleGenerate}>
+          <label>
+            Class Filter
+            <select
+              value={filterGrade}
+              onChange={e => {
+                setFilterGrade(e.target.value)
+                setFilterStudentId('')
+                setSelectedInvoice('')
+              }}
+            >
+              <option value="">All Classes</option>
+              {studentGrades.map(g => (
+                <option key={g} value={g}>{g}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Section Filter
+            <select
+              value={filterSection}
+              onChange={e => {
+                setFilterSection(e.target.value)
+                setFilterStudentId('')
+                setSelectedInvoice('')
+              }}
+            >
+              <option value="">All Sections</option>
+              <option value="A">Section A</option>
+              <option value="B">Section B</option>
+            </select>
+          </label>
+          <label>
+            Specific Student (Optional)
+            <select
+              value={filterStudentId}
+              onChange={e => {
+                setFilterStudentId(e.target.value)
+                setSelectedInvoice('')
+              }}
+            >
+              <option value="">All Pending / Matching Students</option>
+              {matchingStudents.map(s => (
+                <option key={s._id || s.id} value={s._id || s.id}>
+                  {s.name} ({s.id}) · {s.grade}-{s.section} [{s.status}]
+                </option>
+              ))}
+            </select>
+          </label>
           <label>
             Billing Month
             <select value={month} onChange={e => setMonth(Number(e.target.value))}>
@@ -126,7 +203,7 @@ export default function FeeInvoiceForm() {
       {/* 2. Record Payment Section */}
       <section className="g-panel">
         <h2>Record Student Fee Payment</h2>
-        <p className="g-muted">Record incoming cash, card, or mobile wallet (JazzCash / EasyPaisa) fee payment.</p>
+        <p className="g-muted">Record incoming cash or debit/credit card fee payment.</p>
         <form className="invoice-form" onSubmit={handlePayment}>
           <label>
             Select Pending / Overdue Invoice
@@ -135,7 +212,7 @@ export default function FeeInvoiceForm() {
               onChange={e => {
                 const invId = e.target.value
                 setSelectedInvoice(invId)
-                const found = invoices.find(i => i._id === invId || i.invoiceNumber === invId)
+                const found = pendingInvoices.find(i => i._id === invId || i.invoiceNumber === invId)
                 if (found) {
                   setPayAmount(String(found.amountDue - (found.amountPaid || 0)))
                 }
@@ -143,13 +220,11 @@ export default function FeeInvoiceForm() {
               required
             >
               <option value="">Choose an invoice...</option>
-              {invoices
-                .filter(i => i.status !== 'PAID')
-                .map(i => (
-                  <option key={i._id} value={i._id}>
-                    {i.invoiceNumber} · {i.studentId?.name || 'Student'} · Due: Rs. {(i.amountDue - (i.amountPaid || 0)).toLocaleString()} ({i.status})
-                  </option>
-                ))}
+              {pendingInvoices.map(i => (
+                <option key={i._id} value={i._id}>
+                  {i.invoiceNumber} · {i.studentId?.name || 'Student'} · Due: Rs. {(i.amountDue - (i.amountPaid || 0)).toLocaleString()} ({i.status})
+                </option>
+              ))}
             </select>
           </label>
           <label>
@@ -167,8 +242,6 @@ export default function FeeInvoiceForm() {
             <select value={payMethod} onChange={e => setPayMethod(e.target.value)}>
               <option value="CASH">Cash</option>
               <option value="CARD">Debit / Credit Card</option>
-              <option value="JAZZCASH">JazzCash</option>
-              <option value="EASYPAISA">EasyPaisa</option>
             </select>
           </label>
           <button className="g-button" type="submit">Record Payment</button>
@@ -177,10 +250,10 @@ export default function FeeInvoiceForm() {
       </section>
 
       {/* 3. Invoices List Section */}
-      {invoices.length > 0 && (
+      {filteredInvoices.length > 0 && (
         <section className="g-panel">
           <div className="g-panel-head">
-            <h2>School Invoices ({invoices.length})</h2>
+            <h2>School Invoices ({filteredInvoices.length})</h2>
           </div>
           <div className="g-table-wrap">
             <table>
@@ -195,7 +268,7 @@ export default function FeeInvoiceForm() {
                 </tr>
               </thead>
               <tbody>
-                {invoices.map(i => (
+                {filteredInvoices.map(i => (
                   <tr key={i._id}>
                     <td><strong>{i.invoiceNumber}</strong></td>
                     <td>{i.studentId?.name || 'Student'}</td>

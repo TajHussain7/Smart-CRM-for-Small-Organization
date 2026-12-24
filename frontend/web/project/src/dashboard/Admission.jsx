@@ -2,11 +2,18 @@ import { useState } from 'react'
 import { createStudent } from '../api/school.js'
 import { addStudent } from './students-store'
 
-import { studentGrades, studentClassLevel } from './student-fields'
+import { studentGrades, studentClassLevel, classFeeStructure } from './student-fields'
 
 export default function Admission() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [selectedGrade, setSelectedGrade] = useState('')
+  const [kinship, setKinship] = useState(false)
+
+  const feeDetails = selectedGrade ? classFeeStructure[selectedGrade] : null
+  const baseTuition = feeDetails ? feeDetails.tuition : 0
+  const discountAmount = kinship && feeDetails ? Math.round(baseTuition * 0.10) : 0
+  const fixedFee = feeDetails ? String(baseTuition - discountAmount) : ''
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -41,7 +48,7 @@ export default function Admission() {
         guardianPhone: phone,
         guardianEmail: email || undefined,
         monthlyFee: fee,
-        notes: address,
+        notes: [address, kinship ? 'Kinship (10% annual sibling discount applied)' : ''].filter(Boolean).join(' · '),
       })
 
       addStudent(created)
@@ -79,8 +86,31 @@ export default function Admission() {
             <input name="email" type="email" placeholder="e.g. parent@example.com" />
           </label>
           <label>
-            Monthly Tuition Fee (PKR)
-            <input name="fee" type="number" defaultValue="5000" min="0" required />
+            Monthly Tuition Fee (Fixed by Class)
+            <input
+              name="fee"
+              type="number"
+              value={fixedFee}
+              readOnly
+              placeholder="Select a class to view fixed fee"
+              required
+            />
+            {feeDetails && (
+              <small className="g-muted" style={{ display: 'block', marginTop: 4 }}>
+                {kinship
+                  ? `Base Tuition: Rs. ${baseTuition.toLocaleString()} · Kinship (10% off): -Rs. ${discountAmount.toLocaleString()} · Final Tuition: Rs. ${Number(fixedFee).toLocaleString()}`
+                  : `Tuition: Rs. ${feeDetails.tuition.toLocaleString()} · Admission: Rs. ${feeDetails.admission.toLocaleString()} · Term: Rs. ${feeDetails.term.toLocaleString()} · Total Annual Package: Rs. ${feeDetails.total.toLocaleString()}`}
+              </small>
+            )}
+          </label>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', alignSelf: 'end', paddingBottom: 8 }}>
+            <input
+              type="checkbox"
+              checked={kinship}
+              onChange={e => setKinship(e.target.checked)}
+              style={{ width: 18, height: 18 }}
+            />
+            <span>Kinship / Sibling Discount (10% off for year)</span>
           </label>
           <label>
             Residential Address
@@ -88,7 +118,12 @@ export default function Admission() {
           </label>
           <label>
             Class / Grade
-            <select name="grade" required defaultValue="">
+            <select
+              name="grade"
+              required
+              value={selectedGrade}
+              onChange={e => setSelectedGrade(e.target.value)}
+            >
               <option value="" disabled>Select class</option>
               {studentGrades.map(g => (
                 <option key={g} value={g}>{g}</option>

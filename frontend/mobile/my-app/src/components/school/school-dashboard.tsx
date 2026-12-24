@@ -85,7 +85,6 @@ function open(name: string) {
       </View>
       <Text style={s.sample}>Preview workspace · Sample data</Text>
     </ScrollView>
-    <Pressable accessibilityRole="button" accessibilityLabel="Open quick add" style={s.add} onPress={() => open('Quick add')}><Icon name="plus" color="white" size={28} /></Pressable>
     <SchoolBottomNav active="Dashboard"/>
     {(panel === 'Menu' || panel === 'Gym Module' || panel === 'Barber Module') && <WorkspaceMenu key={panel} initialModule={panel === 'Gym Module' ? 'Gym' : panel === 'Barber Module' ? 'Barber' : 'School'} onClose={()=>setPanel(null)}/>}
     <Modal visible={panel !== null && !['Menu', 'Gym Module', 'Barber Module'].includes(panel)} transparent animationType="fade" onRequestClose={() => setPanel(null)}>
@@ -164,7 +163,6 @@ const s = StyleSheet.create({
   navButton: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 24, gap: 3 },
   activeNav: { backgroundColor: '#2864ed' },
   navText: { color: '#51586a', fontSize: 11 },
-  add: { position: 'absolute', right: 22, bottom: 110, width: 58, height: 58, borderRadius: 16, backgroundColor: '#064bcb', alignItems: 'center', justifyContent: 'center', boxShadow: '0 5px 14px #064bcb55' },
   overlay: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20, backgroundColor: '#12213a66' },
   dialog: { width: '100%', maxWidth: 440, maxHeight: '85%', backgroundColor: 'white', borderRadius: 16, padding: 24 },
   dialogNote: { fontSize: 13, lineHeight: 21, color: '#68758b', marginVertical: 14 },
