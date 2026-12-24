@@ -8,8 +8,8 @@ export default function FeeInvoiceForm() {
   const students = useStudents()
   const [invoices, setInvoices] = useState([])
   const [loading, setLoading] = useState(false)
-  const [notice, setNotice] = useState('')
-  const [payNotice, setPayNotice] = useState('')
+  const [notice, setNotice] = useState(null) // { tone: 'success'|'error'|'warning'|'info', text: string }
+  const [payNotice, setPayNotice] = useState(null)
 
   // Generate & filter form state
   const now = new Date()
@@ -69,22 +69,47 @@ export default function FeeInvoiceForm() {
 
   async function handleGenerate(e) {
     e.preventDefault()
-    setNotice('')
+    setNotice(null)
     setLoading(true)
+
+    const monthLabel = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December',
+    ][Number(month) - 1] || `Month ${month}`
 
     try {
       const result = await generateInvoices(Number(month), Number(year))
-      const count = result?.invoicesCreated ?? (Array.isArray(result) ? result.length : 'all')
-      const scopeParts = [
-        filterGrade ? `Class ${filterGrade}` : '',
-        filterSection ? `Section ${filterSection}` : '',
-        filterStudentId ? `Student ${matchingStudents.find(s => (s._id || s.id) === filterStudentId)?.name || filterStudentId}` : '',
-      ].filter(Boolean)
-      const scopeText = scopeParts.length ? ` (filtered view: ${scopeParts.join(' · ')})` : ''
-      setNotice(`Successfully generated fee invoices (${count} created/updated for ${month}/${year})${scopeText}.`)
+      const created = Number(result?.created ?? 0)
+      const skipped = Number(result?.skipped ?? 0)
+      const total = Number(result?.totalStudents ?? created + skipped)
+
+      if (total === 0) {
+        setNotice({
+          tone: 'info',
+          text: 'No students found yet. Add a student before generating monthly invoices.',
+        })
+      } else if (created === 0 && skipped > 0) {
+        setNotice({
+          tone: 'warning',
+          text: `All ${skipped} student${skipped === 1 ? '' : 's'} already have invoices for ${monthLabel} ${year}. No duplicates were created.`,
+        })
+      } else if (created > 0 && skipped > 0) {
+        setNotice({
+          tone: 'success',
+          text: `Generated ${created} new invoice${created === 1 ? '' : 's'} for ${monthLabel} ${year}. ${skipped} student${skipped === 1 ? '' : 's'} already had an invoice.`,
+        })
+      } else {
+        setNotice({
+          tone: 'success',
+          text: `Successfully generated ${created} invoice${created === 1 ? '' : 's'} for ${monthLabel} ${year}.`,
+        })
+      }
       await loadInvoices()
     } catch (err) {
-      setNotice(`Error generating invoices: ${err.message}`)
+      setNotice({
+        tone: 'error',
+        text: err.message || 'Unable to generate invoices right now. Please try again.',
+      })
     } finally {
       setLoading(false)
     }
@@ -92,9 +117,12 @@ export default function FeeInvoiceForm() {
 
   async function handlePayment(e) {
     e.preventDefault()
-    setPayNotice('')
+    setPayNotice(null)
     if (!selectedInvoice || !payAmount) {
-      setPayNotice('Please select an invoice and enter amount.')
+      setPayNotice({
+        tone: 'warning',
+        text: 'Please select an invoice and enter a payment amount before submitting.',
+      })
       return
     }
 
@@ -104,12 +132,18 @@ export default function FeeInvoiceForm() {
         amount: Number(payAmount),
         method: payMethod,
       })
-      setPayNotice('Payment recorded successfully!')
+      setPayNotice({
+        tone: 'success',
+        text: 'Payment recorded successfully. The invoice balance has been updated.',
+      })
       setPayAmount('')
       setSelectedInvoice('')
       await loadInvoices()
     } catch (err) {
-      setPayNotice(`Payment failed: ${err.message}`)
+      setPayNotice({
+        tone: 'error',
+        text: err.message || 'Unable to record this payment. Please verify the amount and try again.',
+      })
     }
   }
 
@@ -171,8 +205,8 @@ export default function FeeInvoiceForm() {
             </select>
           </label>
           <label>
-            Billing Month
-            <select value={month} onChange={e => setMonth(Number(e.target.value))}>
+            Billing Month<span className="required-mark" aria-hidden="true">*</span>
+            <select value={month} onChange={e => setMonth(Number(e.target.value))} required>
               {[
                 [1, 'January'], [2, 'February'], [3, 'March'], [4, 'April'],
                 [5, 'May'], [6, 'June'], [7, 'July'], [8, 'August'],
@@ -183,7 +217,7 @@ export default function FeeInvoiceForm() {
             </select>
           </label>
           <label>
-            Billing Year
+            Billing Year<span className="required-mark" aria-hidden="true">*</span>
             <input
               type="number"
               min="2024"
@@ -196,7 +230,14 @@ export default function FeeInvoiceForm() {
           <button className="g-button" type="submit" disabled={loading}>
             {loading ? 'Generating...' : 'Generate Invoices'}
           </button>
-          {notice && <p role="status" style={{ marginTop: 8 }}>{notice}</p>}
+          {notice && (
+            <p
+              role={notice.tone === 'error' ? 'alert' : 'status'}
+              className={`msg-banner msg-${notice.tone}`}
+            >
+              {notice.text}
+            </p>
+          )}
         </form>
       </section>
 
@@ -206,7 +247,7 @@ export default function FeeInvoiceForm() {
         <p className="g-muted">Record incoming cash or debit/credit card fee payment.</p>
         <form className="invoice-form" onSubmit={handlePayment}>
           <label>
-            Select Pending / Overdue Invoice
+            Select Pending / Overdue Invoice<span className="required-mark" aria-hidden="true">*</span>
             <select
               value={selectedInvoice}
               onChange={e => {
@@ -228,7 +269,7 @@ export default function FeeInvoiceForm() {
             </select>
           </label>
           <label>
-            Payment Amount (PKR)
+            Payment Amount (PKR)<span className="required-mark" aria-hidden="true">*</span>
             <input
               type="number"
               min="1"
@@ -238,14 +279,21 @@ export default function FeeInvoiceForm() {
             />
           </label>
           <label>
-            Payment Method
-            <select value={payMethod} onChange={e => setPayMethod(e.target.value)}>
+            Payment Method<span className="required-mark" aria-hidden="true">*</span>
+            <select value={payMethod} onChange={e => setPayMethod(e.target.value)} required>
               <option value="CASH">Cash</option>
               <option value="CARD">Debit / Credit Card</option>
             </select>
           </label>
           <button className="g-button" type="submit">Record Payment</button>
-          {payNotice && <p role="status" style={{ marginTop: 8 }}>{payNotice}</p>}
+          {payNotice && (
+            <p
+              role={payNotice.tone === 'error' ? 'alert' : 'status'}
+              className={`msg-banner msg-${payNotice.tone}`}
+            >
+              {payNotice.text}
+            </p>
+          )}
         </form>
       </section>
 

@@ -73,6 +73,7 @@ export default function AccountSettings({ onLogout }) {
           ].map(([key, label]) => (
             <label key={key}>
               {label}
+              {key === 'name' && <span className="required-mark" aria-hidden="true">*</span>}
               <input
                 required={key === 'name'}
                 type={key === 'email' ? 'email' : 'text'}
@@ -83,7 +84,14 @@ export default function AccountSettings({ onLogout }) {
           ))}
         </div>
         <button className="g-button" type="submit">Save Changes</button>
-        {notice && <p role="status" style={{ marginTop: 8 }}>{notice}</p>}
+        {notice && (
+          <p
+            role="status"
+            className={`msg-banner ${/success/i.test(notice) ? 'msg-success' : 'msg-warning'}`}
+          >
+            {notice}
+          </p>
+        )}
       </form>
       <div style={{ marginTop: 24, paddingTop: 20, borderTop: '1px solid #e2e8f0' }}>
         <button className="g-button secondary" onClick={handleLogout}>

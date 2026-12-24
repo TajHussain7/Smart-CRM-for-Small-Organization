@@ -43,7 +43,7 @@ export default function AdmissionPage() {
       <Text style={ui.note}>Admit a student for School and Gym facilities. Student ID is auto-generated upon admission.</Text>
       <View style={ui.card}>
         <View style={{ gap: 8 }}>
-          <Text>Full Name</Text>
+          <Text>Full Name<Text style={{ color: '#dc2626', fontWeight: '700' }}> *</Text></Text>
           <TextInput
             accessibilityLabel="Full Name"
             style={ui.input}
@@ -55,6 +55,7 @@ export default function AdmissionPage() {
         </View>
         <Select
           label="Class"
+          required
           value={draft.grade}
           options={classes.map(value => ({ value, label: value }))}
           onChange={grade => {
@@ -63,6 +64,7 @@ export default function AdmissionPage() {
         />
         <Select
           label="Section"
+          required
           value={draft.section || ''}
           options={sections.map(value => ({ value, label: value }))}
           onChange={section => setDraft({ ...draft, section })}
@@ -90,7 +92,7 @@ export default function AdmissionPage() {
           onChange={bloodGroup => setDraft({ ...draft, bloodGroup })}
         />
         <View style={{ gap: 8 }}>
-          <Text>Parent / Guardian</Text>
+          <Text>Parent / Guardian<Text style={{ color: '#dc2626', fontWeight: '700' }}> *</Text></Text>
           <TextInput
             accessibilityLabel="Parent / Guardian"
             style={ui.input}
@@ -101,7 +103,7 @@ export default function AdmissionPage() {
           />
         </View>
         <View style={{ gap: 8 }}>
-          <Text>Guardian Phone</Text>
+          <Text>Guardian Phone<Text style={{ color: '#dc2626', fontWeight: '700' }}> *</Text></Text>
           <TextInput
             accessibilityLabel="Guardian Phone"
             style={ui.input}
@@ -172,7 +174,7 @@ export default function AdmissionPage() {
           <Text>Kinship / Sibling Discount (10% off for year)</Text>
         </Pressable>
         <View style={{ gap: 8 }}>
-          <Text>Monthly Tuition Fee (Fixed by Class)</Text>
+          <Text>Monthly Tuition Fee (Fixed by Class)<Text style={{ color: '#dc2626', fontWeight: '700' }}> *</Text></Text>
           <TextInput
             accessibilityLabel="Monthly Tuition Fee"
             style={[ui.input, { backgroundColor: '#eef3fa', color: '#26354d' }]}

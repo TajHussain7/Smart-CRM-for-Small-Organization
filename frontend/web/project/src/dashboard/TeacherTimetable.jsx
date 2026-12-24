@@ -239,17 +239,17 @@ export default function TeacherTimetable({ teacherId }) {
                 ['end', 'End time', 'time']
               ].map(([key, label, type]) => (
                 <label key={key}>
-                  {label}
+                  <span>{label}<span className="required-mark" aria-hidden="true">*</span></span>
                   <input name={key} type={type} required maxLength={100} />
                 </label>
               ))}
-              <label>Grade<select name="grade" required defaultValue=""><option value="" disabled>Select class</option>{studentGrades.map(grade => <option key={grade}>{grade}</option>)}</select></label>
-              <label>Section<select name="section" defaultValue="A"><option>A</option><option>B</option></select></label>
+              <label><span>Grade<span className="required-mark" aria-hidden="true">*</span></span><select name="grade" required defaultValue=""><option value="" disabled>Select class</option>{studentGrades.map(grade => <option key={grade}>{grade}</option>)}</select></label>
+              <label><span>Section<span className="required-mark" aria-hidden="true">*</span></span><select name="section" required defaultValue="A"><option>A</option><option>B</option></select></label>
               <p className="g-muted">Repeats every {currentDayOfWeek.toLowerCase()}. Times use the school’s local time.</p>
-              {error && <p role="alert" className="student-error">{error}</p>}
+              {error && <p role="alert" className="msg-banner msg-error">{error}</p>}
               <button className="g-button" disabled={!teacher || saving || loading}>{saving ? 'Saving...' : 'Schedule Class'}</button>
             </form>
-            {notice && <p role="status" className="student-notice">{notice}</p>}
+            {notice && <p role="status" className="msg-banner msg-success">{notice}</p>}
           </section>
         </aside>
       </div>

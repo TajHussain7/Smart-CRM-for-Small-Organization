@@ -40,7 +40,22 @@ async function send(path: string, options: RequestInit = {}) {
 }
 async function parse<T>(response: Response): Promise<T> {
   const json = await response.json().catch(() => ({}));
-  if (!response.ok) throw new ApiError(response.status, json.message || `Request failed (${response.status}).`);
+  if (!response.ok) {
+    const raw = typeof json.message === 'string' ? json.message : '';
+    let message = raw;
+    if (/E11000|duplicate key error/i.test(raw)) {
+      message = /invoiceNumber/i.test(raw)
+        ? 'An invoice number conflict occurred. Please try generating invoices again.'
+        : 'This record already exists. Please check your details and try again.';
+    } else if (!raw || /^Internal Server Error$/i.test(raw.trim())) {
+      message = response.status >= 500
+        ? 'Something went wrong on our side. Please try again in a moment.'
+        : response.status === 404
+          ? 'The requested record or service could not be found. Please refresh and try again.'
+          : 'Unable to complete your request. Please check your details and try again.';
+    }
+    throw new ApiError(response.status, message);
+  }
   return json.data;
 }
 async function refresh() {

@@ -153,13 +153,13 @@ export default function TrainingSessions() {
           </div>
         </div>
 
-        <div>{error && <p role="alert" className="g-error">{error}</p>}</div>
+        <div>{error && <p role="alert" className="msg-banner msg-error">{error}</p>}</div>
 
         <form className="training-form" onSubmit={submit} onChange={() => setBooking(null)}>
           <section className="g-panel">
             <h2 className="training-section-title">SELECT STUDENT</h2>
             <label>
-              Student (from Student Records)
+              Student (from Student Records)<span className="required-mark" aria-hidden="true">*</span>
               <select
                 required
                 value={studentId}
@@ -240,7 +240,7 @@ export default function TrainingSessions() {
             <h2 className="training-section-title">SELECT DATE &amp; TIME</h2>
             <div className="g-form-grid">
               <label>
-                Session Date
+                Session Date<span className="required-mark" aria-hidden="true">*</span>
                 <input
                   type="date"
                   required
@@ -249,7 +249,7 @@ export default function TrainingSessions() {
                 />
               </label>
               <label>
-                Session Time
+                Session Time<span className="required-mark" aria-hidden="true">*</span>
                 <input
                   type="time"
                   required

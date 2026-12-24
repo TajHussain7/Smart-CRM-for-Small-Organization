@@ -54,13 +54,16 @@ function Icon({ name, size = 24 }) {
   )
 }
 
-function Field({ label, icon, children, ...props }) {
+function Field({ label, icon, required = true, children, ...props }) {
   return (
     <div className="field">
-      <label htmlFor={props.id}>{label}</label>
+      <label htmlFor={props.id}>
+        {label}
+        {required && <span className="required-mark" aria-hidden="true">*</span>}
+      </label>
       <div className="input-wrap">
         <Icon name={icon} />
-        {children || <input {...props} required />}
+        {children || <input {...props} required={required} />}
       </div>
     </div>
   )
@@ -175,7 +178,7 @@ export default function App() {
       }
     } catch (err) {
       setAuthLoading(false)
-      setAuthError(err.message || 'Something went wrong. Please try again.')
+      setAuthError(err.message || 'Unable to sign in right now. Please check your details and try again.')
     }
   }
 
@@ -370,21 +373,12 @@ export default function App() {
           {error && <p className="notice error" role="alert">{error}</p>}
 
           {/* Local UI notices */}
-          {notice && !error && <p className="notice" role="status">{notice}</p>}
+          {notice && !error && <p className="notice warning" role="status">{notice}</p>}
 
           {!isWorkspacePage && (
-            <>
-              <div className="divider"><span />OR CONTINUE WITH<span /></div>
-              <button
-                className="google"
-                onClick={() => setNotice('Google sign-in will be available soon.')}
-              >
-                <span className="google-g">G</span>Sign in with Google
-              </button>
-              <p className="footer">
-                Don&apos;t have a workspace? <a href="#create-workspace">Create one</a>
-              </p>
-            </>
+            <p className="footer">
+              Don&apos;t have a workspace? <a href="#create-workspace">Create one</a>
+            </p>
           )}
 
           <div className="auth-demo-action">
