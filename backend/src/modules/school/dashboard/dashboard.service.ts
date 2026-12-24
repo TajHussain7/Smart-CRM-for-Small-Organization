@@ -3,11 +3,8 @@ import { Student } from "../students/student.model";
 import { Invoice } from "../invoices/invoice.model";
 import { FeePayment } from "../invoices/payment.model";
 import { ClassSchedule } from "../schedule/classSchedule.model";
-import { Task } from "../../tasks/task.model";
 import { InvoiceStatus } from "../../../common/constants/invoiceStatus";
-import { TaskStatus } from "../../../common/constants/taskStatus";
 import { DayOfWeek } from "../../../common/constants/dayOfWeek";
-
 // JS ka getDay() 0=Sunday se shuru hota hai, isliye mapping array
 const DAY_BY_INDEX: DayOfWeek[] = [
   DayOfWeek.SUNDAY,
@@ -90,12 +87,6 @@ export const getSchoolDashboardSummary = async (workspaceId: string) => {
     .populate("teacherId", "name")
     .sort({ startTime: 1 });
 
-  // 7. Overdue tasks
-  const overdueTasks = await Task.countDocuments({
-    workspaceId: workspaceObjectId,
-    status: TaskStatus.OVERDUE,
-  });
-
   return {
     period: { month, year },
     totalStudents,
@@ -115,6 +106,5 @@ export const getSchoolDashboardSummary = async (workspaceId: string) => {
       day: todayDay,
       classes: todaysClasses,
     },
-    overdueTasks,
   };
 };

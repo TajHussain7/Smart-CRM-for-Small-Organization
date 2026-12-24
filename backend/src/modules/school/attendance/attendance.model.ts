@@ -36,7 +36,7 @@ const attendanceSchema = new Schema<IAttendance>(
     },
     markedById: {
       type: Schema.Types.ObjectId,
-      ref: "User",
+      ref: "Admin",
     },
     note: { type: String, trim: true },
   },

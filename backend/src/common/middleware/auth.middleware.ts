@@ -4,22 +4,14 @@ import { UnauthorizedError } from "../errors";
 
 export const authenticate = (req: Request, res: Response, next: NextFunction) => {
   const authHeader = req.headers.authorization;
-
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
     return next(new UnauthorizedError("No token provided"));
   }
-
-  const token = authHeader.split(" ")[1];
-
   try {
-    const decoded = verifyAccessToken(token);
-    req.user = {
-      userId: decoded.userId,
-      workspaceId: decoded.workspaceId,
-      role: decoded.role as any,
-    };
+    const decoded = verifyAccessToken(authHeader.split(" ")[1]);
+    req.user = { userId: decoded.userId, workspaceId: decoded.workspaceId };
     next();
-  } catch (error) {
+  } catch {
     next(new UnauthorizedError("Invalid or expired token"));
   }
 };
