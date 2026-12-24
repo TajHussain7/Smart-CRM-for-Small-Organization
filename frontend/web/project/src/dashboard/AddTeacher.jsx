@@ -4,11 +4,22 @@ import { addTeacher } from './teachers-store'
 import { useAuth } from '../auth-store.js'
 import { useWorkspace } from '../workspace-store'
 
+const DOMAIN_SUFFIXES = new Set(['school', 'schools', 'college', 'academy', 'institute', 'university'])
+
 function slugifySchoolDomain(schoolName) {
-  const cleaned = (schoolName || '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '')
-  return `${cleaned || 'school'}.edu.pk`
+  const words = (schoolName || '').toLowerCase().match(/[a-z0-9]+/g) || []
+  if (!words.length) return 'school.edu.pk'
+  const full = words.join('')
+  if (full.length <= 12 && words.length < 3) return `${full}.edu.pk`
+  const meaningful =
+    words.length > 1 && DOMAIN_SUFFIXES.has(words[words.length - 1])
+      ? words.slice(0, -1)
+      : words
+  const slug =
+    meaningful.length > 1
+      ? meaningful.map((word) => word[0]).join('')
+      : meaningful[0]
+  return `${slug || full}.edu.pk`
 }
 
 function buildTeacherEmail(teacherName, schoolName) {
@@ -118,7 +129,7 @@ function TeacherDialog({ close, onCreated, teacher }) {
       </div>
       <form className="student-form" onSubmit={save}>
         <label>
-          Full Name
+          Full Name<span className="required-mark" aria-hidden="true">*</span>
           <input
             name="name"
             value={name}
@@ -130,7 +141,7 @@ function TeacherDialog({ close, onCreated, teacher }) {
           />
         </label>
         <label>
-          Email Address
+          Email Address<span className="required-mark" aria-hidden="true">*</span>
           <input
             name="email"
             value={email}
@@ -142,14 +153,14 @@ function TeacherDialog({ close, onCreated, teacher }) {
           />
         </label>
         <label>
-          Subject / Speciality
+          Subject / Speciality<span className="required-mark" aria-hidden="true">*</span>
           <input name="subject" defaultValue={teacher?.subject} required maxLength={100} placeholder="Mathematics" />
         </label>
         <label>
-          Phone Number
+          Phone Number (Optional)
           <input name="phone" defaultValue={teacher?.phone} type="tel" maxLength={20} placeholder="03001234567" />
         </label>
-        {error && <p role="alert" className="student-error" style={{ color: '#d32f2f' }}>{error}</p>}
+        {error && <p role="alert" className="msg-banner msg-error">{error}</p>}
         <button className="student-submit" disabled={loading}>
           {loading ? 'Saving...' : teacher ? 'Save Teacher' : 'Add Teacher & Open Timetable'}
         </button>

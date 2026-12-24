@@ -313,11 +313,11 @@ function AddMember({ onAdd }) {
         <form className="g-form" onSubmit={submit}>
           <div className="g-form-grid">
             <label>
-              Full Name
+              Full Name<span className="required-mark" aria-hidden="true">*</span>
               <input name="name" type="text" required maxLength={100} placeholder="Usman Ali" />
             </label>
             <label>
-              Phone Number
+              Phone Number<span className="required-mark" aria-hidden="true">*</span>
               <input name="phone" type="tel" required placeholder="03001234567" />
             </label>
             <label>
@@ -325,7 +325,7 @@ function AddMember({ onAdd }) {
               <input name="email" type="email" placeholder="usman@gmail.com" />
             </label>
             <label>
-              Membership Plan
+              Membership Plan<span className="required-mark" aria-hidden="true">*</span>
               <select name="plan" required defaultValue="STANDARD">
                 {plans.map(p => (
                   <option key={p.name} value={p.name}>

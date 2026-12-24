@@ -69,23 +69,23 @@ export default function Admission() {
             <input name="id" readOnly disabled placeholder="Generated automatically on admission" />
           </label>
           <label>
-            Full Name
+            Full Name<span className="required-mark" aria-hidden="true">*</span>
             <input name="name" minLength={2} required placeholder="Ali Raza" />
           </label>
           <label>
-            Parent / Guardian
+            Parent / Guardian<span className="required-mark" aria-hidden="true">*</span>
             <input name="guardian" minLength={2} required placeholder="Muhammad Raza" />
           </label>
           <label>
-            Guardian Phone
+            Guardian Phone<span className="required-mark" aria-hidden="true">*</span>
             <input name="phone" type="tel" minLength={10} required placeholder="03001234567" />
           </label>
           <label>
-            Guardian Email
+            Guardian Email (Optional)
             <input name="email" type="email" placeholder="parent@example.com" />
           </label>
           <label>
-            Monthly Tuition Fee (Fixed by Class)
+            Monthly Tuition Fee (Fixed by Class)<span className="required-mark" aria-hidden="true">*</span>
             <input
               name="fee"
               type="number"
@@ -116,7 +116,7 @@ export default function Admission() {
             <input name="address" placeholder="House 14, Street 3, Lahore" />
           </label>
           <label>
-            Class / Grade
+            Class / Grade<span className="required-mark" aria-hidden="true">*</span>
             <select
               name="grade"
               required
@@ -129,9 +129,9 @@ export default function Admission() {
               ))}
             </select>
           </label>
-          <label>Section<select name="section" defaultValue="A"><option>A</option><option>B</option></select></label>
+          <label>Section<span className="required-mark" aria-hidden="true">*</span><select name="section" defaultValue="A" required><option>A</option><option>B</option></select></label>
         </div>
-        {error && <p className="g-error" role="alert" style={{ color: '#d32f2f', marginTop: 12 }}>{error}</p>}
+        {error && <p className="msg-banner msg-error" role="alert">{error}</p>}
         <button className="g-button" disabled={loading} style={{ marginTop: 16 }}>
           {loading ? 'Admitting Student...' : 'Admit Student'}
         </button>

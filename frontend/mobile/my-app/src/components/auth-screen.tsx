@@ -33,12 +33,12 @@ function Icon({ name, color = '#74798b', size = 24 }: { name: string; color?: st
     : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + color + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + paths[name] + '"/></svg>';
   return <Image source={{ uri: 'data:image/svg+xml;utf8,' + encodeURIComponent(svg) }} style={{ width: size, height: size }} accessibilityElementsHidden />;
 }
-type FieldProps = { label: string; icon: string; placeholder: string; value: string; onChange: (value: string) => void; password?: boolean; email?: boolean; workspace: boolean; action?: React.ReactNode };
-function Field({ label, icon, placeholder, value, onChange, password, email, workspace, action }: FieldProps) {
+type FieldProps = { label: string; icon: string; placeholder: string; value: string; onChange: (value: string) => void; password?: boolean; email?: boolean; workspace: boolean; required?: boolean; action?: React.ReactNode };
+function Field({ label, icon, placeholder, value, onChange, password, email, workspace, required = true, action }: FieldProps) {
   const [focused, setFocused] = useState(false);
   const [visible, setVisible] = useState(false);
   return <View style={[s.field, workspace && s.workspaceField]}>
-    <View style={s.labelRow}><Text style={[s.label, workspace && s.workspaceLabel]}>{label}</Text>{action}</View>
+    <View style={s.labelRow}><Text style={[s.label, workspace && s.workspaceLabel]}>{label}{required && <Text style={s.req}> *</Text>}</Text>{action}</View>
     <View style={[s.inputWrap, workspace && s.workspaceInput, focused && s.focused]}>
       <Icon name={icon} />
       <TextInput accessibilityLabel={label} style={s.input} placeholder={placeholder} placeholderTextColor="#8792a7" value={value} onChangeText={onChange} secureTextEntry={password && !visible} keyboardType={email ? 'email-address' : 'default'} autoCapitalize={email || password ? 'none' : 'words'} autoCorrect={false} autoComplete={password ? (workspace ? 'new-password' : 'current-password') : email ? 'email' : label === 'Owner Name' ? 'name' : 'off'} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} />
@@ -90,7 +90,7 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
           <Pressable accessibilityRole="button" style={({ pressed }) => [s.primary, workspace && s.workspacePrimary, pressed && { opacity: 0.8 }]} disabled={loading} onPress={submit}><Text style={[s.primaryText, workspace && { fontSize: 20 }]}>{loading ? 'Please wait...' : workspace ? 'Create Workspace' : 'Login'}</Text><Icon name={workspace ? 'rocket' : 'arrow'} color="white" size={26} /></Pressable>
         </View>
         {!!notice && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={s.notice}>{notice}</Text>}
-        {!workspace && <><View style={s.divider}><View style={s.line} /><Text style={s.dividerText}>OR CONTINUE WITH</Text><View style={s.line} /></View><Pressable accessibilityRole="button" style={s.google} onPress={() => setNotice('Google sign-in will be available when the service is connected.')}><Text style={s.googleG}>G</Text><Text style={s.googleText}>Sign in with Google</Text></Pressable><View style={s.footer}><Text style={s.footerText}>Don’t have a workspace? </Text><Pressable accessibilityRole="link" hitSlop={8} onPress={() => router.push('./create-workspace')}><Text style={[s.footerText, { color: '#0054ed' }]}>Create one</Text></Pressable></View></>}
+        {!workspace && <View style={s.footer}><Text style={s.footerText}>Don’t have a workspace? </Text><Pressable accessibilityRole="link" hitSlop={8} onPress={() => router.push('./create-workspace')}><Text style={[s.footerText, { color: '#0054ed' }]}>Create one</Text></Pressable></View>}
         <View style={s.previews}>
           <Text style={s.previewLabel}>School workspace</Text>
           <Pressable accessibilityRole="link" style={s.previewButton} onPress={() => router.push('/school-dashboard')}><Text style={s.link}>Preview School Dashboard</Text><Icon name="arrow" color={blue} size={20} /></Pressable>
@@ -100,6 +100,7 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
   </KeyboardAvoidingView></SafeAreaView>;
 }
 const s = StyleSheet.create({
+  req: { color: '#dc2626', fontWeight: '700' },
   passwordToggle: { minWidth:44,minHeight:44,alignItems:'center',justifyContent:'center' },
   passwordRules: { gap: 6, marginTop: -8, marginBottom: 18, padding: 12, borderRadius: 8, backgroundColor: '#f9fbff', borderWidth: 1, borderColor: '#e3e8f2' },
   passwordRuleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -147,13 +148,7 @@ const s = StyleSheet.create({
   primary: { backgroundColor: blue, minHeight: 56, borderRadius: 10, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 10, boxShadow: '0 3px 5px #00000022' },
   workspacePrimary: { marginTop: 16, minHeight: 56, borderRadius: 14 },
   primaryText: { color: 'white', fontSize: 25 },
-  divider: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 28, marginBottom: 24 },
-  line: { height: 1, flex: 1, backgroundColor: '#bec3d9' },
-  dividerText: { fontSize: 12, letterSpacing: 1.3, color: '#414558' },
-  google: { flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', minHeight: 51, borderWidth: 1, borderColor: '#bcc2db', borderRadius: 9 },
-  googleG: { color: '#4285f4', fontSize: 21, fontWeight: '700' },
-  googleText: { fontSize: 15, fontWeight: '600', color: '#202326' },
-  footer: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', marginTop: 28 },
+  footer: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', marginTop: 24 },
   footerText: { fontSize: 13, color: '#373d53' },
   back: { width: '100%', maxWidth: 518, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 8, marginBottom: 28 },
   backText: { color: '#0053e5', fontSize: 23, fontWeight: '600' },

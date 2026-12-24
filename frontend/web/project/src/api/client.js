@@ -52,14 +52,19 @@ async function attemptRefresh() {
 export async function request(path, opts = {}, retried = false) {
   const version = sessionVersion
   const token = getAccessToken()
-  const response = await fetch(`${BASE_URL}${path}`, { ...opts, headers: {
-    'Content-Type': 'application/json', ...opts.headers,
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  } })
-  if (version !== sessionVersion) throw new ApiError(401, 'Session changed. Please retry.')
+  let response
+  try {
+    response = await fetch(`${BASE_URL}${path}`, { ...opts, headers: {
+      'Content-Type': 'application/json', ...opts.headers,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    } })
+  } catch {
+    throw new ApiError(0, 'Unable to reach the server. Please check your internet connection and try again.')
+  }
+  if (version !== sessionVersion) throw new ApiError(401, 'Your session changed. Please sign in again.')
   if (response.status === 401 && !path.startsWith('/auth/')) {
     try {
-      if (retried) throw new ApiError(401, 'Session expired. Please log in again.')
+      if (retried) throw new ApiError(401, 'Your session has expired. Please sign in again.')
       if (token === getAccessToken()) {
         if (!refreshing) refreshing = attemptRefresh().finally(() => { refreshing = null })
         await refreshing
@@ -76,13 +81,48 @@ export async function request(path, opts = {}, retried = false) {
   return parseResponse(response)
 }
 
+function humanizeErrorMessage(status, rawMessage) {
+  if (typeof rawMessage === 'string' && rawMessage.trim()) {
+    if (/E11000|duplicate key error/i.test(rawMessage)) {
+      if (/invoiceNumber/i.test(rawMessage)) {
+        return 'An invoice number conflict occurred. Please try generating invoices again.'
+      }
+      if (/email/i.test(rawMessage)) {
+        return 'A record with this email address already exists.'
+      }
+      if (/phone/i.test(rawMessage)) {
+        return 'A record with this phone number already exists.'
+      }
+      if (/studentId/i.test(rawMessage)) {
+        return 'A student with this ID already exists.'
+      }
+      return 'This record already exists. Please check your details and try again.'
+    }
+    if (/^Route not found$/i.test(rawMessage.trim())) {
+      return 'We could not find the requested service. Please refresh the page and try again.'
+    }
+    if (/^Internal Server Error$/i.test(rawMessage.trim())) {
+      return 'Something went wrong on our side. Please try again in a moment.'
+    }
+    return rawMessage
+  }
+  if (status === 400) return 'Please check the entered details and try again.'
+  if (status === 401) return 'Your session has expired. Please sign in again.'
+  if (status === 403) return 'You do not have permission to perform this action.'
+  if (status === 404) return 'The requested record or service could not be found. Please refresh and try again.'
+  if (status === 409) return 'This record already exists. Please check your details and try again.'
+  if (status === 429) return 'Too many requests. Please wait a moment and try again.'
+  if (status >= 500) return 'Something went wrong on our side. Please try again in a moment.'
+  return 'Something went wrong. Please try again.'
+}
+
 async function parseResponse(response) {
   const json = await response.json().catch(() => ({}));
 
   if (!response.ok) {
     throw new ApiError(
       response.status,
-      json.message || `HTTP error ${response.status}`
+      humanizeErrorMessage(response.status, json.message)
     );
   }
 
