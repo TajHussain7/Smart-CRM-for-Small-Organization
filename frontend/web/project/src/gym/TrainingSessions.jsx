@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { createSession } from '../api/gym.js'
+import { createSession, getSessions, updateSessionStatus } from '../api/gym.js'
 import { getStudents } from '../api/school.js'
 import { useStudents, setStudents } from '../dashboard/students-store'
 import { recordTraining } from '../training-store'
@@ -25,7 +25,43 @@ function loadMemberships() {
   }
 }
 
-export default function TrainingSessions() {
+export default function TrainingSessions({ sessionsOnly = false }) {
+  return sessionsOnly ? <SessionList /> : <TrainingForm />
+}
+
+function SessionList() {
+  const [sessions, setSessions] = useState([])
+  const [fetching, setFetching] = useState(true)
+  const [error, setError] = useState('')
+  const [updating, setUpdating] = useState('')
+  useEffect(() => {
+    let active = true
+    getSessions().then(rows => { if (active) setSessions(rows) })
+      .catch(err => { if (active) setError(err.message) })
+      .finally(() => { active && setFetching(false) })
+    return () => { active = false }
+  }, [])
+  return (
+    <section className="g-panel">
+    <h2>Training Sessions</h2>
+    {fetching && <p role="status">Loading sessions...</p>}
+    {error && <p role="alert">{error}</p>}
+    <div className="g-table-wrap"><table><thead><tr><th>Student</th><th>Trainer</th><th>Date &amp; time</th><th>Session</th><th>Status</th><th>Action</th></tr></thead><tbody>
+      {sessions.map(session => <tr key={session._id}><td>{session.studentId?.name || 'Unavailable student'}</td><td>{session.staffName || 'Unavailable trainer'}</td><td>{new Date(session.scheduledAt).toLocaleString()}</td><td>{session.notes || 'Training'}</td><td>{session.status}</td><td>
+        {(session.status === 'CONFIRMED' ? ['IN_PROGRESS', 'NO_SHOW', 'CANCELLED'] : session.status === 'IN_PROGRESS' ? ['COMPLETED', 'CANCELLED'] : []).map(status => <button className="g-button secondary" key={status} disabled={!!updating} onClick={async () => {
+          setUpdating(session._id); setError('')
+          try { const updated = await updateSessionStatus(session._id, status); setSessions(current => current.map(item => item._id === session._id ? { ...item, status: updated.status } : item)) }
+          catch (err) { setError(err.message || 'Unable to update session.') }
+          finally { setUpdating('') }
+        }}>{status.replaceAll('_', ' ')}</button>)}
+      </td></tr>)}
+    </tbody></table></div>
+    {!fetching && !error && !sessions.length && <p>No training sessions booked yet.</p>}
+  </section>
+  )
+}
+
+function TrainingForm() {
   const students = useStudents()
   const [memberships, setMemberships] = useState(loadMemberships)
   const [selectedPlan, setSelectedPlan] = useState(membershipPlans[0])
@@ -94,19 +130,15 @@ export default function TrainingSessions() {
 
     const selectedTrainer = trainers.find(t => t.id === trainer)
     const trainerName = selectedTrainer ? selectedTrainer.name : 'Gym Trainer'
-    const scheduledIso = `${date}T${time}:00.000Z`
+    const scheduledIso = new Date(date + 'T' + time).toISOString()
 
     try {
-      if (student._id) {
-        await createSession({
-          memberId: student._id,
-          trainerId: student._id,
-          scheduledAt: scheduledIso,
-          notes: `${type} session (${studentMembership.plan} membership)`,
-        }).catch(() => {
-          // Fallback if student is not yet mapped to a gym member record in backend
-        })
-      }
+      await createSession({
+        studentId: student._id || activeKey,
+        staffName: trainerName,
+        scheduledAt: scheduledIso,
+        notes: type + ' session (' + studentMembership.plan + ' membership)',
+      })
 
       recordTraining({
         id: `${activeKey}:${date}:${time}:${trainer}`,
