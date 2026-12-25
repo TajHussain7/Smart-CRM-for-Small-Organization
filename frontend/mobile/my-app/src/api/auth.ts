@@ -21,14 +21,21 @@ export type VerifyResetOtpResponse = {
   expiresInSeconds: number;
 };
 
+async function saveSession(data: AuthResponse, remember: boolean) {
+  if (!data?.accessToken || !data.refreshToken || !data.user?.email || !data.user.name || !data.workspace?.name) {
+    throw new Error('The server returned an incomplete session. Check the API address and try again.');
+  }
+  await setSession(data.accessToken, data.refreshToken, remember);
+  return data;
+}
+
 export async function login(input: { email: string; password: string }, remember: boolean) {
   const data = await request<AuthResponse>(
     '/auth/login',
     { method: 'POST', body: JSON.stringify(input) },
     false
   );
-  await setSession(data.accessToken, data.refreshToken, remember);
-  return data;
+  return saveSession(data, remember);
 }
 
 export async function registerStart(input: {
@@ -53,8 +60,7 @@ export async function verifyEmailOtp(input: { email: string; otp: string }, reme
     { method: 'POST', body: JSON.stringify(input) },
     false
   );
-  await setSession(data.accessToken, data.refreshToken, remember);
-  return data;
+  return saveSession(data, remember);
 }
 
 export async function resendVerificationOtp(email: string) {

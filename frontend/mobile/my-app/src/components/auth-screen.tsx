@@ -9,7 +9,7 @@ import {
   verifyResetOtp,
 } from '@/api/auth';
 import { ApiError } from '@/api/client';
-import { getAccount, saveAccount } from './account-store';
+import { saveAccount } from './account-store';
 import { Ionicons } from '@expo/vector-icons';
 import { Text, TextInput } from '@/components/responsive-text';
 import { saveWorkspace } from './workspace-store';
@@ -154,8 +154,8 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
   async function submitMain() {
     if (loading) return;
     setUnverifiedEmail('');
-    if (workspace && (!business.trim() || !owner.trim())) {
-      setStatus('Please enter your business name and owner name.', 'error');
+    if (workspace && (business.trim().length < 2 || owner.trim().length < 2)) {
+      setStatus('Business name and owner name must each have at least 2 characters.', 'error');
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
@@ -194,7 +194,7 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
       } else {
         const data = await login({ email: trimmedEmail, password }, remember);
         saveWorkspace(data.workspace.name);
-        saveAccount({ ...getAccount(), name: data.user.name, email: data.user.email });
+        saveAccount({ phone: '', address: '', bio: '', photo: '', name: data.user.name, email: data.user.email });
         router.replace('/students');
       }
     } catch (error) {
@@ -222,7 +222,7 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
     try {
       const data = await verifyEmailOtp({ email: email.trim().toLowerCase(), otp: otp.trim() }, true);
       saveWorkspace(data.workspace.name);
-      saveAccount({ ...getAccount(), name: data.user.name, email: data.user.email });
+      saveAccount({ phone: '', address: '', bio: '', photo: '', name: data.user.name, email: data.user.email });
       router.replace('/students');
     } catch (error) {
       if (error instanceof ApiError && error.code === 'OTP_EXPIRED') setExpiryLeft(0);
@@ -648,13 +648,6 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
                 </Pressable>
               </View>
             )}
-            <View style={s.previews}>
-              <Text style={s.previewLabel}>School workspace</Text>
-              <Pressable accessibilityRole="link" style={s.previewButton} onPress={() => router.push('/school-dashboard')}>
-                <Text style={s.link}>Preview School Dashboard</Text>
-                <Icon name="arrow" color={blue} size={20} />
-              </Pressable>
-            </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -675,9 +668,6 @@ const s = StyleSheet.create({
   moduleTitle: { fontSize: 16, fontWeight: '600', color: '#22324b' },
   moduleDescription: { fontSize: 12, lineHeight: 18, color: '#66758c' },
   safe: { flex: 1, backgroundColor: '#f7f8fa' },
-  previews: { marginTop: 24, gap: 10 },
-  previewLabel: { color: '#68758b', fontSize: 12, textAlign: 'center', marginBottom: 2 },
-  previewButton: { minHeight: 48, paddingHorizontal: 14, paddingVertical: 12, borderWidth: 1, borderColor: '#d7dfec', borderRadius: 9, backgroundColor: '#f4f7ff', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 8 },
   page: { padding: 16, paddingTop: 16, alignItems: 'center', flexGrow: 1 },
   workspacePage: { paddingTop: 12 },
   card: { width: '100%', maxWidth: 430, backgroundColor: 'white', borderWidth: 1, borderColor: '#d7dfec', borderRadius: 16, paddingHorizontal: 18, paddingTop: 28, paddingBottom: 24 },
