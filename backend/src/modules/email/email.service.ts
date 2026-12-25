@@ -1,5 +1,3 @@
-import Nodemailer, { Transporter } from "nodemailer";
-import { MailtrapTransport } from "mailtrap";
 import { env } from "../../config/env";
 import { AppError } from "../../common/errors";
 import { EmailMessage, EmailSender, EmailSendResult } from "./email.types";
@@ -9,17 +7,31 @@ import {
   buildWelcomeEmail,
 } from "./templates";
 
-let cachedToken = "";
-let cachedTransport: Transporter | null = null;
+const BREVO_SEND_EMAIL_URL = "https://api.brevo.com/v3/smtp/email";
+const REQUEST_TIMEOUT_MS = 15_000;
 
 export const getSender = (): EmailSender => ({
-  address: env.mailtrapSenderEmail,
-  name: env.mailtrapSenderName,
+  address: env.brevoSenderEmail,
+  name: env.brevoSenderName,
 });
 
-const getTransport = (): Transporter => {
-  const token = env.mailtrapApiToken;
-  if (!token) {
+interface BrevoSendResponse {
+  messageId?: string;
+  messageIds?: string[];
+  message?: string;
+  code?: string;
+}
+
+/**
+ * Low-level email sender using Brevo's transactional HTTPS REST API (v3).
+ * Uses port 443 HTTPS instead of SMTP so it works reliably on Render free tier.
+ * Never logs credentials, API keys, or OTP codes.
+ */
+export const sendEmail = async (message: EmailMessage): Promise<EmailSendResult> => {
+  const apiKey = env.brevoApiKey;
+  const sender = getSender();
+
+  if (!apiKey || !sender.address) {
     throw new AppError(
       "Email service is not configured yet. Please contact the administrator.",
       503,
@@ -28,57 +40,80 @@ const getTransport = (): Transporter => {
     );
   }
 
-  if (!cachedTransport || cachedToken !== token) {
-    cachedToken = token;
-    cachedTransport = Nodemailer.createTransport(
-      MailtrapTransport({
-        token,
-      })
-    ) as unknown as Transporter;
+  const payload: Record<string, unknown> = {
+    sender: {
+      name: sender.name,
+      email: sender.address,
+    },
+    to: [{ email: message.to }],
+    subject: message.subject,
+    htmlContent: message.html,
+    textContent: message.text,
+  };
+
+  if (message.category) {
+    payload.tags = [message.category];
   }
 
-  return cachedTransport;
-};
-
-/**
- * Low-level email sender using Nodemailer + MailtrapTransport.
- * Never logs credentials, tokens, or OTP codes.
- */
-export const sendEmail = async (message: EmailMessage): Promise<EmailSendResult> => {
-  const transport = getTransport();
-  const sender = getSender();
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
   try {
-    const mailOptions: Record<string, unknown> = {
-      from: sender,
-      to: message.to,
-      subject: message.subject,
-      html: message.html,
-      text: message.text,
-    };
+    const response = await fetch(BREVO_SEND_EMAIL_URL, {
+      method: "POST",
+      headers: {
+        "api-key": apiKey,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
 
-    if (message.category) {
-      mailOptions.category = message.category;
+    const data = (await response.json().catch(() => ({}))) as BrevoSendResponse;
+
+    if (!response.ok) {
+      const reason = data?.message || data?.code || `HTTP ${response.status}`;
+      console.error(
+        `[EmailService] Brevo delivery failed (category="${message.category || "general"}", status=${response.status}): ${reason}`
+      );
+      throw new AppError(
+        "We could not send the email right now. Please try again in a moment.",
+        503,
+        true,
+        "EMAIL_DELIVERY_FAILED"
+      );
     }
 
-    const info = await transport.sendMail(mailOptions);
-    const accepted = Array.isArray(info?.accepted) ? info.accepted.map(String) : [];
-    const rejected = Array.isArray(info?.rejected) ? info.rejected.map(String) : [];
+    const messageId =
+      data?.messageId || (Array.isArray(data?.messageIds) ? data.messageIds[0] : undefined);
 
     return {
-      messageId: info?.messageId,
-      accepted,
-      rejected,
+      messageId,
+      accepted: [message.to],
+      rejected: [],
     };
   } catch (err) {
-    const safeError = err instanceof Error ? err.message : "Unknown mail transport error";
-    console.error(`[EmailService] Delivery failed (category="${message.category || "general"}"): ${safeError}`);
+    if (err instanceof AppError) {
+      throw err;
+    }
+    const safeError =
+      err instanceof Error
+        ? err.name === "AbortError"
+          ? "Request timed out"
+          : err.message
+        : "Unknown network error";
+    console.error(
+      `[EmailService] Brevo request failed (category="${message.category || "general"}"): ${safeError}`
+    );
     throw new AppError(
       "We could not send the email right now. Please try again in a moment.",
       503,
       true,
       "EMAIL_DELIVERY_FAILED"
     );
+  } finally {
+    clearTimeout(timeout);
   }
 };
 

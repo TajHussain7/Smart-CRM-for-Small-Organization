@@ -1,31 +1,27 @@
 /**
  * Comprehensive verification suite for Smart CRM Email OTP Authentication,
- * Mailtrap integration, Email Templates, Forgot Password, and Welcome Email.
+ * Brevo v3 HTTPS API integration, Email Templates, Forgot Password, and Welcome Email.
  *
- * Run with: npx --prefix backend tsx backend/tests/authOtp.verify.ts
- * (Uses mocked Mongoose model methods and mocked Nodemailer/Mailtrap transport
+ * Run with: .\backend\node_modules\.bin\tsx.cmd backend\tests\authOtp.verify.ts
+ * (Uses mocked Mongoose model methods and mocked fetch for Brevo API
  *  so it runs deterministically with zero external network or Atlas dependency.)
  */
 
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
-import { createRequire } from "node:module";
-
-const cjsRequire = createRequire(__filename);
 
 process.env.NODE_ENV = "test";
 process.env.JWT_SECRET = "test-jwt-secret-key-at-least-32-chars-long";
 process.env.JWT_REFRESH_SECRET = "test-refresh-secret-key-at-least-32-chars";
 process.env.OTP_HASH_SECRET = "test-otp-hash-secret-key-at-least-32-chars";
-process.env.MAILTRAP_API_TOKEN = "test-mailtrap-token";
-process.env.MAILTRAP_SENDER_EMAIL = "hello@aauto.me";
-process.env.MAILTRAP_SENDER_NAME = "Smart CRM Test";
+process.env.BREVO_API_KEY = "test-brevo-api-key";
+process.env.BREVO_SENDER_EMAIL = "hello@aauto.me";
+process.env.BREVO_SENDER_NAME = "Smart CRM Test";
 process.env.OTP_EXPIRY_MINUTES = "10";
 process.env.OTP_RESEND_COOLDOWN_SECONDS = "60";
 process.env.OTP_MAX_ATTEMPTS = "3";
 
 // Loaded dynamically inside runTests() so process.env values are populated first.
-let Nodemailer: any;
 let env: any;
 let buildVerificationOtpEmail: any;
 let buildPasswordResetOtpEmail: any;
@@ -57,7 +53,6 @@ let hashPassword: any;
 let comparePassword: any;
 
 async function loadModules() {
-  Nodemailer = (await import("nodemailer")).default;
   ({ env } = await import("../src/config/env"));
   ({
     buildVerificationOtpEmail,
@@ -108,7 +103,7 @@ const db = {
 
 const sentMails: any[] = [];
 let shouldFailNextMail = false;
-let failMailMessage = "Simulated Mailtrap outage";
+let failMailMessage = "Simulated Brevo outage";
 
 const genId = () => crypto.randomBytes(12).toString("hex");
 
@@ -187,24 +182,37 @@ function applyUpdate(doc: AnyDoc, update: Record<string, any>) {
 }
 
 function installMocks() {
-  // Mock Nodemailer transport creation on the underlying CJS module so email.service uses it.
-  const cjsNodemailer = cjsRequire("nodemailer");
-  const mockCreateTransport = () => ({
-    sendMail: async (mail: any) => {
-      if (shouldFailNextMail) {
-        shouldFailNextMail = false;
-        throw new Error(failMailMessage);
-      }
-      sentMails.push(mail);
-      return {
-        messageId: `<mock-${sentMails.length}@mailtrap.test>`,
-        accepted: [mail.to],
-        rejected: [],
-      };
-    },
-  });
-  cjsNodemailer.createTransport = mockCreateTransport;
-  (Nodemailer as any).createTransport = mockCreateTransport;
+  // Mock global fetch for Brevo v3 HTTPS transactional email API
+  globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+    assert.equal(url, "https://api.brevo.com/v3/smtp/email", `Unexpected fetch URL: ${url}`);
+    assert.equal(init?.method, "POST");
+    const headers = (init?.headers || {}) as Record<string, string>;
+    assert.equal(headers["api-key"], env.brevoApiKey);
+
+    if (shouldFailNextMail) {
+      shouldFailNextMail = false;
+      return new Response(JSON.stringify({ message: failMailMessage, code: "service_unavailable" }), {
+        status: 503,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    const body = JSON.parse(String(init?.body || "{}"));
+    sentMails.push({
+      from: { address: body.sender?.email, name: body.sender?.name },
+      to: body.to?.[0]?.email,
+      subject: body.subject,
+      html: body.htmlContent,
+      text: body.textContent,
+      tags: body.tags,
+    });
+
+    return new Response(JSON.stringify({ messageId: `<mock-${sentMails.length}@brevo.test>` }), {
+      status: 201,
+      headers: { "Content-Type": "application/json" },
+    });
+  }) as typeof fetch;
 
   // Mock Workspace model
   (Workspace as any).create = async (data: any) => {
@@ -414,7 +422,7 @@ async function runTests() {
   });
 
   // ── Unit: Email Service Sender & Error Handling ───────────────────────────
-  await test("EmailService: Uses configured sender and handles missing token / failures cleanly", async () => {
+  await test("EmailService: Uses Brevo sender and handles API failures cleanly", async () => {
     const res = await sendEmail({
       to: "probe@example.com",
       subject: "Test",
@@ -423,7 +431,9 @@ async function runTests() {
       category: "Test",
     });
     assert.ok(res.messageId);
-    assert.equal(sentMails[sentMails.length - 1].from.address, env.mailtrapSenderEmail);
+    assert.equal(sentMails[sentMails.length - 1].from.address, env.brevoSenderEmail);
+    assert.equal(sentMails[sentMails.length - 1].from.name, env.brevoSenderName);
+    assert.deepEqual(sentMails[sentMails.length - 1].tags, ["Test"]);
 
     shouldFailNextMail = true;
     await assert.rejects(
