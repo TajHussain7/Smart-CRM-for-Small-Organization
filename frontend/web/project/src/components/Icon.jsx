@@ -92,6 +92,3 @@ export default function Icon({ name, size = 22, className = '', ...props }) {
     </svg>
   )
 }
-
-// Export icon names for reference
-export const iconNames = Object.keys(iconPaths)
