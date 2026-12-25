@@ -3,10 +3,10 @@ import { FeePayment } from "./payment.model";
 import { Student } from "../students/student.model";
 import { InvoiceStatus } from "../../../common/constants/invoiceStatus";
 import { PaymentMethod } from "../../../common/constants/paymentMethod";
-import { generateInvoiceNumber } from "../../../common/utils/invoiceNumber";
+import { nextInvoiceNumber } from "../../../common/utils/invoiceNumber";
 import { NotFoundError, BadRequestError } from "../../../common/errors";
-
-const DUE_DAY_OF_MONTH = 10; // fee due har mahine ki 10 tareekh tak
+import { Workspace } from "../../workspaces/workspace.model";
+const DUE_DAY_OF_MONTH = 10;
 
 interface GenerateInvoicesInput {
   workspaceId: string;
@@ -16,7 +16,6 @@ interface GenerateInvoicesInput {
 
 export const generateMonthlyInvoices = async (input: GenerateInvoicesInput) => {
   const students = await Student.find({ workspaceId: input.workspaceId });
-
   const dueDate = new Date(input.year, input.month - 1, DUE_DAY_OF_MONTH);
   let created = 0;
   let skipped = 0;
@@ -34,21 +33,47 @@ export const generateMonthlyInvoices = async (input: GenerateInvoicesInput) => {
       continue;
     }
 
-    const count = await Invoice.countDocuments({ workspaceId: input.workspaceId });
-    const invoiceNumber = generateInvoiceNumber(input.year, input.month, count + 1);
+    let createdForStudent = false;
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const invoiceNumber = await nextInvoiceNumber(input.year, input.month);
+      try {
+        await Invoice.create({
+          workspaceId: input.workspaceId,
+          studentId: student._id,
+          invoiceNumber,
+          month: input.month,
+          year: input.year,
+          amountDue: student.monthlyFee,
+          amountPaid: 0,
+          status: InvoiceStatus.PENDING,
+          dueDate,
+        });
+        created++;
+        createdForStudent = true;
+        break;
+      } catch (err: any) {
+        if (err?.code === 11000) {
+          const dupKeys = Object.keys(err?.keyPattern || {});
+          const isDuplicateInvoiceNumber =
+            dupKeys.includes("invoiceNumber") ||
+            (typeof err?.message === "string" && err.message.includes("invoiceNumber"));
 
-    await Invoice.create({
-      workspaceId: input.workspaceId,
-      studentId: student._id,
-      invoiceNumber,
-      month: input.month,
-      year: input.year,
-      amountDue: student.monthlyFee,
-      amountPaid: 0,
-      status: InvoiceStatus.PENDING,
-      dueDate,
-    });
-    created++;
+          if (isDuplicateInvoiceNumber) {
+            continue;
+          }
+
+          // Duplicate (workspaceId, studentId, month, year) created by a concurrent request
+          skipped++;
+          createdForStudent = true;
+          break;
+        }
+        throw err;
+      }
+    }
+
+    if (!createdForStudent) {
+      throw new Error("Could not assign a unique invoice number. Please try again.");
+    }
   }
 
   return { created, skipped, totalStudents: students.length };
@@ -90,7 +115,11 @@ export const recordFeePayment = async (input: RecordPaymentInput) => {
     invoice.amountPaid >= invoice.amountDue ? InvoiceStatus.PAID : InvoiceStatus.PARTIAL;
   await invoice.save();
 
-  return { payment, invoice };
+  return {
+  payment,
+  invoice,
+  remainingBalance: invoice.amountDue - invoice.amountPaid,
+};
 };
 
 export const getInvoices = async (workspaceId: string) => {
@@ -122,4 +151,13 @@ export const getPaymentForReceipt = async (workspaceId: string, paymentId: strin
     throw new NotFoundError("Payment not found");
   }
   return payment;
+};
+export const getWorkspaceName = async (workspaceId: string) => {
+  const workspace = await Workspace.findById(workspaceId).select("name");
+
+  if (!workspace) {
+    throw new NotFoundError("Workspace not found");
+  }
+
+  return workspace.name;
 };

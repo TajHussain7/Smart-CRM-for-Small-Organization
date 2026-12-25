@@ -121,8 +121,8 @@ export default function BarberAppointments() {
         <section className="g-panel">
           <h2>Client & Booking Details</h2>
           <label>
-            Client Name
-            <select value={clientId} onChange={e => setClient(e.target.value)}>
+            <span>Client Name<span className="required-mark" aria-hidden="true">*</span></span>
+            <select required value={clientId} onChange={e => setClient(e.target.value)}>
               <option value="">Select Client</option>
               {clients.map(c => (
                 <option value={c.id || c._id} key={c.id || c._id}>
@@ -132,7 +132,7 @@ export default function BarberAppointments() {
             </select>
           </label>
           <label>
-            Assigned Barber
+            <span>Assigned Barber<span className="required-mark" aria-hidden="true">*</span></span>
             <select name="barberId" value={barber} disabled={fetching} onChange={e => { setBarber(e.target.value); setTime('') }}>
               <option value="" disabled>Select Barber</option>
               {barbers.map(user => (
@@ -143,8 +143,9 @@ export default function BarberAppointments() {
           </label>
           {!fetching && !loadError && !services.length && <p role="status">No services available. Add a service to this workspace before booking.</p>}
           <label>
-            Service Type
+            <span>Service Type<span className="required-mark" aria-hidden="true">*</span></span>
             <select
+              required
               disabled={fetching || !services.length}
               value={serviceId}
               onChange={e => {

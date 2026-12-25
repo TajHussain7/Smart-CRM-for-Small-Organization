@@ -5,8 +5,12 @@ import {
   getInvoices,
   getPayments,
 } from "./invoice.service";
+import {
+  getInvoiceForPdf,
+  getPaymentForReceipt,
+  getWorkspaceName,
+} from "./invoice.service";
 import { sendSuccess } from "../../../common/utils/apiResponse";
-import { getInvoiceForPdf, getPaymentForReceipt } from "./invoice.service";
 import { generateInvoicePdf, generateReceiptPdf } from "../../../common/utils/pdf.service";
 
 export const generate = async (req: Request, res: Response, next: NextFunction) => {
@@ -54,8 +58,9 @@ export const downloadInvoicePdf = async (req: Request, res: Response, next: Next
     const workspaceId = req.user!.workspaceId;
     const invoiceId = req.params.id as string;
     const invoice: any = await getInvoiceForPdf(workspaceId, invoiceId);
-
+    const workspaceName = await getWorkspaceName(workspaceId);
     generateInvoicePdf(res, {
+      workspaceName,
       invoiceNumber: invoice.invoiceNumber,
       studentName: invoice.studentId.name,
       classLevel: invoice.studentId.classLevel,
@@ -77,8 +82,9 @@ export const downloadReceiptPdf = async (req: Request, res: Response, next: Next
     const workspaceId = req.user!.workspaceId;
     const paymentId = req.params.id as string;
     const payment: any = await getPaymentForReceipt(workspaceId, paymentId);
-
+    const workspaceName = await getWorkspaceName(workspaceId);
     generateReceiptPdf(res, {
+      workspaceName,
       receiptNumber: payment.receiptNumber,
       studentName: payment.invoiceId.studentId.name,
       amount: payment.amount,

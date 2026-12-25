@@ -23,7 +23,18 @@ const paths = {
   back: 'M20 12H4 M11 5l-7 7 7 7',
   rocket:
     'M9 15l-4-4C9 4 14 2 22 2c0 8-2 13-9 17l-4-4z M9 15l-3 3 M5 15c-3 1-3 6-3 7 1 0 6 0 7-3 M14 7l3 3 M5 11H2l3-6 5-1 M13 19v3l6-3 1-5',
+  eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+  eyeOff:
+    'M9.88 9.88a3 3 0 1 0 4.24 4.24 M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68 M6.61 6.61A13.52 13.52 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61 M2 2l20 20',
 }
+
+const passwordRules = [
+  { id: 'length', label: 'At least 8 characters', test: (v) => v.length >= 8 },
+  { id: 'upper', label: 'At least one uppercase letter (A-Z)', test: (v) => /[A-Z]/.test(v) },
+  { id: 'lower', label: 'At least one lowercase letter (a-z)', test: (v) => /[a-z]/.test(v) },
+  { id: 'number', label: 'At least one number (0-9)', test: (v) => /[0-9]/.test(v) },
+  { id: 'special', label: 'At least one special character (!@#$%^&*)', test: (v) => /[^A-Za-z0-9]/.test(v) },
+]
 
 function Icon({ name, size = 24 }) {
   return (
@@ -43,30 +54,16 @@ function Icon({ name, size = 24 }) {
   )
 }
 
-function Field({ label, icon, children, ...props }) {
-  const [visible, setVisible] = useState(false)
-  const isPassword = props.type === 'password'
+function Field({ label, icon, required = true, children, ...props }) {
   return (
     <div className="field">
-      <label htmlFor={props.id}>{label}</label>
+      <label htmlFor={props.id}>
+        {label}
+        {required && <span className="required-mark" aria-hidden="true">*</span>}
+      </label>
       <div className="input-wrap">
         <Icon name={icon} />
-        {children || <input {...props} type={isPassword && visible ? 'text' : props.type} required />}
-        {isPassword && (
-          <button
-            type="button"
-            className="password-toggle"
-            aria-label={visible ? 'Hide password' : 'Show password'}
-            aria-controls={props.id}
-            onClick={() => setVisible(value => !value)}
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-              <path d="M2 12Q12 -3 22 12Q12 27 2 12Z" />
-              <circle cx="12" cy="12" r="3" />
-              {visible && <path d="M3 3L21 21" />}
-            </svg>
-          </button>
-        )}
+        {children || <input {...props} required={required} />}
       </div>
     </div>
   )
@@ -97,11 +94,16 @@ export default function App() {
   const { isAuthenticated, isLoading, error } = useAuth()
   const [route, setRoute] = useState(location.hash || '#login')
   const [notice, setNotice] = useState('')
+  const [passwordValue, setPasswordValue] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
 
   // Update route on hash change
   useEffect(() => {
     const update = () => {
       setRoute(location.hash || '#login')
+      setPasswordValue('')
+      setShowPassword(false)
+      setNotice('')
       window.scrollTo(0, 0)
     }
     window.addEventListener('hashchange', update)
@@ -143,6 +145,13 @@ export default function App() {
           return
         }
 
+        const unmetRule = passwordRules.find((rule) => !rule.test(password))
+        if (unmetRule) {
+          setAuthLoading(false)
+          setNotice(`Password requirement not met: ${unmetRule.label}.`)
+          return
+        }
+
         const data = await register({
           name,
           email,
@@ -169,7 +178,7 @@ export default function App() {
       }
     } catch (err) {
       setAuthLoading(false)
-      setAuthError(err.message || 'Something went wrong. Please try again.')
+      setAuthError(err.message || 'Unable to sign in right now. Please check your details and try again.')
     }
   }
 
@@ -252,7 +261,7 @@ export default function App() {
           <form onSubmit={handleSubmit} key={isWorkspacePage ? 'workspace' : 'login'}>
             {isWorkspacePage && (
               <>
-                <Field label="School Name" id="business" icon="store" placeholder="e.g. Sunrise School" autoComplete="organization" pattern=".*\S.*" />
+                <Field label="School Name" id="business" icon="store" placeholder="Sunrise School" autoComplete="organization" pattern=".*\S.*" />
                 <Field label="Owner Name" id="owner" icon="user" placeholder="Full Name" autoComplete="name" pattern=".*\S.*" />
               </>
             )}
@@ -276,16 +285,41 @@ export default function App() {
                   Forgot password?
                 </button>
               )}
-              <Field
-                key={isWorkspacePage ? 'signup-password' : 'login-password'}
-                label="Password"
-                id="password"
-                icon="lock"
-                type="password"
-                minLength={isWorkspacePage ? 6 : undefined}
-                placeholder={isWorkspacePage ? 'Min. 6 characters' : '••••••••'}
-                autoComplete={isWorkspacePage ? 'new-password' : 'current-password'}
-              />
+              <Field label="Password" id="password" icon="lock">
+                <input
+                  id="password"
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
+                  value={passwordValue}
+                  onChange={(e) => setPasswordValue(e.target.value)}
+                  minLength={isWorkspacePage ? 8 : undefined}
+                  placeholder={isWorkspacePage ? 'Create a strong password' : '••••••••'}
+                  autoComplete={isWorkspacePage ? 'new-password' : 'current-password'}
+                  required
+                />
+                <button
+                  type="button"
+                  className="password-toggle"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-pressed={showPassword}
+                  onClick={() => setShowPassword((prev) => !prev)}
+                >
+                  <Icon name={showPassword ? 'eyeOff' : 'eye'} size={18} />
+                </button>
+              </Field>
+              {isWorkspacePage && (
+                <ul className="password-rules" aria-live="polite" aria-label="Password requirements">
+                  {passwordRules.map((rule) => {
+                    const met = rule.test(passwordValue)
+                    return (
+                      <li key={rule.id} className={met ? 'is-met' : 'is-unmet'}>
+                        <span aria-hidden="true">{met ? '✓' : '○'}</span>
+                        <span>{rule.label}</span>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
             </div>
 
             {isWorkspacePage && (
@@ -321,21 +355,12 @@ export default function App() {
           {error && <p className="notice error" role="alert">{error}</p>}
 
           {/* Local UI notices */}
-          {notice && !error && <p className="notice" role="status">{notice}</p>}
+          {notice && !error && <p className="notice warning" role="status">{notice}</p>}
 
           {!isWorkspacePage && (
-            <>
-              <div className="divider"><span />OR CONTINUE WITH<span /></div>
-              <button
-                className="google"
-                onClick={() => setNotice('Google sign-in will be available soon.')}
-              >
-                <span className="google-g">G</span>Sign in with Google
-              </button>
-              <p className="footer">
-                Don&apos;t have a workspace? <a href="#create-workspace">Create one</a>
-              </p>
-            </>
+            <p className="footer">
+              Don&apos;t have a workspace? <a href="#create-workspace">Create one</a>
+            </p>
           )}
         </section>
 

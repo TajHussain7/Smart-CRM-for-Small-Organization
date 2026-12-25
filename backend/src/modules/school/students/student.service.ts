@@ -4,10 +4,11 @@ import { Teacher } from "../teachers/teacher.model";
 import { ClassLevel } from "../../../common/constants/classLevel";
 import { Section } from "../../../common/constants/section";
 import { ConflictError, NotFoundError } from "../../../common/errors";
+import { nextStudentCode } from "../../../common/utils/studentCode";
 
 interface CreateStudentInput {
   workspaceId: string;
-  studentId: string;
+  studentId?: string;
   name: string;
   grade: string;
   classLevel: ClassLevel;
@@ -44,13 +45,26 @@ interface GetStudentsFilters {
   search?: string;
 }
 
+const generateUniqueStudentId = async (workspaceId: string): Promise<string> => {
+  for (let attempt = 0; attempt < 25; attempt++) {
+    const candidate = await nextStudentCode(workspaceId);
+    const exists = await Student.exists({ workspaceId, studentId: candidate });
+    if (!exists) return candidate;
+  }
+  return `STD-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+};
+
 export const createStudent = async (input: CreateStudentInput) => {
-  const existing = await Student.findOne({
-    workspaceId: input.workspaceId,
-    studentId: input.studentId,
-  });
-  if (existing) {
-    throw new ConflictError("A student with this Student ID already exists in this workspace");
+  const providedStudentId = input.studentId?.trim();
+
+  if (providedStudentId) {
+    const existing = await Student.findOne({
+      workspaceId: input.workspaceId,
+      studentId: providedStudentId,
+    });
+    if (existing) {
+      throw new ConflictError("A student with this Student ID already exists in this workspace");
+    }
   }
 
   if (input.assignedTeacherId) {
@@ -63,10 +77,29 @@ export const createStudent = async (input: CreateStudentInput) => {
     }
   }
 
-  return Student.create({
-    ...input,
-    guardianEmail: input.guardianEmail?.toLowerCase(),
-  });
+  if (providedStudentId) {
+    return Student.create({
+      ...input,
+      studentId: providedStudentId,
+      guardianEmail: input.guardianEmail?.toLowerCase(),
+    });
+  }
+
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const studentId = await generateUniqueStudentId(input.workspaceId);
+    try {
+      return await Student.create({
+        ...input,
+        studentId,
+        guardianEmail: input.guardianEmail?.toLowerCase(),
+      });
+    } catch (err: any) {
+      if (err?.code === 11000 && attempt < 4) continue;
+      throw err;
+    }
+  }
+
+  throw new ConflictError("Unable to generate a unique Student ID. Please try again.");
 };
 
 export const getStudents = async (

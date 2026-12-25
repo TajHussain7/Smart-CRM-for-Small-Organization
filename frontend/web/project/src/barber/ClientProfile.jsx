@@ -76,13 +76,13 @@ export default function ClientProfile({ clientId }) {
         <form className="g-panel bp-edit" onSubmit={save}>
           <h2>Edit {client.name}</h2>
           {[
-            ['name', 'Full Name', 'text'],
-            ['email', 'Email', 'email'],
-            ['phone', 'Phone', 'tel'],
-          ].map(([key, label, type]) => (
+            ['name', 'Full Name', 'text', true],
+            ['email', 'Email (optional)', 'email', false],
+            ['phone', 'Phone', 'tel', true],
+          ].map(([key, label, type, isRequired]) => (
             <label key={key}>
-              {label}
-              <input required name={key} type={type} defaultValue={client[key] || ''} />
+              <span>{label}{isRequired && <span className="required-mark" aria-hidden="true">*</span>}</span>
+              <input required={isRequired} name={key} type={type} defaultValue={client[key] || ''} />
             </label>
           ))}
           <label>

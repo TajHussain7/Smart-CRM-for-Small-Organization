@@ -1,9 +1,6 @@
-import { UserRole } from "../constants/roles";
-
-export interface AuthUser {
+export interface AuthPayload {
   userId: string;
   workspaceId: string;
-  role: UserRole;
 }
 
 export interface TokenResponse {

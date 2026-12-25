@@ -249,7 +249,7 @@ export default function AddMemberScreen() {
             <View style={s.fields}>
               <InputField
                 label="Full Name"
-                placeholder="e.g. John Doe"
+                placeholder="John Doe"
                 value={name}
                 onChangeText={(v) => {
                   setName(v);

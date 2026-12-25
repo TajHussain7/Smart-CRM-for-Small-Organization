@@ -66,22 +66,25 @@ function EditDialog({ student, close, onSaved }) {
         </button>
       </div>
       <form className="student-form" onSubmit={submit}>
-        {fields.map(([key, label]) => (
-          <label key={key}>
-            {label}
-            {key === 'grade' ? <select name="grade" defaultValue={student.grade}>{!studentGrades.includes(student.grade) && <option value={student.grade} disabled>{student.grade} (unsupported)</option>}{studentGrades.map(grade => <option key={grade}>{grade}</option>)}</select> : <input
-              name={key}
-              defaultValue={key === 'notes' ? readStudentNotes(student.notes).address : student[key] || student[key === 'guardianName' ? 'guardian' : key === 'guardianPhone' ? 'phone' : key === 'guardianEmail' ? 'email' : ''] || ''}
-              required={['name', 'guardianName', 'guardianPhone'].includes(key) || (key === 'guardianEmail' && !!student.guardianEmail)}
-              minLength={key === 'guardianPhone' ? 10 : ['name', 'guardianName'].includes(key) ? 2 : undefined}
-              maxLength={120}
-              type={key.includes('Email') ? 'email' : key.includes('Phone') ? 'tel' : 'text'}
-            />}
-          </label>
-        ))}
-        <label>Section<select name="section" defaultValue={student.section}><option>A</option><option>B</option></select></label>
-        <label>Monthly fee<input name="monthlyFee" type="number" min="0" required defaultValue={student.monthlyFee} /></label>
-        {error && <p role="alert" className="g-error" style={{ color: '#d32f2f' }}>{error}</p>}
+        {fields.map(([key, label]) => {
+          const isRequired = ['name', 'grade', 'guardianName', 'guardianPhone'].includes(key) || (key === 'guardianEmail' && !!student.guardianEmail)
+          return (
+            <label key={key}>
+              <span>{label}{isRequired && <span className="required-mark" aria-hidden="true">*</span>}</span>
+              {key === 'grade' ? <select name="grade" required defaultValue={student.grade}>{!studentGrades.includes(student.grade) && <option value={student.grade} disabled>{student.grade} (unsupported)</option>}{studentGrades.map(grade => <option key={grade}>{grade}</option>)}</select> : <input
+                name={key}
+                defaultValue={key === 'notes' ? readStudentNotes(student.notes).address : student[key] || student[key === 'guardianName' ? 'guardian' : key === 'guardianPhone' ? 'phone' : key === 'guardianEmail' ? 'email' : ''] || ''}
+                required={isRequired}
+                minLength={key === 'guardianPhone' ? 10 : ['name', 'guardianName'].includes(key) ? 2 : undefined}
+                maxLength={120}
+                type={key.includes('Email') ? 'email' : key.includes('Phone') ? 'tel' : 'text'}
+              />}
+            </label>
+          )
+        })}
+        <label><span>Section<span className="required-mark" aria-hidden="true">*</span></span><select name="section" required defaultValue={student.section}><option>A</option><option>B</option></select></label>
+        <label><span>Monthly fee<span className="required-mark" aria-hidden="true">*</span></span><input name="monthlyFee" type="number" min="0" required defaultValue={student.monthlyFee} /></label>
+        {error && <p role="alert" className="msg-banner msg-error">{error}</p>}
         <button className="student-submit" disabled={loading}>
           {loading ? 'Saving...' : 'Save Changes'}
         </button>

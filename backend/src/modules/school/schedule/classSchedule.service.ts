@@ -21,7 +21,7 @@ const timeRangesOverlap = (startA: string, endA: string, startB: string, endB: s
 };
 
 export const createSchedule = async (input: CreateScheduleInput) => {
-  const teacher = await Teacher.findOne({ _id: input.teacherId, workspaceId: input.workspaceId });
+ const teacher = await Teacher.findOne({ _id: input.teacherId, workspaceId: input.workspaceId });
   if (!teacher) {
     throw new NotFoundError("Teacher not found");
   }

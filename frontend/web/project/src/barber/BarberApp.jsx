@@ -49,23 +49,29 @@ function Revenue() {
 }
 
 function ClientForm() {
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState(null)
   const [loading, setLoading] = useState(false)
 
   async function submit(event) {
     event.preventDefault()
-    setNotice('')
+    setNotice(null)
     setLoading(true)
 
     const data = new FormData(event.currentTarget)
     const name = data.get('name')?.trim()
     const phone = data.get('phone')?.trim()
     const email = data.get('email')?.trim()
+    const serviceId = data.get('service')?.trim()
+    const selectedService = services.find(s => s.id === serviceId)
+    const loyaltyMember = data.get('loyalty') === 'on'
     const notes = data.get('notes')?.trim()
 
-    if (!name || !phone) {
+    if (!name || name.length < 2 || !phone || phone.length < 7) {
       setLoading(false)
-      setNotice('Name and phone number are required.')
+      setNotice({
+        tone: 'warning',
+        text: 'Please enter a client name (at least 2 characters) and a valid phone number.',
+      })
       return
     }
 
@@ -74,12 +80,17 @@ function ClientForm() {
         name,
         phone,
         email: email || undefined,
+        loyaltyMember,
+        style: selectedService?.name || undefined,
         notes: notes || undefined,
       })
       location.hash = '#barber-clients'
     } catch (err) {
       setLoading(false)
-      setNotice(err.message || 'Failed to save client.')
+      setNotice({
+        tone: 'error',
+        text: err.message || 'Unable to save this client profile. Please try again.',
+      })
     }
   }
 
@@ -89,13 +100,16 @@ function ClientForm() {
         <section className="g-panel">
           <h2>Client Information</h2>
           {[
-            ['name', 'Full Name', 'text'],
-            ['phone', 'Phone Number', 'tel'],
-            ['email', 'Email Address (optional)', 'email'],
-          ].map(([name, label, type]) => (
+            ['name', 'Full Name', 'text', true],
+            ['phone', 'Phone Number', 'tel', true],
+            ['email', 'Email Address (optional)', 'email', false],
+          ].map(([name, label, type, isRequired]) => (
             <label key={name}>
-              {label}
-              <input name={name} type={type} required={name !== 'email'} placeholder={label} />
+              <span>
+                {label}
+                {isRequired && <span className="required-mark" aria-hidden="true">*</span>}
+              </span>
+              <input name={name} type={type} required={isRequired} placeholder={label.replace(' (optional)', '')} />
             </label>
           ))}
         </section>
@@ -127,7 +141,11 @@ function ClientForm() {
         <button className="g-button" type="submit" disabled={loading}>
           {loading ? 'Saving Client...' : 'Save Client Profile'}
         </button>
-        {notice && <p role="alert" style={{ color: '#d32f2f', marginTop: 12 }}>{notice}</p>}
+        {notice && (
+          <p role={notice.tone === 'error' ? 'alert' : 'status'} className={`msg-banner msg-${notice.tone}`}>
+            {notice.text}
+          </p>
+        )}
       </div>
     </form>
   )
@@ -306,16 +324,19 @@ export default function BarberApp({ page }) {
 
   useEffect(() => {
     let mounted = true
-    Promise.all([getBarberDashboard(), getClients(), getServices()])
-      .then(([dashRes, clientsRes, servicesRes]) => {
+    Promise.allSettled([getBarberDashboard(), getClients(), getServices()])
+      .then(([dashResult, clientsResult, servicesResult]) => {
         if (!mounted) return
-        setDashboard(dashRes)
-        const cList = Array.isArray(clientsRes) ? clientsRes : clientsRes?.data || []
-        const sList = Array.isArray(servicesRes) ? servicesRes : servicesRes?.data || []
-        setClientsFromAPI(cList)
-        setServicesFromAPI(sList)
+        if (dashResult.status === 'fulfilled') setDashboard(dashResult.value)
+        if (clientsResult.status === 'fulfilled') {
+          const clientsRes = clientsResult.value
+          setClientsFromAPI(Array.isArray(clientsRes) ? clientsRes : clientsRes?.data || [])
+        }
+        if (servicesResult.status === 'fulfilled') {
+          const servicesRes = servicesResult.value
+          setServicesFromAPI(Array.isArray(servicesRes) ? servicesRes : servicesRes?.data || [])
+        }
       })
-      .catch(err => console.error('Failed to load barber overview:', err))
 
     return () => { mounted = false }
   }, [page])

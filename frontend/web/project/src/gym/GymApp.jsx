@@ -183,11 +183,11 @@ function AddMember({ onAdd, member }) {
         <form className="g-form" onSubmit={submit}>
           <div className="g-form-grid">
             <label>
-              Full Name
+              Full Name<span className="required-mark" aria-hidden="true">*</span>
               <input name="name" defaultValue={member?.name} type="text" minLength={2} required maxLength={100} placeholder="e.g. Usman Ali" />
             </label>
             <label>
-              Phone Number
+              Phone Number<span className="required-mark" aria-hidden="true">*</span>
               <input name="phone" defaultValue={member?.phone} type="tel" minLength={10} required placeholder="e.g. 03001234567" />
             </label>
             <label>
@@ -195,7 +195,7 @@ function AddMember({ onAdd, member }) {
               <input name="email" defaultValue={member?.email} type="email" placeholder="e.g. usman@gmail.com" />
             </label>
             <label>
-              Membership Plan
+              Membership Plan<span className="required-mark" aria-hidden="true">*</span>
               <select name="plan" required defaultValue={member?.plan || "STANDARD"}>
                 {plans.map(p => (
                   <option key={p.name} value={p.name}>
