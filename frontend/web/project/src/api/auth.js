@@ -35,8 +35,8 @@ export async function login(credentials) {
 
   setTokens(data.accessToken, data.refreshToken);
 
-  // After login, fetch the workspace separately (login returns user + tokens)
-  const workspace = await getMyWorkspace();
+  // Prefer the workspace returned by login; fall back to /workspaces/me if absent
+  const workspace = data.workspace || (await getMyWorkspace());
   persistSession(data.user, workspace);
 
   return { user: data.user, workspace };
