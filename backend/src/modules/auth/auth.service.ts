@@ -44,9 +44,15 @@ export const loginAdmin = async (email: string, password: string) => {
     throw new UnauthorizedError("Invalid email or password");
   }
 
+  const workspace = await Workspace.findById(admin.workspaceId);
+  if (!workspace) {
+    throw new UnauthorizedError("Workspace not found for this account.");
+  }
+
   const payload = { userId: admin._id.toString(), workspaceId: admin.workspaceId.toString() };
   return {
     admin,
+    workspace,
     accessToken: signAccessToken(payload),
     refreshToken: signRefreshToken(payload),
   };

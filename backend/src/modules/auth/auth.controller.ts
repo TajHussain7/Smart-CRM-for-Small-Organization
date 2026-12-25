@@ -20,11 +20,19 @@ export const register = async (req: Request, res: Response, next: NextFunction) 
 export const login = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { email, password } = req.body;
-    const { admin, accessToken, refreshToken } = await loginAdmin(email, password);
+    const { admin, workspace, accessToken, refreshToken } = await loginAdmin(email, password);
     return sendSuccess(res, 200, "Login successful", {
       accessToken,
       refreshToken,
       user: { id: admin._id, name: admin.name, email: admin.email },
+      workspace: {
+        id: workspace._id,
+        name: workspace.name,
+        schoolEnabled: workspace.schoolEnabled,
+        gymEnabled: workspace.gymEnabled,
+        barberEnabled: workspace.barberEnabled,
+        isDemo: workspace.isDemo,
+      },
     });
   } catch (error) {
     next(error);
