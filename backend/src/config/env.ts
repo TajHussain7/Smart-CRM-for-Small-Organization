@@ -24,10 +24,10 @@ export const env = {
   aiEnabled: process.env.AI_ENABLED === "true",
   geminiApiKey: process.env.GEMINI_API_KEY,
 
-  // Email / Mailtrap Configuration
-  mailtrapApiToken: (process.env.MAILTRAP_API_TOKEN || "").trim(),
-  mailtrapSenderEmail: (process.env.MAILTRAP_SENDER_EMAIL || "hello@aauto.me").trim(),
-  mailtrapSenderName: (process.env.MAILTRAP_SENDER_NAME || "Smart CRM").trim(),
+  // Email / Brevo Configuration (HTTPS REST API — works on Render free tier)
+  brevoApiKey: (process.env.BREVO_API_KEY || "").trim(),
+  brevoSenderEmail: (process.env.BREVO_SENDER_EMAIL || "").trim(),
+  brevoSenderName: (process.env.BREVO_SENDER_NAME || process.env.APP_NAME || "Smart CRM").trim(),
 
   // OTP Configuration
   otpExpiryMinutes: parsePositiveInt(process.env.OTP_EXPIRY_MINUTES, 10),
@@ -39,7 +39,7 @@ export const env = {
   // Branding
   appName: (process.env.APP_NAME || "Smart CRM").trim(),
   companyLogoUrl: (process.env.COMPANY_LOGO_URL || "").trim(),
-  supportEmail: (process.env.SUPPORT_EMAIL || process.env.MAILTRAP_SENDER_EMAIL || "hello@aauto.me").trim(),
+  supportEmail: (process.env.SUPPORT_EMAIL || process.env.BREVO_SENDER_EMAIL || "hello@aauto.me").trim(),
   frontendUrl: (process.env.FRONTEND_URL || "http://localhost:5173").trim().replace(/\/+$/, ""),
 };
 
@@ -49,6 +49,9 @@ if (!env.mongoUri && process.env.NODE_ENV !== "test") {
 if (!env.jwtSecret && process.env.NODE_ENV !== "test") {
   console.warn("⚠️  Warning: JWT_SECRET is not set in environment.");
 }
-if (!env.mailtrapApiToken && process.env.NODE_ENV !== "test") {
-  console.warn("⚠️  Warning: MAILTRAP_API_TOKEN is not set in environment. Email delivery will fail until configured.");
+if (!env.brevoApiKey && process.env.NODE_ENV !== "test") {
+  console.warn("⚠️  Warning: BREVO_API_KEY is not set in environment. Email delivery will fail until configured.");
+}
+if (!env.brevoSenderEmail && process.env.NODE_ENV !== "test") {
+  console.warn("⚠️  Warning: BREVO_SENDER_EMAIL is not set in environment. Email delivery will fail until configured.");
 }
