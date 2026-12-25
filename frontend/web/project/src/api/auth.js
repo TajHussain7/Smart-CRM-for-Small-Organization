@@ -5,22 +5,88 @@
 
 import { request, setTokens, clearTokens } from './client.js';
 
-// ─── Register (creates user + workspace in one shot) ─────────────────────────
+// ─── Register (initiates registration & sends email verification OTP) ────────
 /**
  * @param {{ name: string, email: string, password: string, businessName: string,
  *           schoolEnabled?: boolean, gymEnabled?: boolean, barberEnabled?: boolean }} input
  */
 export async function register(input) {
-  const data = await request('/auth/register', {
+  return request('/auth/register', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+// ─── Verify registration email OTP ───────────────────────────────────────────
+/**
+ * @param {{ email: string, otp: string }} input
+ */
+export async function verifyEmail(input) {
+  const data = await request('/auth/verify-email', {
     method: 'POST',
     body: JSON.stringify(input),
   });
 
-  // Persist tokens and session data immediately after registration
+  // Persist tokens and session only after successful OTP verification
   setTokens(data.accessToken, data.refreshToken);
   persistSession(data.user, data.workspace);
 
   return data;
+}
+
+// ─── Resend registration email verification OTP ──────────────────────────────
+/**
+ * @param {string} email
+ */
+export async function resendVerificationOtp(email) {
+  return request('/auth/resend-verification-otp', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  });
+}
+
+// ─── Forgot password: request reset OTP ──────────────────────────────────────
+/**
+ * @param {string} email
+ */
+export async function forgotPassword(email) {
+  return request('/auth/forgot-password', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  });
+}
+
+// ─── Resend password reset OTP ───────────────────────────────────────────────
+/**
+ * @param {string} email
+ */
+export async function resendResetOtp(email) {
+  return request('/auth/resend-reset-otp', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  });
+}
+
+// ─── Verify password reset OTP (returns single-use resetToken) ───────────────
+/**
+ * @param {{ email: string, otp: string }} input
+ */
+export async function verifyResetOtp(input) {
+  return request('/auth/verify-reset-otp', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+// ─── Complete password reset with resetToken ─────────────────────────────────
+/**
+ * @param {{ email: string, resetToken: string, newPassword: string }} input
+ */
+export async function resetPassword(input) {
+  return request('/auth/reset-password', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
 }
 
 // ─── Login ───────────────────────────────────────────────────────────────────

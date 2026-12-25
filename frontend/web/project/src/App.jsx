@@ -1,9 +1,20 @@
 import { useState, useEffect } from 'react'
 import './App.css'
+import './auth/auth.css'
 import SchoolWorkspace from './dashboard/SchoolWorkspace'
 import { saveWorkspace } from './workspace-store'
 import { saveAccount } from './account-store'
-import { login, register, logout } from './api/auth.js'
+import {
+  login,
+  register,
+  verifyEmail,
+  resendVerificationOtp,
+  forgotPassword,
+  resendResetOtp,
+  verifyResetOtp,
+  resetPassword,
+  logout,
+} from './api/auth.js'
 import {
   useAuth,
   setAuthSession,
@@ -11,6 +22,9 @@ import {
   setAuthError,
   clearAuthSession,
 } from './auth-store.js'
+import OtpVerificationView from './auth/OtpVerificationView'
+import ForgotPasswordView from './auth/ForgotPasswordView'
+import ResetPasswordView from './auth/ResetPasswordView'
 
 // ─── SVG icon paths ───────────────────────────────────────────────────────────
 const paths = {
@@ -35,6 +49,52 @@ const passwordRules = [
   { id: 'number', label: 'At least one number (0-9)', test: (v) => /[0-9]/.test(v) },
   { id: 'special', label: 'At least one special character (!@#$%^&*)', test: (v) => /[^A-Za-z0-9]/.test(v) },
 ]
+
+const AUTH_FLOW_ROUTES = new Set([
+  '#login',
+  '',
+  '#create-workspace',
+  '#verify-email',
+  '#forgot-password',
+  '#verify-reset-otp',
+  '#reset-password',
+])
+
+function readSessionJson(key) {
+  try {
+    return JSON.parse(sessionStorage.getItem(key) || 'null')
+  } catch {
+    return null
+  }
+}
+
+function writeSessionJson(key, value) {
+  try {
+    if (value) sessionStorage.setItem(key, JSON.stringify(value))
+    else sessionStorage.removeItem(key)
+  } catch {
+    // Ignore storage quota / privacy mode failures
+  }
+}
+
+function setHash(hash) {
+  window.location.hash = hash
+}
+
+function buildFlowState(email, expiresInSeconds = 600, cooldownSeconds = 60, extra = {}) {
+  const now = Date.now()
+  return {
+    email,
+    expiresAt: now + expiresInSeconds * 1000,
+    cooldownUntil: now + cooldownSeconds * 1000,
+    ...extra,
+  }
+}
+
+function remainingSeconds(targetTimestamp, fallback = 0) {
+  if (!targetTimestamp) return fallback
+  return Math.max(0, Math.ceil((targetTimestamp - Date.now()) / 1000))
+}
 
 function Icon({ name, size = 24 }) {
   return (
@@ -69,7 +129,6 @@ function Field({ label, icon, required = true, children, ...props }) {
   )
 }
 
-// ─── Loading spinner ──────────────────────────────────────────────────────────
 function Spinner() {
   return (
     <span
@@ -96,6 +155,29 @@ export default function App() {
   const [notice, setNotice] = useState('')
   const [passwordValue, setPasswordValue] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [unverifiedEmail, setUnverifiedEmail] = useState('')
+
+  // OTP flow state (no passwords stored!)
+  const [verifyState, setVerifyState] = useState(() => readSessionJson('crm_verify_flow'))
+  const [resetState, setResetState] = useState(() => readSessionJson('crm_reset_flow'))
+
+  function updateVerifyFlow(next) {
+    setVerifyState(next)
+    writeSessionJson('crm_verify_flow', next)
+  }
+
+  function updateResetFlow(next) {
+    setResetState(next)
+    writeSessionJson('crm_reset_flow', next)
+  }
+
+  function navigate(hash) {
+    if (window.location.hash === hash) {
+      setRoute(hash)
+      return
+    }
+    setHash(hash)
+  }
 
   // Update route on hash change
   useEffect(() => {
@@ -104,38 +186,55 @@ export default function App() {
       setPasswordValue('')
       setShowPassword(false)
       setNotice('')
+      setUnverifiedEmail('')
+      setAuthError(null)
       window.scrollTo(0, 0)
     }
     window.addEventListener('hashchange', update)
     return () => window.removeEventListener('hashchange', update)
   }, [])
 
-  // If the user is authenticated and on login/create-workspace, redirect to dashboard
+  // If authenticated and on any auth page, redirect to dashboard
   useEffect(() => {
-    if (
-      isAuthenticated &&
-      (route === '#login' || route === '' || route === '#create-workspace')
-    ) {
+    if (isAuthenticated && AUTH_FLOW_ROUTES.has(route)) {
       location.hash = '#school-dashboard'
     }
   }, [isAuthenticated, route])
 
   const isWorkspacePage = route === '#create-workspace'
+  const isVerifyEmailPage = route === '#verify-email'
+  const isForgotPasswordPage = route === '#forgot-password'
+  const isVerifyResetOtpPage = route === '#verify-reset-otp'
+  const isResetPasswordPage = route === '#reset-password'
 
-  // ─── Form submit handler ──────────────────────────────────────────────────
+  // ─── Guard direct visits to OTP/Reset routes without active flow email ────
+  useEffect(() => {
+    if (isAuthenticated) return
+    if (isVerifyEmailPage && !verifyState?.email) {
+      location.hash = '#create-workspace'
+    } else if (isVerifyResetOtpPage && !resetState?.email) {
+      location.hash = '#forgot-password'
+    } else if (isResetPasswordPage && (!resetState?.email || !resetState?.resetToken)) {
+      location.hash = '#forgot-password'
+    }
+  }, [isAuthenticated, isVerifyEmailPage, isVerifyResetOtpPage, isResetPasswordPage, verifyState, resetState])
+
+  // ─── Login / Registration Submit ──────────────────────────────────────────
   async function handleSubmit(event) {
     event.preventDefault()
+    if (isLoading) return
+
     setNotice('')
+    setUnverifiedEmail('')
     setAuthError(null)
     setAuthLoading(true)
 
     const form = event.currentTarget
-    const email = form.querySelector('#email')?.value?.trim() || ''
+    const email = form.querySelector('#email')?.value?.trim().toLowerCase() || ''
     const password = form.querySelector('#password')?.value || ''
 
     try {
       if (isWorkspacePage) {
-        // ── Registration ───────────────────────────────────────────────────
         const name = form.querySelector('#owner')?.value?.trim() || ''
         const businessName = form.querySelector('#business')?.value?.trim() || ''
 
@@ -162,27 +261,68 @@ export default function App() {
           barberEnabled: true,
         })
 
-        // Sync local stores with backend response
-        saveAccount({ name: data.user.name, email: data.user.email, phone: '', address: '', bio: '', photo: '' })
-        saveWorkspace(data.workspace.name)
-        setAuthSession(data.user, data.workspace)
-        location.hash = '#school-dashboard'
+        updateVerifyFlow(
+          buildFlowState(
+            data?.email || email,
+            data?.expiresInSeconds || 600,
+            data?.resendCooldownSeconds || 60
+          )
+        )
+        setAuthLoading(false)
+        navigate('#verify-email')
       } else {
-        // ── Login ──────────────────────────────────────────────────────────
         const { user, workspace } = await login({ email, password })
 
         saveAccount({ name: user.name, email: user.email, phone: '', address: '', bio: '', photo: '' })
         saveWorkspace(workspace?.name || 'My Workspace')
+        updateVerifyFlow(null)
+        updateResetFlow(null)
         setAuthSession(user, workspace)
-        location.hash = '#school-dashboard'
+        setHash('#school-dashboard')
       }
     } catch (err) {
       setAuthLoading(false)
+      if (err?.code === 'EMAIL_NOT_VERIFIED') {
+        setUnverifiedEmail(err?.data?.email || email)
+      }
+      if (isWorkspacePage && err?.code === 'OTP_COOLDOWN' && email) {
+        const retry = err?.data?.retryAfterSeconds || 60
+        updateVerifyFlow(buildFlowState(email, 600, retry))
+      }
       setAuthError(err.message || 'Unable to sign in right now. Please check your details and try again.')
     }
   }
 
-  // ─── Route-based rendering ────────────────────────────────────────────────
+  // ─── Verify existing unverified account from Login screen ─────────────────
+  async function handleStartVerifyExisting() {
+    if (!unverifiedEmail) return
+    setAuthError(null)
+    setAuthLoading(true)
+    try {
+      const data = await resendVerificationOtp(unverifiedEmail)
+      updateVerifyFlow(
+        buildFlowState(
+          unverifiedEmail,
+          data?.expiresInSeconds || 600,
+          data?.resendCooldownSeconds || 60
+        )
+      )
+      setAuthLoading(false)
+      navigate('#verify-email')
+    } catch (err) {
+      setAuthLoading(false)
+      if (err?.code === 'OTP_COOLDOWN') {
+        updateVerifyFlow(
+          buildFlowState(unverifiedEmail, 600, err?.data?.retryAfterSeconds || 60)
+        )
+        navigate('#verify-email')
+        return
+      }
+      setAuthError(err?.message || 'Unable to send verification code. Please try again.')
+    }
+  }
+
+  // ─── Route-based authenticated workspace rendering ────────────────────────
   const handleLogout = () => {
     clearAuthSession()
     logout()
@@ -200,7 +340,299 @@ export default function App() {
     }
   }
 
-  // ─── Auth Shell (Login / Workspace Setup) ─────────────────────────────────
+  // ─── Render active auth pane card ─────────────────────────────────────────
+  function renderAuthCard() {
+    if (isVerifyEmailPage && verifyState?.email) {
+      return (
+        <OtpVerificationView
+          key={`verify-email-${verifyState.email}`}
+          kicker="EMAIL VERIFICATION"
+          title="Check your inbox"
+          subtitle="We sent a 6-digit verification code to"
+          email={verifyState.email}
+          stepLabel="Step 2 of 2"
+          submitLabel="Verify & Activate Workspace"
+          backLabel="Back to registration"
+          initialExpirySeconds={remainingSeconds(verifyState.expiresAt, 600)}
+          initialCooldownSeconds={remainingSeconds(verifyState.cooldownUntil, 0)}
+          Icon={Icon}
+          Spinner={Spinner}
+          onBack={() => navigate('#create-workspace')}
+          onVerify={async (otp) => {
+            const data = await verifyEmail({ email: verifyState.email, otp })
+            saveAccount({
+              name: data.user.name,
+              email: data.user.email,
+              phone: '',
+              address: '',
+              bio: '',
+              photo: '',
+            })
+            saveWorkspace(data.workspace?.name || 'My Workspace')
+            updateVerifyFlow(null)
+            setAuthSession(data.user, data.workspace)
+            location.hash = '#school-dashboard'
+          }}
+          onResend={async () => {
+            const data = await resendVerificationOtp(verifyState.email)
+            updateVerifyFlow(
+              buildFlowState(
+                verifyState.email,
+                data?.expiresInSeconds || 600,
+                data?.resendCooldownSeconds || 60
+              )
+            )
+            return data
+          }}
+        />
+      )
+    }
+
+    if (isForgotPasswordPage) {
+      return (
+        <ForgotPasswordView
+          initialEmail={resetState?.email || ''}
+          Field={Field}
+          Icon={Icon}
+          Spinner={Spinner}
+          onBack={() => {
+            updateResetFlow(null)
+            navigate('#login')
+          }}
+          onSubmitEmail={async (email) => {
+            const data = await forgotPassword(email)
+            updateResetFlow(
+              buildFlowState(
+                data?.email || email,
+                data?.expiresInSeconds || 600,
+                data?.resendCooldownSeconds || 60,
+                { resetToken: null }
+              )
+            )
+            navigate('#verify-reset-otp')
+          }}
+        />
+      )
+    }
+
+    if (isVerifyResetOtpPage && resetState?.email) {
+      return (
+        <OtpVerificationView
+          key={`verify-reset-${resetState.email}`}
+          kicker="VERIFY RESET CODE"
+          title="Enter security code"
+          subtitle="If an account exists, we sent a 6-digit password reset code to"
+          email={resetState.email}
+          stepLabel="Step 2 of 3"
+          submitLabel="Verify Code"
+          backLabel="Change email"
+          initialExpirySeconds={remainingSeconds(resetState.expiresAt, 600)}
+          initialCooldownSeconds={remainingSeconds(resetState.cooldownUntil, 0)}
+          Icon={Icon}
+          Spinner={Spinner}
+          onBack={() => navigate('#forgot-password')}
+          onVerify={async (otp) => {
+            const data = await verifyResetOtp({ email: resetState.email, otp })
+            updateResetFlow({
+              ...resetState,
+              resetToken: data.resetToken,
+            })
+            navigate('#reset-password')
+          }}
+          onResend={async () => {
+            const data = await resendResetOtp(resetState.email)
+            updateResetFlow({
+              ...resetState,
+              ...buildFlowState(
+                resetState.email,
+                data?.expiresInSeconds || 600,
+                data?.resendCooldownSeconds || 60
+              ),
+            })
+            return data
+          }}
+        />
+      )
+    }
+
+    if (isResetPasswordPage && resetState?.email && resetState?.resetToken) {
+      return (
+        <ResetPasswordView
+          email={resetState.email}
+          passwordRules={passwordRules}
+          Field={Field}
+          Icon={Icon}
+          Spinner={Spinner}
+          onRestart={() => {
+            updateResetFlow(null)
+            navigate('#forgot-password')
+          }}
+          onBackToLogin={() => {
+            updateResetFlow(null)
+            navigate('#login')
+          }}
+          onSubmitPassword={async (newPassword) => {
+            await resetPassword({
+              email: resetState.email,
+              resetToken: resetState.resetToken,
+              newPassword,
+            })
+          }}
+        />
+      )
+    }
+
+    // Default: Login / Workspace Setup
+    return (
+      <section
+        className={`page card ${isWorkspacePage ? 'workspace-card' : 'login-card'}`}
+        aria-labelledby="title"
+      >
+        {isWorkspacePage && <div className="auth-step-pill">Step 1 of 2</div>}
+        <p className="auth-kicker">
+          {isWorkspacePage ? 'LET\u2019S GET YOU STARTED' : 'YOUR WORKSPACE AWAITS'}
+        </p>
+        <h1 id="title">{isWorkspacePage ? 'Workspace Setup' : 'Welcome Back'}</h1>
+        <p className="subtitle">
+          {isWorkspacePage
+            ? 'Set up your school with Gym and Barber services included.'
+            : 'Enter your details to access your dashboard.'}
+        </p>
+
+        <form onSubmit={handleSubmit} key={isWorkspacePage ? 'workspace' : 'login'}>
+          {isWorkspacePage && (
+            <>
+              <Field label="School Name" id="business" icon="store" placeholder="Sunrise School" autoComplete="organization" pattern=".*\S.*" />
+              <Field label="Owner Name" id="owner" icon="user" placeholder="Full Name" autoComplete="name" pattern=".*\S.*" />
+            </>
+          )}
+
+          <Field
+            label="Email"
+            id="email"
+            icon="mail"
+            type="email"
+            placeholder={isWorkspacePage ? 'name@business.com' : 'name@school.edu'}
+            autoComplete="email"
+          />
+
+          <div className="password-field">
+            {!isWorkspacePage && (
+              <button
+                type="button"
+                className="forgot text-link"
+                onClick={() => navigate('#forgot-password')}
+              >
+                Forgot password?
+              </button>
+            )}
+            <Field label="Password" id="password" icon="lock">
+              <input
+                id="password"
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                value={passwordValue}
+                onChange={(e) => setPasswordValue(e.target.value)}
+                minLength={isWorkspacePage ? 8 : undefined}
+                placeholder={isWorkspacePage ? 'Create a strong password' : '••••••••'}
+                autoComplete={isWorkspacePage ? 'new-password' : 'current-password'}
+                required
+              />
+              <button
+                type="button"
+                className="password-toggle"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-pressed={showPassword}
+                onClick={() => setShowPassword((prev) => !prev)}
+              >
+                <Icon name={showPassword ? 'eyeOff' : 'eye'} size={18} />
+              </button>
+            </Field>
+            {isWorkspacePage && (
+              <ul className="password-rules" aria-live="polite" aria-label="Password requirements">
+                {passwordRules.map((rule) => {
+                  const met = rule.test(passwordValue)
+                  return (
+                    <li key={rule.id} className={met ? 'is-met' : 'is-unmet'}>
+                      <span aria-hidden="true">{met ? '✓' : '○'}</span>
+                      <span>{rule.label}</span>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </div>
+
+          {isWorkspacePage && (
+            <fieldset className="workspace-modules">
+              <legend>Included services</legend>
+              <p>One workspace for your school and student facilities.</p>
+              {[
+                'School — students, admission, fees and timetable',
+                'Gym — student training sessions',
+                'Barber — clients, appointments and services',
+              ].map((label) => (
+                <div key={label} className="auth-included">
+                  <span>{label}</span><strong>Included ✓</strong>
+                </div>
+              ))}
+              <p>Shared overview, alerts and reports.</p>
+            </fieldset>
+          )}
+
+          {!isWorkspacePage && (
+            <label className="remember">
+              <input type="checkbox" />Remember me for 30 days
+            </label>
+          )}
+
+          <button className="primary" type="submit" disabled={isLoading}>
+            {isWorkspacePage ? 'Continue & Verify Email' : 'Login'}
+            {isLoading ? <Spinner /> : <Icon name={isWorkspacePage ? 'rocket' : 'arrow'} size={26} />}
+          </button>
+        </form>
+
+        {/* API error */}
+        {error && (
+          <div className="notice error" role="alert">
+            <div>{error}</div>
+            {unverifiedEmail && (
+              <button
+                type="button"
+                className="text-link auth-inline-action"
+                onClick={handleStartVerifyExisting}
+                disabled={isLoading}
+              >
+                Verify {unverifiedEmail} now &rarr;
+              </button>
+            )}
+          </div>
+        )}
+
+        {isWorkspacePage && verifyState?.email && error && (
+          <button
+            type="button"
+            className="text-link auth-inline-action"
+            onClick={() => navigate('#verify-email')}
+          >
+            Already have a code? Enter verification code &rarr;
+          </button>
+        )}
+
+        {/* Local UI notices */}
+        {notice && !error && <p className="notice warning" role="status">{notice}</p>}
+
+        {!isWorkspacePage && (
+          <p className="footer">
+            Don&apos;t have a workspace? <a href="#create-workspace">Create one</a>
+          </p>
+        )}
+
+      </section>
+    )
+  }
+
+  // ─── Auth Shell ───────────────────────────────────────────────────────────
   return (
     <main className={`auth-shell ${isWorkspacePage ? 'auth-setup' : 'auth-login'}`}>
       <aside className="auth-story">
@@ -244,125 +676,7 @@ export default function App() {
           </a>
         </header>
 
-        <section
-          className={`page card ${isWorkspacePage ? 'workspace-card' : 'login-card'}`}
-          aria-labelledby="title"
-        >
-          <p className="auth-kicker">
-            {isWorkspacePage ? 'LET\u2019S GET YOU STARTED' : 'YOUR WORKSPACE AWAITS'}
-          </p>
-          <h1 id="title">{isWorkspacePage ? 'Workspace Setup' : 'Welcome Back'}</h1>
-          <p className="subtitle">
-            {isWorkspacePage
-              ? 'Set up your school with Gym and Barber services included.'
-              : 'Enter your details to access your dashboard.'}
-          </p>
-
-          <form onSubmit={handleSubmit} key={isWorkspacePage ? 'workspace' : 'login'}>
-            {isWorkspacePage && (
-              <>
-                <Field label="School Name" id="business" icon="store" placeholder="Sunrise School" autoComplete="organization" pattern=".*\S.*" />
-                <Field label="Owner Name" id="owner" icon="user" placeholder="Full Name" autoComplete="name" pattern=".*\S.*" />
-              </>
-            )}
-
-            <Field
-              label="Email"
-              id="email"
-              icon="mail"
-              type="email"
-              placeholder={isWorkspacePage ? 'name@business.com' : 'name@school.edu'}
-              autoComplete="email"
-            />
-
-            <div className="password-field">
-              {!isWorkspacePage && (
-                <button
-                  type="button"
-                  className="forgot text-link"
-                  onClick={() => setNotice('Password recovery will be available soon.')}
-                >
-                  Forgot password?
-                </button>
-              )}
-              <Field label="Password" id="password" icon="lock">
-                <input
-                  id="password"
-                  name="password"
-                  type={showPassword ? 'text' : 'password'}
-                  value={passwordValue}
-                  onChange={(e) => setPasswordValue(e.target.value)}
-                  minLength={isWorkspacePage ? 8 : undefined}
-                  placeholder={isWorkspacePage ? 'Create a strong password' : '••••••••'}
-                  autoComplete={isWorkspacePage ? 'new-password' : 'current-password'}
-                  required
-                />
-                <button
-                  type="button"
-                  className="password-toggle"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  aria-pressed={showPassword}
-                  onClick={() => setShowPassword((prev) => !prev)}
-                >
-                  <Icon name={showPassword ? 'eyeOff' : 'eye'} size={18} />
-                </button>
-              </Field>
-              {isWorkspacePage && (
-                <ul className="password-rules" aria-live="polite" aria-label="Password requirements">
-                  {passwordRules.map((rule) => {
-                    const met = rule.test(passwordValue)
-                    return (
-                      <li key={rule.id} className={met ? 'is-met' : 'is-unmet'}>
-                        <span aria-hidden="true">{met ? '✓' : '○'}</span>
-                        <span>{rule.label}</span>
-                      </li>
-                    )
-                  })}
-                </ul>
-              )}
-            </div>
-
-            {isWorkspacePage && (
-              <fieldset className="workspace-modules">
-                <legend>Included services</legend>
-                <p>One workspace for your school and student facilities.</p>
-                {[
-                  'School — students, admission, fees and timetable',
-                  'Gym — student training sessions',
-                  'Barber — clients, appointments and services',
-                ].map((label) => (
-                  <div key={label} className="auth-included">
-                    <span>{label}</span><strong>Included ✓</strong>
-                  </div>
-                ))}
-                <p>Shared overview, alerts and reports.</p>
-              </fieldset>
-            )}
-
-            {!isWorkspacePage && (
-              <label className="remember">
-                <input type="checkbox" />Remember me for 30 days
-              </label>
-            )}
-
-            <button className="primary" type="submit" disabled={isLoading}>
-              {isWorkspacePage ? 'Create Workspace' : 'Login'}
-              {isLoading ? <Spinner /> : <Icon name={isWorkspacePage ? 'rocket' : 'arrow'} size={26} />}
-            </button>
-          </form>
-
-          {/* API error */}
-          {error && <p className="notice error" role="alert">{error}</p>}
-
-          {/* Local UI notices */}
-          {notice && !error && <p className="notice warning" role="status">{notice}</p>}
-
-          {!isWorkspacePage && (
-            <p className="footer">
-              Don&apos;t have a workspace? <a href="#create-workspace">Create one</a>
-            </p>
-          )}
-        </section>
+        {renderAuthCard()}
 
         <footer className="auth-page-footer">Smart CRM · School Management Workspace</footer>
       </div>

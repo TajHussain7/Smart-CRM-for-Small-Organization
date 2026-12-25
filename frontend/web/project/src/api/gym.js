@@ -58,18 +58,18 @@ export async function getSessions(params = {}) {
   if (params.status) query.append('status', params.status);
 
   const qs = query.toString();
-  return request(`/gym/sessions${qs ? `?${qs}` : ''}`);
+  return request(`/school/gym/sessions${qs ? `?${qs}` : ''}`);
 }
 
 export async function createSession(data) {
-  return request('/gym/sessions', {
+  return request('/school/gym/sessions', {
     method: 'POST',
     body: JSON.stringify(data),
   });
 }
 
 export async function updateSessionStatus(id, status) {
-  return request(`/gym/sessions/${id}/status`, {
+  return request(`/school/gym/sessions/${id}/status`, {
     method: 'PATCH',
     body: JSON.stringify({ status }),
   });

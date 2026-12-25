@@ -41,7 +41,14 @@ export async function setSession(access: string, refresh: string, remember: bool
   generation++; accessToken = access; refreshToken = refresh; initialized = true; emit();
 }
 export class ApiError extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  constructor(
+    public status: number,
+    message: string,
+    public code: string | null = null,
+    public data: Record<string, unknown> | null = null
+  ) {
+    super(message);
+  }
 }
 async function send(path: string, options: RequestInit = {}) {
   const controller = new AbortController();
@@ -67,7 +74,7 @@ async function parse<T>(response: Response): Promise<T> {
           ? 'The requested record or service could not be found. Please refresh and try again.'
           : 'Unable to complete your request. Please check your details and try again.';
     }
-    throw new ApiError(response.status, message);
+    throw new ApiError(response.status, message, json.code || null, json.data || null);
   }
   return json.data;
 }

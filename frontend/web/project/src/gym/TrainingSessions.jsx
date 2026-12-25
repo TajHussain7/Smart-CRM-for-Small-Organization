@@ -1,15 +1,16 @@
 import { useState, useEffect } from 'react'
-<<<<<<< HEAD
-import { getMembers, getTrainers, getSessions, createSession, updateSessionStatus } from '../api/gym.js'
-=======
-import { createSession } from '../api/gym.js'
+import { createSession, getSessions, updateSessionStatus } from '../api/gym.js'
 import { getStudents } from '../api/school.js'
 import { useStudents, setStudents } from '../dashboard/students-store'
 import { recordTraining } from '../training-store'
 import { queueAlert } from '../alerts-store'
->>>>>>> origin/main
 import banner from './gym-training.jpg'
 import './training.css'
+
+const trainers = [
+  { id: 'trainer-1', name: 'Zubair Butt', initials: 'ZB', role: 'Head Fitness Trainer' },
+  { id: 'trainer-2', name: 'Ayesha Tariq', initials: 'AT', role: 'Aerobics & Strength Coach' },
+]
 
 const types = ['Strength Training', 'Personal Training', 'Cardio & HIIT', 'Flexibility & Yoga']
 const membershipPlans = ['Standard', 'Premium', 'Annual']
@@ -24,20 +25,43 @@ function loadMemberships() {
   }
 }
 
-<<<<<<< HEAD
 export default function TrainingSessions({ sessionsOnly = false }) {
-  const [members, setMembers] = useState([])
-  const [trainers, setTrainers] = useState([])
+  return sessionsOnly ? <SessionList /> : <TrainingForm />
+}
+
+function SessionList() {
   const [sessions, setSessions] = useState([])
   const [fetching, setFetching] = useState(true)
-  const [reload, setReload] = useState(0)
+  const [error, setError] = useState('')
   const [updating, setUpdating] = useState('')
+  useEffect(() => {
+    let active = true
+    getSessions().then(rows => { if (active) setSessions(rows) })
+      .catch(err => { if (active) setError(err.message) })
+      .finally(() => { active && setFetching(false) })
+    return () => { active = false }
+  }, [])
+  return (
+    <section className="g-panel">
+    <h2>Training Sessions</h2>
+    {fetching && <p role="status">Loading sessions...</p>}
+    {error && <p role="alert">{error}</p>}
+    <div className="g-table-wrap"><table><thead><tr><th>Student</th><th>Trainer</th><th>Date &amp; time</th><th>Session</th><th>Status</th><th>Action</th></tr></thead><tbody>
+      {sessions.map(session => <tr key={session._id}><td>{session.studentId?.name || 'Unavailable student'}</td><td>{session.staffName || 'Unavailable trainer'}</td><td>{new Date(session.scheduledAt).toLocaleString()}</td><td>{session.notes || 'Training'}</td><td>{session.status}</td><td>
+        {(session.status === 'CONFIRMED' ? ['IN_PROGRESS', 'NO_SHOW', 'CANCELLED'] : session.status === 'IN_PROGRESS' ? ['COMPLETED', 'CANCELLED'] : []).map(status => <button className="g-button secondary" key={status} disabled={!!updating} onClick={async () => {
+          setUpdating(session._id); setError('')
+          try { const updated = await updateSessionStatus(session._id, status); setSessions(current => current.map(item => item._id === session._id ? { ...item, status: updated.status } : item)) }
+          catch (err) { setError(err.message || 'Unable to update session.') }
+          finally { setUpdating('') }
+        }}>{status.replaceAll('_', ' ')}</button>)}
+      </td></tr>)}
+    </tbody></table></div>
+    {!fetching && !error && !sessions.length && <p>No training sessions booked yet.</p>}
+  </section>
+  )
+}
 
-  const [contact, setContact] = useState('')
-  const [memberId, setMemberId] = useState('')
-  const [trainer, setTrainer] = useState('')
-=======
-export default function TrainingSessions() {
+function TrainingForm() {
   const students = useStudents()
   const [memberships, setMemberships] = useState(loadMemberships)
   const [selectedPlan, setSelectedPlan] = useState(membershipPlans[0])
@@ -45,7 +69,6 @@ export default function TrainingSessions() {
   const [contact, setContact] = useState('')
   const [studentId, setStudentId] = useState('')
   const [trainer, setTrainer] = useState(trainers[0].id)
->>>>>>> origin/main
   const [date, setDate] = useState('')
   const [time, setTime] = useState('10:00')
   const [type, setType] = useState(types[0])
@@ -56,27 +79,6 @@ export default function TrainingSessions() {
   useEffect(() => {
     if (students.length > 0) return
     let mounted = true
-<<<<<<< HEAD
-    async function fetchData() {
-      try {
-        const [membersRes, users, sessionList] = await Promise.all([getMembers(), getTrainers(), getSessions()])
-        if (!mounted) return
-        const mList = Array.isArray(membersRes) ? membersRes : membersRes?.data || []
-        setMembers(mList)
-        const available = users.filter(user => ['ADMIN', 'STAFF'].includes(user.role)).map(user => ({ ...user, id: user._id || user.id, initials: user.name.split(' ').map(part => part[0]).slice(0, 2).join('') }))
-        setTrainers(available)
-        setTrainer(current => available.some(user => user.id === current) ? current : available[0]?.id || '')
-        setSessions(sessionList)
-      } catch (err) {
-        if (mounted) setError(err.message || 'Failed to load training data.')
-      } finally {
-        if (mounted) setFetching(false)
-      }
-    }
-    fetchData()
-    return () => { mounted = false }
-  }, [reload])
-=======
     getStudents()
       .then(res => {
         if (!mounted) return
@@ -86,7 +88,6 @@ export default function TrainingSessions() {
       .catch(err => console.error('Failed to load students for gym:', err))
     return () => { mounted = false }
   }, [students.length])
->>>>>>> origin/main
 
   const student = students.find(item => (item._id || item.id) === studentId || item.id === studentId)
   const activeKey = student ? (student._id || student.id) : ''
@@ -119,7 +120,7 @@ export default function TrainingSessions() {
       return
     }
 
-    if (!date || !time || !trainers.some(user => user.id === trainer)) {
+    if (!date || !time) {
       setError('Please choose a valid session date and time.')
       return
     }
@@ -129,23 +130,15 @@ export default function TrainingSessions() {
 
     const selectedTrainer = trainers.find(t => t.id === trainer)
     const trainerName = selectedTrainer ? selectedTrainer.name : 'Gym Trainer'
-    const scheduledIso = new Date(`${date}T${time}:00`).toISOString()
+    const scheduledIso = new Date(date + 'T' + time).toISOString()
 
     try {
-<<<<<<< HEAD
-      const created = await createSession({ memberId: member._id || member.id, trainerId: trainer, scheduledAt: scheduledIso, notes: `${type} session` })
-      setSessions(current => [...current, { ...created, memberId: member, trainerId: selectedTrainer }])
-=======
-      if (student._id) {
-        await createSession({
-          memberId: student._id,
-          trainerId: student._id,
-          scheduledAt: scheduledIso,
-          notes: `${type} session (${studentMembership.plan} membership)`,
-        }).catch(() => {
-          // Fallback if student is not yet mapped to a gym member record in backend
-        })
-      }
+      await createSession({
+        studentId: student._id || activeKey,
+        staffName: trainerName,
+        scheduledAt: scheduledIso,
+        notes: type + ' session (' + studentMembership.plan + ' membership)',
+      })
 
       recordTraining({
         id: `${activeKey}:${date}:${time}:${trainer}`,
@@ -166,7 +159,6 @@ export default function TrainingSessions() {
         channel: 'WHATSAPP',
         message: `${type} for ${student.name} on ${date} at ${time} with trainer ${trainerName}.`,
       })
->>>>>>> origin/main
 
       setBooking({
         date,
@@ -183,9 +175,8 @@ export default function TrainingSessions() {
   }
 
   return (
-    <div className="training-layout" style={sessionsOnly ? { gridTemplateColumns: '1fr' } : undefined}>
+    <div className="training-layout">
       <div>
-        {!sessionsOnly && <>
         <div className="training-banner">
           <img src={banner} alt="Gym training equipment" />
           <div>
@@ -194,11 +185,7 @@ export default function TrainingSessions() {
           </div>
         </div>
 
-<<<<<<< HEAD
-        <div>{fetching && <p role="status">Loading training data...</p>}{error && <p role="alert" className="g-error">{error} <button onClick={() => { setError(''); setFetching(true); setReload(value => value + 1) }}>Retry</button></p>}</div>
-=======
         <div>{error && <p role="alert" className="msg-banner msg-error">{error}</p>}</div>
->>>>>>> origin/main
 
         <form className="training-form" onSubmit={submit} onChange={() => setBooking(null)}>
           <section className="g-panel">
@@ -267,26 +254,16 @@ export default function TrainingSessions() {
                 </div>
               </div>
             )}
-<<<<<<< HEAD
-            {!fetching && !members.length && <p>No members registered yet. <a href="#gym-add-member">Add a member first.</a></p>}
-=======
             {!students.length && <p>No students found in student records. Admit a student first.</p>}
->>>>>>> origin/main
           </section>
 
           <section className="g-panel">
             <label>
               Student / Guardian Phone Contact (for reminders)
               <input
-<<<<<<< HEAD
-                readOnly
-                value={contact || (member?.phone || '')}
-                placeholder="e.g. 03001234567"
-=======
                 value={contact || (student?.guardianPhone || '')}
                 onChange={e => setContact(e.target.value)}
                 placeholder="03001234567"
->>>>>>> origin/main
               />
             </label>
           </section>
@@ -324,7 +301,6 @@ export default function TrainingSessions() {
             )}
             <fieldset className="training-trainers" disabled={!hasMembership}>
               <legend>Select Trainer</legend>
-              {!fetching && !trainers.length && <p>No workspace staff available for training.</p>}
               {trainers.map(item => (
                 <label className={trainer === item.id ? 'selected' : ''} key={item.id}>
                   <input
@@ -352,34 +328,13 @@ export default function TrainingSessions() {
             </label>
           </section>
 
-<<<<<<< HEAD
-          <button className="g-button training-book" type="submit" disabled={loading || fetching || !members.length || !trainers.length}>
-=======
           <button className="g-button training-book" type="submit" disabled={loading || !students.length || !hasMembership}>
->>>>>>> origin/main
             {loading ? 'Booking...' : '▣ Book Training Session'}
           </button>
         </form>
-        </>}
-        <section className="g-panel">
-          <h2>Training Sessions</h2>
-          {sessionsOnly && fetching && <p role="status">Loading sessions...</p>}
-          {sessionsOnly && error && <p role="alert">{error}</p>}
-          <div className="g-table-wrap"><table><thead><tr><th>Member</th><th>Trainer</th><th>Date &amp; time</th><th>Session</th><th>Status</th><th>Action</th></tr></thead><tbody>
-            {sessions.map(session => <tr key={session._id}><td>{session.memberId?.name || 'Unavailable member'}</td><td>{session.trainerId?.name || 'Unavailable trainer'}</td><td>{new Date(session.scheduledAt).toLocaleString()}</td><td>{session.notes || 'Training'}</td><td>{session.status}</td><td>
-              {(session.status === 'CONFIRMED' ? ['IN_PROGRESS', 'NO_SHOW', 'CANCELLED'] : session.status === 'IN_PROGRESS' ? ['COMPLETED', 'CANCELLED'] : []).map(status => <button className="g-button secondary" key={status} disabled={!!updating} onClick={async () => {
-                setUpdating(session._id); setError('')
-                try { const updated = await updateSessionStatus(session._id, status); setSessions(current => current.map(item => item._id === session._id ? { ...item, status: updated.status } : item)) }
-                catch (err) { setError(err.message || 'Unable to update session.') }
-                finally { setUpdating('') }
-              }}>{status.replaceAll('_', ' ')}</button>)}
-            </td></tr>)}
-          </tbody></table></div>
-          {!fetching && !error && !sessions.length && <p>No training sessions booked yet.</p>}
-        </section>
       </div>
 
-      {!sessionsOnly && <aside>
+      <aside>
         <section className="g-panel training-summary">
           <div className="g-panel-head">
             <h2>Session Summary</h2>
@@ -408,10 +363,10 @@ export default function TrainingSessions() {
             <p>Student: {booking.student}</p>
             <p>{booking.type} with {booking.trainer}</p>
             <p>{booking.date} at {booking.time}</p>
-            <p className="g-muted">Session saved successfully.</p>
+            <p className="g-muted">Notification reminder generated in Alerts.</p>
           </section>
         )}
-      </aside>}
+      </aside>
     </div>
   )
 }
