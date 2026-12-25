@@ -1,7 +1,119 @@
 import { request, setSession } from './client';
-export type AuthResponse = { accessToken: string; refreshToken: string; user: { name: string; email: string }; workspace: { name: string } };
-export async function authenticate(input: { email: string; password: string; name?: string; businessName?: string }, register: boolean, remember: boolean) {
-  const data = await request<AuthResponse>(register ? '/auth/register' : '/auth/login', { method: 'POST', body: JSON.stringify(register ? { ...input, schoolEnabled: true, gymEnabled: true, barberEnabled: true } : input) }, false);
+
+export type AuthResponse = {
+  accessToken: string;
+  refreshToken: string;
+  welcomeEmailSent?: boolean;
+  user: { name: string; email: string; isEmailVerified?: boolean };
+  workspace: { name: string };
+};
+
+export type OtpChallengeResponse = {
+  email: string;
+  requiresVerification?: boolean;
+  expiresInSeconds: number;
+  resendCooldownSeconds: number;
+};
+
+export type VerifyResetOtpResponse = {
+  email: string;
+  resetToken: string;
+  expiresInSeconds: number;
+};
+
+export async function login(input: { email: string; password: string }, remember: boolean) {
+  const data = await request<AuthResponse>(
+    '/auth/login',
+    { method: 'POST', body: JSON.stringify(input) },
+    false
+  );
   await setSession(data.accessToken, data.refreshToken, remember);
   return data;
+}
+
+export async function registerStart(input: {
+  name: string;
+  email: string;
+  password: string;
+  businessName: string;
+}) {
+  return request<OtpChallengeResponse>(
+    '/auth/register',
+    {
+      method: 'POST',
+      body: JSON.stringify({ ...input, schoolEnabled: true, gymEnabled: true, barberEnabled: true }),
+    },
+    false
+  );
+}
+
+export async function verifyEmailOtp(input: { email: string; otp: string }, remember = true) {
+  const data = await request<AuthResponse>(
+    '/auth/verify-email',
+    { method: 'POST', body: JSON.stringify(input) },
+    false
+  );
+  await setSession(data.accessToken, data.refreshToken, remember);
+  return data;
+}
+
+export async function resendVerificationOtp(email: string) {
+  return request<OtpChallengeResponse>(
+    '/auth/resend-verification-otp',
+    { method: 'POST', body: JSON.stringify({ email }) },
+    false
+  );
+}
+
+export async function forgotPassword(email: string) {
+  return request<OtpChallengeResponse>(
+    '/auth/forgot-password',
+    { method: 'POST', body: JSON.stringify({ email }) },
+    false
+  );
+}
+
+export async function resendResetOtp(email: string) {
+  return request<OtpChallengeResponse>(
+    '/auth/resend-reset-otp',
+    { method: 'POST', body: JSON.stringify({ email }) },
+    false
+  );
+}
+
+export async function verifyResetOtp(input: { email: string; otp: string }) {
+  return request<VerifyResetOtpResponse>(
+    '/auth/verify-reset-otp',
+    { method: 'POST', body: JSON.stringify(input) },
+    false
+  );
+}
+
+export async function resetPassword(input: {
+  email: string;
+  resetToken: string;
+  newPassword: string;
+}) {
+  return request<{ email: string }>(
+    '/auth/reset-password',
+    { method: 'POST', body: JSON.stringify(input) },
+    false
+  );
+}
+
+// Legacy helper retained for compatibility with login callers
+export async function authenticate(
+  input: { email: string; password: string; name?: string; businessName?: string },
+  register: boolean,
+  remember: boolean
+) {
+  if (register) {
+    return registerStart({
+      email: input.email,
+      password: input.password,
+      name: input.name || '',
+      businessName: input.businessName || '',
+    });
+  }
+  return login({ email: input.email, password: input.password }, remember);
 }

@@ -122,7 +122,9 @@ async function parseResponse(response) {
   if (!response.ok) {
     throw new ApiError(
       response.status,
-      humanizeErrorMessage(response.status, json.message)
+      humanizeErrorMessage(response.status, json.message),
+      json.code || null,
+      json.data || null
     );
   }
 
@@ -132,10 +134,12 @@ async function parseResponse(response) {
 
 // ─── Error class ──────────────────────────────────────────────────────────────
 export class ApiError extends Error {
-  constructor(status, message) {
+  constructor(status, message, code = null, data = null) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    this.code = code;
+    this.data = data;
   }
 }
 

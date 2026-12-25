@@ -1,17 +1,128 @@
 import { Request, Response, NextFunction } from "express";
-import { registerAdmin, loginAdmin, refreshAccessToken, loginDemoAdmin } from "./auth.service";
+import {
+  registerAdmin,
+  verifyRegistrationOtp,
+  resendVerificationOtp,
+  requestPasswordReset,
+  resendPasswordResetOtp,
+  verifyPasswordResetOtp,
+  resetPasswordWithToken,
+  loginAdmin,
+  refreshAccessToken,
+  loginDemoAdmin,
+} from "./auth.service";
 import { sendSuccess } from "../../common/utils/apiResponse";
 import { BadRequestError } from "../../common/errors";
 
 export const register = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { admin, workspace, accessToken, refreshToken } = await registerAdmin(req.body);
-    return sendSuccess(res, 201, "Registration successful", {
+    const result = await registerAdmin(req.body);
+    return sendSuccess(
+      res,
+      200,
+      "If this email can be registered, we have sent a 6-digit verification code to your inbox.",
+      result
+    );
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const verifyEmail = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { email, otp } = req.body;
+    const { admin, workspace, accessToken, refreshToken, welcomeEmailSent } =
+      await verifyRegistrationOtp(email, otp);
+
+    return sendSuccess(res, 200, "Email verified successfully. Welcome to Smart CRM!", {
       accessToken,
       refreshToken,
-      user: { id: admin._id, name: admin.name, email: admin.email },
-      workspace: { id: workspace._id, name: workspace.name },
+      welcomeEmailSent,
+      user: {
+        id: admin._id,
+        name: admin.name,
+        email: admin.email,
+        isEmailVerified: true,
+      },
+      workspace: {
+        id: workspace._id,
+        name: workspace.name,
+        schoolEnabled: workspace.schoolEnabled,
+        gymEnabled: workspace.gymEnabled,
+        barberEnabled: workspace.barberEnabled,
+        isDemo: workspace.isDemo,
+      },
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const resendVerification = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { email } = req.body;
+    const result = await resendVerificationOtp(email);
+    return sendSuccess(
+      res,
+      200,
+      "If this email has a pending verification, a new verification code has been sent.",
+      result
+    );
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const forgotPassword = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { email } = req.body;
+    const result = await requestPasswordReset(email);
+    return sendSuccess(
+      res,
+      200,
+      "If an account exists with this email, a password reset code has been sent.",
+      result
+    );
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const resendReset = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { email } = req.body;
+    const result = await resendPasswordResetOtp(email);
+    return sendSuccess(
+      res,
+      200,
+      "If an account exists with this email, a new password reset code has been sent.",
+      result
+    );
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const verifyResetOtp = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { email, otp } = req.body;
+    const result = await verifyPasswordResetOtp(email, otp);
+    return sendSuccess(res, 200, "Code verified. You can now set a new password.", result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const resetPassword = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { email, resetToken, newPassword } = req.body;
+    const result = await resetPasswordWithToken(email, resetToken, newPassword);
+    return sendSuccess(
+      res,
+      200,
+      "Your password has been reset successfully. Please sign in with your new password.",
+      result
+    );
   } catch (error) {
     next(error);
   }
@@ -24,7 +135,12 @@ export const login = async (req: Request, res: Response, next: NextFunction) => 
     return sendSuccess(res, 200, "Login successful", {
       accessToken,
       refreshToken,
-      user: { id: admin._id, name: admin.name, email: admin.email },
+      user: {
+        id: admin._id,
+        name: admin.name,
+        email: admin.email,
+        isEmailVerified: admin.isEmailVerified !== false,
+      },
       workspace: {
         id: workspace._id,
         name: workspace.name,

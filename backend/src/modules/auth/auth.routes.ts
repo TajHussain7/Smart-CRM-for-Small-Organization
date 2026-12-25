@@ -1,14 +1,75 @@
 import { Router } from "express";
-import { register, login, refresh, getMe, loginDemo } from "./auth.controller";
+import {
+  register,
+  verifyEmail,
+  resendVerification,
+  forgotPassword,
+  resendReset,
+  verifyResetOtp,
+  resetPassword,
+  login,
+  refresh,
+  getMe,
+  loginDemo,
+} from "./auth.controller";
 import { validate } from "../../common/middleware/validate.middleware";
-import { registerSchema, loginSchema } from "./auth.validation";
-import { authRateLimiter } from "../../common/middleware/rateLimit.middleware";
+import {
+  registerSchema,
+  loginSchema,
+  verifyEmailSchema,
+  resendOtpSchema,
+  forgotPasswordSchema,
+  verifyResetOtpSchema,
+  resetPasswordSchema,
+} from "./auth.validation";
+import {
+  authRateLimiter,
+  otpGenerationRateLimiter,
+  otpVerificationRateLimiter,
+  passwordResetRateLimiter,
+} from "../../common/middleware/rateLimit.middleware";
 import { authenticate } from "../../common/middleware/auth.middleware";
 import { attachTenant } from "../../common/middleware/tenant.middleware";
 
 const router = Router();
 
-router.post("/register", authRateLimiter, validate(registerSchema), register);
+// Registration & Email OTP Verification
+router.post("/register", otpGenerationRateLimiter, validate(registerSchema), register);
+router.post("/verify-email", otpVerificationRateLimiter, validate(verifyEmailSchema), verifyEmail);
+router.post(
+  "/resend-verification-otp",
+  otpGenerationRateLimiter,
+  validate(resendOtpSchema),
+  resendVerification
+);
+
+// Forgot Password & Password Reset OTP
+router.post(
+  "/forgot-password",
+  otpGenerationRateLimiter,
+  validate(forgotPasswordSchema),
+  forgotPassword
+);
+router.post(
+  "/resend-reset-otp",
+  otpGenerationRateLimiter,
+  validate(resendOtpSchema),
+  resendReset
+);
+router.post(
+  "/verify-reset-otp",
+  otpVerificationRateLimiter,
+  validate(verifyResetOtpSchema),
+  verifyResetOtp
+);
+router.post(
+  "/reset-password",
+  passwordResetRateLimiter,
+  validate(resetPasswordSchema),
+  resetPassword
+);
+
+// Core Authentication
 router.post("/login", authRateLimiter, validate(loginSchema), login);
 router.post("/demo", authRateLimiter, loginDemo);
 router.post("/refresh", refresh);
