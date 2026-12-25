@@ -1,0 +1,216 @@
+/**
+ * Smart CRM Design System
+ * Unified design tokens for consistent UI/UX
+ */
+
+:root {
+  /* ═══════════════════════════════════════════════════════════
+     COLORS - Existing color scheme preserved
+     ═══════════════════════════════════════════════════════════ */
+  
+  /* Primary Blue */
+  --color-primary: #064bcb;
+  --color-primary-hover: #003eaf;
+  --color-primary-light: #edf3ff;
+  --color-primary-lighter: #f0f5ff;
+  --color-primary-dark: #09265b;
+  
+  /* Secondary Blues */
+  --color-secondary: #0754d5;
+  --color-secondary-hover: #0050d5;
+  
+  /* Neutral Palette */
+  --color-white: #ffffff;
+  --color-bg: #f7f8fa;
+  --color-bg-alt: #fbfcfe;
+  --color-surface: #ffffff;
+  --color-border: #dce4f0;
+  --color-border-light: #e6ebf2;
+  --color-border-dark: #bec1d8;
+  
+  /* Text Colors */
+  --color-text: #1d2021;
+  --color-text-secondary: #202c43;
+  --color-text-muted: #68758b;
+  --color-text-light: #758197;
+  --color-text-placeholder: #a0a9b9;
+  
+  /* Semantic Colors */
+  --color-success: #15803d;
+  --color-success-bg: #f0fdf4;
+  --color-success-border: #bbf7d0;
+  
+  --color-warning: #d61f2c;
+  --color-warning-bg: #fef2f2;
+  --color-warning-border: #fecaca;
+  
+  --color-info: #1d4ed8;
+  --color-info-bg: #eff6ff;
+  --color-info-border: #bfdbfe;
+  
+  --color-alert: #92400e;
+  --color-alert-bg: #fffbeb;
+  --color-alert-border: #fde68a;
+  
+  /* Status Badge Colors */
+  --badge-good-bg: #d4edda;
+  --badge-good-text: #155724;
+  --badge-warn-bg: #fff3cd;
+  --badge-warn-text: #856404;
+  --badge-bad-bg: #f8d7da;
+  --badge-bad-text: #721c24;
+  
+  /* ═══════════════════════════════════════════════════════════
+     TYPOGRAPHY
+     ═══════════════════════════════════════════════════════════ */
+  
+  /* Font Family */
+  --font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  
+  /* Font Sizes - Standardized Scale */
+  --text-xs: 0.6875rem;    /* 11px */
+  --text-sm: 0.75rem;       /* 12px */
+  --text-base: 0.875rem;    /* 14px */
+  --text-md: 0.9375rem;     /* 15px */
+  --text-lg: 1rem;          /* 16px */
+  --text-xl: 1.125rem;      /* 18px */
+  --text-2xl: 1.25rem;      /* 20px */
+  --text-3xl: 1.5rem;       /* 24px */
+  --text-4xl: 1.875rem;     /* 30px */
+  --text-5xl: 2.125rem;     /* 34px */
+  
+  /* Font Weights - Simplified */
+  --font-normal: 400;
+  --font-medium: 500;
+  --font-semibold: 600;
+  --font-bold: 700;
+  
+  /* Line Heights */
+  --leading-tight: 1.25;
+  --leading-snug: 1.4;
+  --leading-normal: 1.5;
+  --leading-relaxed: 1.6;
+  --leading-loose: 1.8;
+  
+  /* Letter Spacing */
+  --tracking-tight: -0.025em;
+  --tracking-normal: 0;
+  --tracking-wide: 0.025em;
+  
+  /* ═══════════════════════════════════════════════════════════
+     SPACING - 4px Base Grid System
+     ═══════════════════════════════════════════════════════════ */
+  
+  --space-0: 0;
+  --space-1: 0.25rem;    /* 4px */
+  --space-2: 0.5rem;     /* 8px */
+  --space-3: 0.75rem;    /* 12px */
+  --space-4: 1rem;       /* 16px */
+  --space-5: 1.25rem;    /* 20px */
+  --space-6: 1.5rem;     /* 24px */
+  --space-7: 1.75rem;    /* 28px */
+  --space-8: 2rem;       /* 32px */
+  --space-10: 2.5rem;    /* 40px */
+  --space-12: 3rem;      /* 48px */
+  --space-16: 4rem;      /* 64px */
+  
+  /* ═══════════════════════════════════════════════════════════
+     SIZING
+     ═══════════════════════════════════════════════════════════ */
+  
+  /* Button Heights */
+  --button-height-sm: 2rem;      /* 32px */
+  --button-height-md: 2.5rem;    /* 40px */
+  --button-height-lg: 3rem;      /* 48px */
+  --button-height-xl: 3.5rem;    /* 56px */
+  --button-height-2xl: 4rem;     /* 64px */
+  
+  /* Input Heights */
+  --input-height-sm: 2rem;       /* 32px */
+  --input-height-md: 2.5rem;     /* 40px */
+  --input-height-lg: 3rem;       /* 48px */
+  --input-height-xl: 3.625rem;   /* 58px */
+  
+  /* Avatar Sizes */
+  --avatar-xs: 1.5rem;    /* 24px */
+  --avatar-sm: 2rem;      /* 32px */
+  --avatar-md: 2.5rem;    /* 40px */
+  --avatar-lg: 3rem;      /* 48px */
+  --avatar-xl: 4rem;      /* 64px */
+  
+  /* Icon Sizes */
+  --icon-xs: 0.875rem;    /* 14px */
+  --icon-sm: 1rem;        /* 16px */
+  --icon-md: 1.25rem;     /* 20px */
+  --icon-lg: 1.5rem;      /* 24px */
+  --icon-xl: 2rem;        /* 32px */
+  
+  /* ═══════════════════════════════════════════════════════════
+     BORDER RADIUS
+     ═══════════════════════════════════════════════════════════ */
+  
+  --radius-none: 0;
+  --radius-sm: 0.25rem;      /* 4px */
+  --radius-base: 0.5rem;     /* 8px */
+  --radius-md: 0.625rem;     /* 10px */
+  --radius-lg: 0.75rem;      /* 12px */
+  --radius-xl: 1rem;         /* 16px */
+  --radius-2xl: 1.25rem;     /* 20px */
+  --radius-full: 9999px;
+  --radius-circle: 50%;
+  
+  /* ═══════════════════════════════════════════════════════════
+     SHADOWS
+     ═══════════════════════════════════════════════════════════ */
+  
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06);
+  --shadow-base: 0 3px 5px rgba(38, 57, 86, 0.02);
+  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.07), 0 2px 4px rgba(0, 0, 0, 0.05);
+  --shadow-lg: 0 8px 28px rgba(35, 59, 96, 0.06);
+  --shadow-xl: 0 20px 25px rgba(0, 0, 0, 0.1), 0 10px 10px rgba(0, 0, 0, 0.04);
+  --shadow-button: 0 3px 5px rgba(0, 0, 0, 0.08);
+  --shadow-focus: 0 0 0 3px rgba(6, 75, 203, 0.08);
+  
+  /* ═══════════════════════════════════════════════════════════
+     TRANSITIONS
+     ═══════════════════════════════════════════════════════════ */
+  
+  --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-base: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-slow: 300ms cubic-bezier(0.4, 0, 0.2, 1);
+  
+  /* ═══════════════════════════════════════════════════════════
+     Z-INDEX LAYERS
+     ═══════════════════════════════════════════════════════════ */
+  
+  --z-dropdown: 1000;
+  --z-sticky: 1020;
+  --z-fixed: 1030;
+  --z-modal-backdrop: 1040;
+  --z-modal: 1050;
+  --z-popover: 1060;
+  --z-tooltip: 1070;
+  
+  /* ═══════════════════════════════════════════════════════════
+     BREAKPOINTS (for reference in media queries)
+     ═══════════════════════════════════════════════════════════ */
+  
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 900px;
+  --breakpoint-lg: 1200px;
+  --breakpoint-xl: 1600px;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   RESPONSIVE BREAKPOINTS (Standardized)
+   ═══════════════════════════════════════════════════════════ */
+
+/*
+  Mobile First Approach:
+  - Base styles: Mobile (320px+)
+  - sm: 640px+ (Large mobile / Small tablet)
+  - md: 900px+ (Tablet)
+  - lg: 1200px+ (Desktop)
+  - xl: 1600px+ (Large desktop)
+*/
