@@ -1,20 +1,7 @@
 import { Platform } from 'react-native';
-import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 
-function localApiUrl() {
-  // A phone running Expo Go reaches the local API through the development PC.
-  const host = __DEV__ ? Constants.expoConfig?.hostUri?.split(':')[0] : undefined;
-  const lan = host && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)
-    && /^\d+(\.\d+){3}$/.test(host);
-  const address = lan ? host : Platform.OS === 'android' ? '10.0.2.2' : 'localhost';
-  return `http://${address}:5000/api/v1`;
-}
-
-const configuredUrl = process.env.EXPO_PUBLIC_API_BASE_URL?.trim().replace(/\/+$/, '');
-const useMetroProxy = __DEV__ && Platform.OS === 'web' &&
-  (!configuredUrl || /^http:\/\/(localhost|127\.0\.0\.1):5000\/api\/v1$/.test(configuredUrl));
-export const API_BASE_URL = useMetroProxy ? '/api/v1' : configuredUrl || localApiUrl();
+export const API_BASE_URL = (process.env.EXPO_PUBLIC_API_BASE_URL || (Platform.OS === 'android' ? 'http://10.0.2.2:5000/api/v1' : 'http://localhost:5000/api/v1')).replace(/\/$/, '');
 let accessToken: string | null = null;
 let refreshToken: string | null = null;
 let initialized = false;
@@ -41,14 +28,7 @@ export async function setSession(access: string, refresh: string, remember: bool
   generation++; accessToken = access; refreshToken = refresh; initialized = true; emit();
 }
 export class ApiError extends Error {
-  constructor(
-    public status: number,
-    message: string,
-    public code: string | null = null,
-    public data: Record<string, unknown> | null = null
-  ) {
-    super(message);
-  }
+  constructor(public status: number, message: string) { super(message); }
 }
 async function send(path: string, options: RequestInit = {}) {
   const controller = new AbortController();
@@ -74,7 +54,7 @@ async function parse<T>(response: Response): Promise<T> {
           ? 'The requested record or service could not be found. Please refresh and try again.'
           : 'Unable to complete your request. Please check your details and try again.';
     }
-    throw new ApiError(response.status, message, json.code || null, json.data || null);
+    throw new ApiError(response.status, message);
   }
   return json.data;
 }

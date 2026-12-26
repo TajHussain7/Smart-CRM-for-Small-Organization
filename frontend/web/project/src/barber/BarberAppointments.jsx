@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useBarber, setClientsFromAPI, setServicesFromAPI, services, visitLabel } from './barber-store'
 import {
+  barbers,
   useBookings,
   setBookingsFromAPI,
   dateKey,
@@ -16,7 +17,6 @@ import {
   updateAppointmentStatus,
   getClients,
   getServices,
-  getBarbers,
 } from '../api/barber.js'
 
 export default function BarberAppointments() {
@@ -29,35 +29,25 @@ export default function BarberAppointments() {
   const [time, setTime] = useState('')
   const [notice, setNotice] = useState('')
   const [loading, setLoading] = useState(false)
-  const [barbers, setBarbers] = useState([])
-  const [barber, setBarber] = useState('')
-  const [fetching, setFetching] = useState(true)
-  const [loadError, setLoadError] = useState('')
+  const [barber, setBarber] = useState(barbers[0])
 
-  function loadData() {
-    return Promise.all([
+  async function loadData() {
+    try {
+      const [clientRes, serviceRes, apptRes] = await Promise.all([
         getClients(),
         getServices(),
         getAppointments(),
-        getBarbers(),
-      ]).then(([clientRes, serviceRes, apptRes, users]) => {
+      ])
       const cList = Array.isArray(clientRes) ? clientRes : clientRes?.data || []
       const sList = Array.isArray(serviceRes) ? serviceRes : serviceRes?.data || []
       const aList = Array.isArray(apptRes) ? apptRes : apptRes?.data || []
 
       setClientsFromAPI(cList)
       setServicesFromAPI(sList)
-      setService(current => services.some(service => service.id === current) ? current : '')
       setBookingsFromAPI(aList)
-      setLoadError('')
-      const staff = users.filter(user => ['ADMIN', 'STAFF'].includes(user.role))
-      setBarbers(staff)
-      setBarber(current => staff.some(user => (user._id || user.id) === current) ? current : staff[0]?._id || staff[0]?.id || '')
-    }).catch(err => {
-      setLoadError(err.message || 'Failed to load appointment data.')
-    }).finally(() => {
-      setFetching(false)
-    })
+    } catch (err) {
+      console.error('Failed to load appointment screen data:', err)
+    }
   }
 
   useEffect(() => {
@@ -71,7 +61,7 @@ export default function BarberAppointments() {
   }
 
   async function handleBook() {
-    if (loading || fetching || loadError || !clientId || !serviceId || !time || !barbers.some(user => (user._id || user.id) === barber)) return
+    if (!clientId || !serviceId || !time) return
     setNotice('')
     setLoading(true)
 
@@ -79,15 +69,10 @@ export default function BarberAppointments() {
       const selectedClient = clients.find(c => c.id === clientId || c._id === clientId)
       const selectedService = services.find(s => s.id === serviceId || s._id === serviceId)
 
-      if (!selectedService || !/^[a-f0-9]{24}$/i.test(selectedService._id || '')) {
-        setNotice('Select an available service from the list.');
-        return
-      }
-
       await createAppointment({
         clientId: selectedClient?._id || selectedClient?.id || clientId,
-        serviceId: selectedService._id,
-        barberId: barber,
+        serviceId: selectedService?._id || selectedService?.id || serviceId,
+        barberName: barber,
         date,
         time,
       })
@@ -116,8 +101,6 @@ export default function BarberAppointments() {
   return (
     <div className="ba-layout">
       <div>
-        {fetching && <p role="status">Loading appointment data...</p>}
-        {loadError && <p role="alert">{loadError} <button disabled={fetching} onClick={() => { setFetching(true); loadData() }}>Retry</button></p>}
         <section className="g-panel">
           <h2>Client & Booking Details</h2>
           <label>
@@ -133,20 +116,16 @@ export default function BarberAppointments() {
           </label>
           <label>
             <span>Assigned Barber<span className="required-mark" aria-hidden="true">*</span></span>
-            <select name="barberId" value={barber} disabled={fetching} onChange={e => { setBarber(e.target.value); setTime('') }}>
-              <option value="" disabled>Select Barber</option>
-              {barbers.map(user => (
-                <option key={user._id || user.id} value={user._id || user.id}>{user.name}</option>
+            <select required value={barber} onChange={e => setBarber(e.target.value)}>
+              {barbers.map(name => (
+                <option key={name}>{name}</option>
               ))}
             </select>
-            {!fetching && !loadError && !barbers.length && <p>No workspace staff available for booking.</p>}
           </label>
-          {!fetching && !loadError && !services.length && <p role="status">No services available. Add a service to this workspace before booking.</p>}
           <label>
             <span>Service Type<span className="required-mark" aria-hidden="true">*</span></span>
             <select
               required
-              disabled={fetching || !services.length}
               value={serviceId}
               onChange={e => {
                 setService(e.target.value)
@@ -176,7 +155,7 @@ export default function BarberAppointments() {
 
         <button
           className="g-button"
-          disabled={!clientId || !services.some(service => service.id === serviceId) || !time || !barber || loading || fetching || !!loadError}
+          disabled={!clientId || !serviceId || !time || loading}
           onClick={handleBook}
         >
           {loading ? 'Booking...' : 'Confirm Appointment'}

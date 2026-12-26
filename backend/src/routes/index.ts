@@ -1,7 +1,6 @@
 import { Router } from "express";
 import healthRoutes from "./health.routes";
 import authRoutes from "../modules/auth/auth.routes";
-import workspaceRoutes from "../modules/workspaces/workspace.routes";
 
 // School
 import schoolStudentRoutes from "../modules/school/students/student.routes";
@@ -25,7 +24,6 @@ const router = Router();
 // Base
 router.use("/health", healthRoutes);
 router.use("/auth", authRoutes);
-router.use("/workspaces", workspaceRoutes);
 router.use("/alerts", alertRoutes);
 router.use("/ai", aiRoutes);
 

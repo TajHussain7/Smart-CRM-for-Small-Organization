@@ -54,14 +54,10 @@ export const errorHandler = (
       ? "Something went wrong on our side. Please try again in a moment."
       : err?.message || "Something went wrong. Please try again.";
 
-  const payload: Record<string, unknown> = {
+  return res.status(statusCode).json({
     success: false,
     message,
-  };
-  if (err?.code) payload.code = err.code;
-  if (err?.data && typeof err.data === "object") payload.data = err.data;
-
-  return res.status(statusCode).json(payload);
+  });
 };
 
 export const notFound = (_req: Request, res: Response) => {
