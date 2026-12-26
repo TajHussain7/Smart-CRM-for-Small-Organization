@@ -1,559 +1,123 @@
-import { Admin } from "./admin.model";
-import { EmailOtp } from "./otp.model";
+import { Admin, IAdmin } from "./admin.model";
 import { Workspace } from "../workspaces/workspace.model";
 import { hashPassword, comparePassword } from "../../common/utils/password";
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from "../../common/utils/jwt";
-import { AppError, ConflictError, UnauthorizedError } from "../../common/errors";
+import { generateOtp, hashOtp, safeEqual } from "../../common/utils/otp";
+import { sendOtpEmail } from "../../common/utils/mailer";
 import {
-  sendVerificationOtpEmail,
-  sendPasswordResetOtpEmail,
-  sendWelcomeEmail,
-} from "../email/email.service";
-import {
-  normalizeEmail,
-  getOtpConfig,
-  checkResendCooldown,
-  issueOtpChallenge,
-  verifyOtpChallenge,
-  generateResetToken,
-  hashResetToken,
-  invalidateAllOtps,
-} from "./otp.service";
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  UnauthorizedError,
+} from "../../common/errors";
+import { OAuth2Client } from "google-auth-library";
+const OTP_MINUTES = Number(process.env.OTP_EXPIRY_MINUTES ?? 10);
+const googleClient = new OAuth2Client();
+const MAX_ATTEMPTS = 5;
+const RESEND_COOLDOWN_MS = 60_000;
 
 interface RegisterInput {
   name: string;
   email: string;
   password: string;
   businessName: string;
-  schoolEnabled?: boolean;
-  gymEnabled?: boolean;
-  barberEnabled?: boolean;
 }
 
-const buildTokenPair = (userId: string, workspaceId: string, tokenVersion = 0) => {
-  const payload = { userId, workspaceId, tokenVersion };
-  return {
-    accessToken: signAccessToken(payload),
-    refreshToken: signRefreshToken(payload),
-  };
+const issueTokens = (admin: IAdmin) => {
+  const payload = { userId: admin._id.toString(), workspaceId: admin.workspaceId.toString() };
+  return { accessToken: signAccessToken(payload), refreshToken: signRefreshToken(payload) };
 };
 
-/**
- * Initiates registration by storing a hashed pending registration challenge
- * and emailing a time-limited OTP.
- *
- * Uses consistent user-facing responses to prevent email enumeration.
- * No Workspace or Admin record is created until the OTP is successfully validated.
- */
+// OTP banao, hash save karo, email bhejo
+const sendFreshOtp = async (admin: IAdmin) => {
+  const otp = generateOtp();
+  admin.otpHash = hashOtp(otp);
+  admin.otpExpiresAt = new Date(Date.now() + OTP_MINUTES * 60_000);
+  admin.otpAttempts = 0;
+  admin.otpLastSentAt = new Date();
+  await admin.save();
+  await sendOtpEmail(admin.email, admin.name, otp);
+};
+
 export const registerAdmin = async (input: RegisterInput) => {
-  const email = normalizeEmail(input.email);
-  const config = getOtpConfig();
-  const genericResponse = {
-    email,
-    requiresVerification: true,
-    expiresInSeconds: config.expirySeconds,
-    resendCooldownSeconds: config.resendCooldownSeconds,
-  };
+  const email = input.email.toLowerCase();
+  const existing = await Admin.findOne({ email });
 
-  const existingAdmin = await Admin.findOne({ email }).select("_id name isEmailVerified").lean();
+  if (existing?.isEmailVerified) throw new ConflictError("Email already registered");
 
-  // If an already-verified account exists, return the same response shape (anti-enumeration).
-  if (existingAdmin && existingAdmin.isEmailVerified !== false) {
-    return genericResponse;
+  // Pehle register kiya tha magar verify nahi kiya: naya password/naam lekar OTP dobara bhejo
+  if (existing) {
+    existing.name = input.name;
+    existing.password = await hashPassword(input.password);
+    await sendFreshOtp(existing);
+    return { email, message: "Verification code sent" };
   }
 
-  // Enforce resend cooldown before expensive hashing or sending emails.
-  const cooldown = await checkResendCooldown(email, "email_verification");
-  if (!cooldown.allowed) {
-    throw new AppError(
-      `A verification code was already sent. Please wait ${cooldown.retryAfterSeconds} second${cooldown.retryAfterSeconds === 1 ? "" : "s"} before requesting a new one.`,
-      429,
-      true,
-      "OTP_COOLDOWN",
-      { retryAfterSeconds: cooldown.retryAfterSeconds }
-    );
-  }
-
-  // If an existing unverified Admin record is present in DB, send a fresh verification OTP for it.
-  if (existingAdmin && existingAdmin.isEmailVerified === false) {
-    const result = await issueOtpChallenge({
-      email,
-      purpose: "email_verification",
-      enforceCooldown: false,
-      sendEmail: async (otp, expiryMinutes) => {
-        await sendVerificationOtpEmail({
-          to: email,
-          name: existingAdmin.name,
-          otp,
-          expiresInMinutes: expiryMinutes,
-        });
-      },
-    });
-
-    return {
-      email,
-      requiresVerification: true,
-      expiresInSeconds: result.expiresInSeconds,
-      resendCooldownSeconds: result.resendCooldownSeconds,
-    };
-  }
-
-  const passwordHash = await hashPassword(input.password);
-  const pendingRegistration = {
-    name: input.name.trim(),
-    passwordHash,
-    businessName: input.businessName.trim(),
-    schoolEnabled: input.schoolEnabled ?? true,
-    gymEnabled: input.gymEnabled ?? true,
-    barberEnabled: input.barberEnabled ?? true,
-  };
-
-  const result = await issueOtpChallenge({
-    email,
-    purpose: "email_verification",
-    pendingRegistration,
-    enforceCooldown: false,
-    sendEmail: async (otp, expiryMinutes) => {
-      await sendVerificationOtpEmail({
-        to: email,
-        name: pendingRegistration.name,
-        otp,
-        expiresInMinutes: expiryMinutes,
-        businessName: pendingRegistration.businessName,
-      });
-    },
-  });
-
-  return {
-    email,
-    requiresVerification: true,
-    expiresInSeconds: result.expiresInSeconds,
-    resendCooldownSeconds: result.resendCooldownSeconds,
-  };
-};
-
-/**
- * Validates the registration OTP, activates the account (creating Workspace + Admin
- * for new registrations or verifying an existing unverified Admin), and sends the
- * welcome email only AFTER successful verification.
- */
-export const verifyRegistrationOtp = async (rawEmail: string, otp: string) => {
-  const email = normalizeEmail(rawEmail);
-  const { record } = await verifyOtpChallenge(email, "email_verification", otp, true);
-
-  let admin = await Admin.findOne({ email });
-  let workspace = null;
-
-  if (admin) {
-    if (admin.isEmailVerified !== false) {
-      throw new ConflictError("This account is already verified. Please sign in.");
-    }
-    admin.isEmailVerified = true;
-    admin.emailVerifiedAt = new Date();
-    await admin.save();
-
-    workspace = await Workspace.findById(admin.workspaceId);
-    if (!workspace) {
-      throw new UnauthorizedError("Workspace not found for this account.");
-    }
-  } else {
-    const pending = record.pendingRegistration;
-    if (!pending || !pending.passwordHash) {
-      throw new AppError(
-        "Registration details expired. Please start registration again.",
-        400,
-        true,
-        "REGISTRATION_EXPIRED"
-      );
-    }
-
-    workspace = await Workspace.create({
-      name: pending.businessName,
-      ownerName: pending.name,
-      ownerEmail: email,
-      schoolEnabled: pending.schoolEnabled ?? true,
-      gymEnabled: pending.gymEnabled ?? true,
-      barberEnabled: pending.barberEnabled ?? true,
-    });
-
-    try {
-      admin = await Admin.create({
-        workspaceId: workspace._id,
-        name: pending.name,
-        email,
-        password: pending.passwordHash,
-        isEmailVerified: true,
-        emailVerifiedAt: new Date(),
-        tokenVersion: 0,
-      });
-    } catch (err) {
-      await Workspace.deleteOne({ _id: workspace._id }).catch(() => undefined);
-      throw err;
-    }
-  }
-
-  // Invalidate any other outstanding verification OTPs for this email.
-  await invalidateAllOtps(email, "email_verification");
-
-  // Send welcome email ONLY after successful verification and account creation.
-  // A transient welcome email error must not leave a freshly verified user locked out.
-  let welcomeEmailSent = false;
+  const workspace = await Workspace.create({ name: input.businessName });
   try {
-    await sendWelcomeEmail({
-      to: email,
-      name: admin.name,
-      businessName: workspace.name,
+    const admin = await Admin.create({
+      workspaceId: workspace._id,
+      name: input.name,
+      email,
+      password: await hashPassword(input.password),
+      isEmailVerified: false,
     });
-    welcomeEmailSent = true;
+    await sendFreshOtp(admin);
   } catch (err) {
-    console.error(
-      `[AuthService] Welcome email failed after verification for userId=${admin._id.toString()}:`,
-      err instanceof Error ? err.message : err
-    );
+    await Admin.deleteOne({ email });
+    await Workspace.deleteOne({ _id: workspace._id }); // rollback
+    throw err;
   }
-
-  const tokens = buildTokenPair(
-    admin._id.toString(),
-    workspace._id.toString(),
-    admin.tokenVersion ?? 0
-  );
-
-  return {
-    admin,
-    workspace,
-    welcomeEmailSent,
-    ...tokens,
-  };
+  return { email, message: "Verification code sent" };
 };
 
-/**
- * Resends a registration email verification OTP respecting cooldown limits.
- * Preserves consistent response shapes to prevent email enumeration.
- */
-export const resendVerificationOtp = async (rawEmail: string) => {
-  const email = normalizeEmail(rawEmail);
-  const config = getOtpConfig();
-  const genericResponse = {
-    email,
-    expiresInSeconds: config.expirySeconds,
-    resendCooldownSeconds: config.resendCooldownSeconds,
-  };
+export const verifyOtp = async (emailRaw: string, otp: string) => {
+  const admin = await Admin.findOne({ email: emailRaw.toLowerCase() }).select("+otpHash");
+  if (!admin || !admin.otpHash || !admin.otpExpiresAt) {
+    throw new BadRequestError("Invalid or expired code");
+  }
+  if (admin.isEmailVerified) throw new BadRequestError("Email already verified");
+  if (admin.otpAttempts >= MAX_ATTEMPTS) {
+    throw new ForbiddenError("Too many attempts. Request a new code");
+  }
+  if (admin.otpExpiresAt < new Date()) throw new BadRequestError("Invalid or expired code");
 
-  const cooldown = await checkResendCooldown(email, "email_verification");
-  if (!cooldown.allowed) {
-    throw new AppError(
-      `Please wait ${cooldown.retryAfterSeconds} second${cooldown.retryAfterSeconds === 1 ? "" : "s"} before requesting a new code.`,
-      429,
-      true,
-      "OTP_COOLDOWN",
-      { retryAfterSeconds: cooldown.retryAfterSeconds }
-    );
+  if (!safeEqual(hashOtp(otp), admin.otpHash)) {
+    admin.otpAttempts += 1;
+    await admin.save();
+    throw new BadRequestError("Invalid or expired code");
   }
 
-  const existingAdmin = await Admin.findOne({ email }).select("_id name isEmailVerified").lean();
+  admin.isEmailVerified = true;
+  admin.otpHash = undefined;
+  admin.otpExpiresAt = undefined;
+  admin.otpAttempts = 0;
+  await admin.save();
 
-  if (existingAdmin && existingAdmin.isEmailVerified !== false) {
-    return genericResponse;
-  }
-
-  if (existingAdmin && existingAdmin.isEmailVerified === false) {
-    const result = await issueOtpChallenge({
-      email,
-      purpose: "email_verification",
-      enforceCooldown: false,
-      sendEmail: async (otp, expiryMinutes) => {
-        await sendVerificationOtpEmail({
-          to: email,
-          name: existingAdmin.name,
-          otp,
-          expiresInMinutes: expiryMinutes,
-        });
-      },
-    });
-    return {
-      email,
-      expiresInSeconds: result.expiresInSeconds,
-      resendCooldownSeconds: result.resendCooldownSeconds,
-    };
-  }
-
-  const latestPending = await EmailOtp.findOne({
-    email,
-    purpose: "email_verification",
-    "pendingRegistration.name": { $exists: true },
-  })
-    .sort({ createdAt: -1 })
-    .select("+pendingRegistration.passwordHash")
-    .lean();
-
-  if (!latestPending?.pendingRegistration?.passwordHash) {
-    return genericResponse;
-  }
-
-  const pending = latestPending.pendingRegistration;
-  const result = await issueOtpChallenge({
-    email,
-    purpose: "email_verification",
-    pendingRegistration: {
-      name: pending.name,
-      passwordHash: pending.passwordHash,
-      businessName: pending.businessName,
-      schoolEnabled: pending.schoolEnabled ?? true,
-      gymEnabled: pending.gymEnabled ?? true,
-      barberEnabled: pending.barberEnabled ?? true,
-    },
-    enforceCooldown: false,
-    sendEmail: async (otp, expiryMinutes) => {
-      await sendVerificationOtpEmail({
-        to: email,
-        name: pending.name,
-        otp,
-        expiresInMinutes: expiryMinutes,
-        businessName: pending.businessName,
-      });
-    },
-  });
-
-  return {
-    email,
-    expiresInSeconds: result.expiresInSeconds,
-    resendCooldownSeconds: result.resendCooldownSeconds,
-  };
+  const workspace = await Workspace.findById(admin.workspaceId);
+  return { admin, workspace, ...issueTokens(admin) };
 };
 
-/**
- * Initiates forgot-password recovery by emailing a time-limited reset OTP.
- * Always returns the same user-facing response when the account is unknown or
- * already cooling down, preventing email enumeration.
- */
-export const requestPasswordReset = async (rawEmail: string) => {
-  const email = normalizeEmail(rawEmail);
-  const config = getOtpConfig();
-  const genericResponse = {
-    email,
-    expiresInSeconds: config.expirySeconds,
-    resendCooldownSeconds: config.resendCooldownSeconds,
-  };
+export const resendOtp = async (emailRaw: string) => {
+  const admin = await Admin.findOne({ email: emailRaw.toLowerCase() });
+  // Email registered hai ya nahi, ye batana nahi: hamesha same jawab
+  if (!admin || admin.isEmailVerified) return;
 
-  const admin = await Admin.findOne({ email }).select("_id name email").lean();
-  if (!admin) {
-    return genericResponse;
+  if (admin.otpLastSentAt && Date.now() - admin.otpLastSentAt.getTime() < RESEND_COOLDOWN_MS) {
+    throw new BadRequestError("Please wait 60 seconds before requesting a new code");
   }
-
-  const cooldown = await checkResendCooldown(email, "password_reset");
-  if (!cooldown.allowed) {
-    return {
-      email,
-      expiresInSeconds: config.expirySeconds,
-      resendCooldownSeconds: cooldown.retryAfterSeconds,
-    };
-  }
-
-  const result = await issueOtpChallenge({
-    email,
-    purpose: "password_reset",
-    enforceCooldown: false,
-    sendEmail: async (otp, expiryMinutes) => {
-      await sendPasswordResetOtpEmail({
-        to: email,
-        name: admin.name,
-        otp,
-        expiresInMinutes: expiryMinutes,
-      });
-    },
-  });
-
-  return {
-    email,
-    expiresInSeconds: result.expiresInSeconds,
-    resendCooldownSeconds: result.resendCooldownSeconds,
-  };
-};
-
-/**
- * Resends a password-reset OTP respecting cooldown limits.
- */
-export const resendPasswordResetOtp = async (rawEmail: string) => {
-  const email = normalizeEmail(rawEmail);
-  const config = getOtpConfig();
-  const genericResponse = {
-    email,
-    expiresInSeconds: config.expirySeconds,
-    resendCooldownSeconds: config.resendCooldownSeconds,
-  };
-
-  const cooldown = await checkResendCooldown(email, "password_reset");
-  if (!cooldown.allowed) {
-    throw new AppError(
-      `Please wait ${cooldown.retryAfterSeconds} second${cooldown.retryAfterSeconds === 1 ? "" : "s"} before requesting a new code.`,
-      429,
-      true,
-      "OTP_COOLDOWN",
-      { retryAfterSeconds: cooldown.retryAfterSeconds }
-    );
-  }
-
-  const admin = await Admin.findOne({ email }).select("_id name email").lean();
-  if (!admin) {
-    return genericResponse;
-  }
-
-  const result = await issueOtpChallenge({
-    email,
-    purpose: "password_reset",
-    enforceCooldown: false,
-    sendEmail: async (otp, expiryMinutes) => {
-      await sendPasswordResetOtpEmail({
-        to: email,
-        name: admin.name,
-        otp,
-        expiresInMinutes: expiryMinutes,
-      });
-    },
-  });
-
-  return {
-    email,
-    expiresInSeconds: result.expiresInSeconds,
-    resendCooldownSeconds: result.resendCooldownSeconds,
-  };
-};
-
-/**
- * Verifies a password-reset OTP and exchanges it for a short-lived, single-use
- * reset token required to complete the password change.
- */
-export const verifyPasswordResetOtp = async (rawEmail: string, otp: string) => {
-  const email = normalizeEmail(rawEmail);
-  const config = getOtpConfig();
-  const { record } = await verifyOtpChallenge(email, "password_reset", otp, false);
-
-  const admin = await Admin.findOne({ email }).select("_id").lean();
-  if (!admin) {
-    throw new AppError(
-      "Invalid or expired verification code. Please request a new code.",
-      400,
-      true,
-      "OTP_INVALID"
-    );
-  }
-
-  const resetToken = generateResetToken();
-  const resetTokenHash = hashResetToken(email, resetToken);
-  const resetTokenExpiresAt = new Date(Date.now() + config.resetTokenExpirySeconds * 1000);
-
-  await EmailOtp.updateOne(
-    { _id: record._id },
-    {
-      $set: {
-        resetTokenHash,
-        resetTokenExpiresAt,
-        resetTokenConsumedAt: null,
-      },
-    }
-  );
-
-  return {
-    email,
-    resetToken,
-    expiresInSeconds: config.resetTokenExpirySeconds,
-  };
-};
-
-/**
- * Completes the password reset using the single-use reset token obtained from
- * OTP verification. Invalidates the token, revokes existing refresh tokens via
- * tokenVersion increment, and invalidates any remaining reset OTPs.
- */
-export const resetPasswordWithToken = async (
-  rawEmail: string,
-  resetToken: string,
-  newPassword: string
-) => {
-  const email = normalizeEmail(rawEmail);
-  const resetTokenHash = hashResetToken(email, resetToken.trim());
-  const now = new Date();
-
-  const consumed = await EmailOtp.findOneAndUpdate(
-    {
-      email,
-      purpose: "password_reset",
-      verifiedAt: { $ne: null },
-      resetTokenHash,
-      resetTokenConsumedAt: null,
-      resetTokenExpiresAt: { $gt: now },
-    },
-    {
-      $set: {
-        resetTokenConsumedAt: now,
-      },
-    },
-    { new: true }
-  );
-
-  if (!consumed) {
-    throw new UnauthorizedError(
-      "Invalid or expired password reset session. Please verify a new code and try again."
-    );
-  }
-
-  const passwordHash = await hashPassword(newPassword);
-  const updatedAdmin = await Admin.findOneAndUpdate(
-    { email },
-    {
-      $set: {
-        password: passwordHash,
-        passwordChangedAt: now,
-        isEmailVerified: true,
-        emailVerifiedAt: now,
-      },
-      $inc: { tokenVersion: 1 },
-    },
-    { new: true }
-  );
-
-  if (!updatedAdmin) {
-    throw new UnauthorizedError("Account not found. Please contact support.");
-  }
-
-  await invalidateAllOtps(email, "password_reset");
-
-  return { email };
+  await sendFreshOtp(admin);
 };
 
 export const loginAdmin = async (email: string, password: string) => {
-  const normalized = normalizeEmail(email);
-  const admin = await Admin.findOne({ email: normalized }).select("+password");
-  if (!admin || !(await comparePassword(password, admin.password))) {
+  const admin = await Admin.findOne({ email: email.toLowerCase() }).select("+password");
+  if (!admin || !admin.password || !(await comparePassword(password, admin.password))) {
     throw new UnauthorizedError("Invalid email or password");
   }
-
-  if (admin.isEmailVerified === false) {
-    throw new AppError(
-      "Please verify your email address before signing in. We can send you a new verification code.",
-      403,
-      true,
-      "EMAIL_NOT_VERIFIED",
-      { email: admin.email }
-    );
+  if (!admin.isEmailVerified) {
+    throw new ForbiddenError("Email not verified. Please verify your email first");
   }
-
-  const workspace = await Workspace.findById(admin.workspaceId);
-  if (!workspace) {
-    throw new UnauthorizedError("Workspace not found for this account.");
-  }
-
-  const tokens = buildTokenPair(
-    admin._id.toString(),
-    admin.workspaceId.toString(),
-    admin.tokenVersion ?? 0
-  );
-
-  return {
-    admin,
-    workspace,
-    ...tokens,
-  };
+  return { admin, ...issueTokens(admin) };
 };
 
 export const refreshAccessToken = async (refreshToken: string) => {
@@ -564,47 +128,74 @@ export const refreshAccessToken = async (refreshToken: string) => {
     throw new UnauthorizedError("Invalid or expired refresh token");
   }
   const admin = await Admin.findById(decoded.userId).lean();
-  if (!admin) throw new UnauthorizedError("Admin no longer exists");
-
-  if (
-    decoded.tokenVersion !== undefined &&
-    (admin.tokenVersion ?? 0) !== decoded.tokenVersion
-  ) {
-    throw new UnauthorizedError("Session has been revoked. Please sign in again.");
-  }
-
-  return signAccessToken({
-    userId: decoded.userId,
-    workspaceId: decoded.workspaceId,
-    tokenVersion: admin.tokenVersion ?? 0,
-  });
+  if (!admin || !admin.isEmailVerified) throw new UnauthorizedError("Admin no longer exists");
+  return signAccessToken({ userId: decoded.userId, workspaceId: decoded.workspaceId });
 };
+export const googleLogin = async (idToken: string, businessName?: string) => {
+  const clientIds = (process.env.GOOGLE_CLIENT_IDS ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (clientIds.length === 0) throw new Error("GOOGLE_CLIENT_IDS is not configured");
 
-export const loginDemoAdmin = async () => {
-  // Find the designated demo workspace (by isDemo: true or fallback to name DEMO_WORKSPACE)
-  let workspace = await Workspace.findOne({ isDemo: true });
-  if (!workspace) {
-    workspace = await Workspace.findOne({ name: /demo/i });
+  // 1. Token Google se verify karo (signature, expiry, audience)
+  let payload;
+   try {
+    const ticket = await googleClient.verifyIdToken({ idToken, audience: clientIds });
+    payload = ticket.getPayload();
+  } catch (err) {
+    console.error("Google verify error:", err);
+    throw new UnauthorizedError("Invalid Google token");
+  }
+  if (!payload?.sub || !payload.email || !payload.email_verified) {
+    throw new UnauthorizedError("Google account email is not verified");
   }
 
-  if (!workspace) {
-    throw new UnauthorizedError("Demo Workspace is not initialized yet. Please seed demo data in MongoDB Atlas.");
-  }
+  const email = payload.email.toLowerCase();
+  const googleId = payload.sub;
 
-  const admin = await Admin.findOne({ workspaceId: workspace._id });
+  // 2. Pehle googleId se, phir email se dhundo
+  let admin = await Admin.findOne({ googleId });
+  let isNewUser = false;
+
   if (!admin) {
-    throw new UnauthorizedError("Demo Workspace administrator account not found.");
+    admin = await Admin.findOne({ email });
+
+    if (admin) {
+      // Account linking
+      admin.googleId = googleId;
+      if (!admin.isEmailVerified) {
+        // Kisi ne is email se pehle bina verify kiye register kiya tha:
+        // uska password hata do, ab sirf asli maalik (Google) access kar sakta hai
+        admin.set("password", undefined);
+        admin.otpHash = undefined;
+        admin.otpExpiresAt = undefined;
+        admin.otpAttempts = 0;
+        admin.isEmailVerified = true;
+      }
+      await admin.save();
+    } else {
+      // 3. Bilkul naya user: workspace + admin
+      isNewUser = true;
+      const displayName = payload.name?.trim() || email.split("@")[0];
+      const workspace = await Workspace.create({
+        name: businessName?.trim() || `${displayName}'s School`,
+      });
+      try {
+        admin = await Admin.create({
+          workspaceId: workspace._id,
+          name: displayName,
+          email,
+          googleId,
+          isEmailVerified: true,
+        });
+      } catch (err) {
+        await Workspace.deleteOne({ _id: workspace._id }); // rollback
+        throw err;
+      }
+    }
   }
 
-  const tokens = buildTokenPair(
-    admin._id.toString(),
-    workspace._id.toString(),
-    admin.tokenVersion ?? 0
-  );
-
-  return {
-    admin,
-    workspace,
-    ...tokens,
-  };
+  const workspace = await Workspace.findById(admin.workspaceId);
+  return { admin, workspace, isNewUser, ...issueTokens(admin) };
 };
