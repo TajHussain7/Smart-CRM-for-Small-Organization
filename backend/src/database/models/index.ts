@@ -1,6 +1,5 @@
 export { Workspace } from "../../modules/workspaces/workspace.model";
 export { Admin } from "../../modules/auth/admin.model";
-export { EmailOtp } from "../../modules/auth/otp.model";
 export { Teacher } from "../../modules/school/teachers/teacher.model";
 export { Student } from "../../modules/school/students/student.model";
 export { Invoice } from "../../modules/school/invoices/invoice.model";

@@ -1,11 +1,6 @@
 import dotenv from "dotenv";
 dotenv.config();
 
-const parsePositiveInt = (value: string | undefined, fallback: number): number => {
-  const parsed = Number.parseInt(value || "", 10);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
-};
-
 export const env = {
   port: parseInt(process.env.PORT || "5000", 10),
   mongoUri: (process.env.MONGO_URI || process.env.MONGODB_URI) as string,
@@ -23,24 +18,6 @@ export const env = {
   whatsappApiToken: process.env.WHATSAPP_API_TOKEN,
   aiEnabled: process.env.AI_ENABLED === "true",
   geminiApiKey: process.env.GEMINI_API_KEY,
-
-  // Email / Brevo Configuration (HTTPS REST API — works on Render free tier)
-  brevoApiKey: (process.env.BREVO_API_KEY || "").trim(),
-  brevoSenderEmail: (process.env.BREVO_SENDER_EMAIL || "").trim(),
-  brevoSenderName: (process.env.BREVO_SENDER_NAME || process.env.APP_NAME || "Smart CRM").trim(),
-
-  // OTP Configuration
-  otpExpiryMinutes: parsePositiveInt(process.env.OTP_EXPIRY_MINUTES, 10),
-  otpResendCooldownSeconds: parsePositiveInt(process.env.OTP_RESEND_COOLDOWN_SECONDS, 60),
-  otpMaxAttempts: parsePositiveInt(process.env.OTP_MAX_ATTEMPTS, 5),
-  otpHashSecret: (process.env.OTP_HASH_SECRET || process.env.JWT_SECRET || "").trim(),
-  resetTokenExpiryMinutes: parsePositiveInt(process.env.RESET_TOKEN_EXPIRY_MINUTES, 10),
-
-  // Branding
-  appName: (process.env.APP_NAME || "Smart CRM").trim(),
-  companyLogoUrl: (process.env.COMPANY_LOGO_URL || "").trim(),
-  supportEmail: (process.env.SUPPORT_EMAIL || process.env.BREVO_SENDER_EMAIL || "hello@aauto.me").trim(),
-  frontendUrl: (process.env.FRONTEND_URL || "http://localhost:5173").trim().replace(/\/+$/, ""),
 };
 
 if (!env.mongoUri && process.env.NODE_ENV !== "test") {
@@ -48,10 +25,4 @@ if (!env.mongoUri && process.env.NODE_ENV !== "test") {
 }
 if (!env.jwtSecret && process.env.NODE_ENV !== "test") {
   console.warn("⚠️  Warning: JWT_SECRET is not set in environment.");
-}
-if (!env.brevoApiKey && process.env.NODE_ENV !== "test") {
-  console.warn("⚠️  Warning: BREVO_API_KEY is not set in environment. Email delivery will fail until configured.");
-}
-if (!env.brevoSenderEmail && process.env.NODE_ENV !== "test") {
-  console.warn("⚠️  Warning: BREVO_SENDER_EMAIL is not set in environment. Email delivery will fail until configured.");
 }

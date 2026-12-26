@@ -4,11 +4,13 @@ export interface IAdmin extends Document {
   workspaceId: Types.ObjectId;
   name: string;
   email: string;
-  password: string;
+  password?: string;
+  googleId?: string;
   isEmailVerified: boolean;
-  emailVerifiedAt?: Date | null;
-  passwordChangedAt?: Date | null;
-  tokenVersion: number;
+  otpHash?: string;
+  otpExpiresAt?: Date;
+  otpAttempts: number;
+  otpLastSentAt?: Date;
 }
 
 const adminSchema = new Schema<IAdmin>(
@@ -16,13 +18,13 @@ const adminSchema = new Schema<IAdmin>(
     workspaceId: { type: Schema.Types.ObjectId, ref: "Workspace", required: true, index: true },
     name: { type: String, required: true, trim: true },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-    password: { type: String, required: true, select: false },
-    // Default true preserves backward compatibility for existing accounts and seeded demo admins.
-    // New registrations explicitly require OTP verification before Admin creation.
-    isEmailVerified: { type: Boolean, default: true },
-    emailVerifiedAt: { type: Date, default: null },
-    passwordChangedAt: { type: Date, default: null },
-    tokenVersion: { type: Number, default: 0 },
+    password: { type: String, select: false },
+    googleId: { type: String, unique: true, sparse: true },
+    isEmailVerified: { type: Boolean, default: false },
+    otpHash: { type: String, select: false },
+    otpExpiresAt: { type: Date },
+    otpAttempts: { type: Number, default: 0 },
+    otpLastSentAt: { type: Date },
   },
   { timestamps: true }
 );
