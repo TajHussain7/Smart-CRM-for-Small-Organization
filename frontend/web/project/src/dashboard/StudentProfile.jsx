@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { readStudentNotes, updateStudentAddress } from './student-notes'
 import Icon from '../components/Icon'
 import { SectionHeader, LoadingState, ErrorState, StatusText } from '../components/WorkspaceUI'
-import { getStudentById, updateStudent, deleteStudent } from '../api/school.js'
+import { getStudentById, updateStudent, deleteStudent, getInvoices } from '../api/school.js'
+import { withInvoiceStatus } from './fee-status'
 import { updateStudent as updateStoreStudent, removeStudent } from './students-store'
 import { studentGrades, studentClassLevel } from './student-fields'
 import './dashboard.css'
@@ -146,10 +147,10 @@ export default function StudentProfile({ studentId }) {
 
   useEffect(() => {
     let mounted = true
-    getStudentById(studentId)
-      .then(res => {
+    Promise.all([getStudentById(studentId), getInvoices()])
+      .then(([res, invoices]) => {
         if (!mounted) return
-        setStudent(res)
+        setStudent(withInvoiceStatus([res], invoices)[0])
         setError('')
         setLoading(false)
       })
@@ -297,7 +298,7 @@ export default function StudentProfile({ studentId }) {
 
         <section className="profile-card">
           <div className="school-panel-heading">
-            <h2>Fee Summary</h2>
+            <h2>Fee Summary {student.feePeriod}</h2>
             <StatusText status={feeStatus} />
           </div>
           <p className="school-detail-note" style={{ marginBottom: 0 }}>
@@ -311,7 +312,9 @@ export default function StudentProfile({ studentId }) {
           student={student}
           close={() => setEditing(false)}
           onSaved={updated => {
-            setStudent(updated)
+            setStudent(student.feePeriod
+              ? { ...updated, feePeriod: student.feePeriod, feeStatus }
+              : updated)
             setEditing(false)
             setNotice('Student details updated successfully.')
           }}

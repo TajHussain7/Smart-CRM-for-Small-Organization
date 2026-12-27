@@ -218,8 +218,10 @@
   pointer-events: none;
 }
 
-.gym-app .ws-search-field input {
-  padding-left: 38px;
+.ws-search-field > input[type="search"] {
+  min-width: 0;
+  /* Keep the icon gutter even when module styles reset input padding. */
+  padding-left: 38px !important;
 }
 
 .ws-toolbar select {

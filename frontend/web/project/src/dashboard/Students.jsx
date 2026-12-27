@@ -2,13 +2,16 @@ import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
 import { SectionHeader, LoadingState, ErrorState, EmptyState, StatusText } from '../components/WorkspaceUI'
 import { useStudents, setStudents } from './students-store'
-import { getStudents } from '../api/school.js'
+import { getStudents, getInvoices } from '../api/school.js'
+import { withInvoiceStatus } from './fee-status'
 import { studentGrades as grades } from './student-fields'
 import './dashboard.css'
 import './students.css'
 
 export default function Students() {
-  const students = useStudents()
+  const roster = useStudents()
+  const [invoices, setInvoices] = useState([])
+  const students = withInvoiceStatus(roster, invoices)
   const [query, setQuery] = useState('')
   const [grade, setGrade] = useState('All')
   const [status, setStatus] = useState('All')
@@ -18,9 +21,10 @@ export default function Students() {
 
   useEffect(() => {
     let mounted = true
-    getStudents()
-      .then(res => {
+    Promise.all([getStudents(), getInvoices()])
+      .then(([res, rows]) => {
         if (!mounted) return
+        setInvoices(rows)
         const list = Array.isArray(res) ? res : res.data || []
         setStudents(list)
         setError('')
@@ -127,6 +131,7 @@ export default function Students() {
           >
             <option value="All">All statuses</option>
             <option value="Paid">Paid</option>
+            <option value="Partial">Partial</option>
             <option value="Pending">Pending</option>
             <option value="Overdue">Overdue</option>
           </select>
@@ -203,7 +208,7 @@ export default function Students() {
                       <td>{student.id}</td>
                       <td>{student.grade}</td>
                       <td>{student.section || 'A'}</td>
-                      <td><StatusText status={student.status} /></td>
+                      <td><StatusText status={student.status} /> <small>{student.feePeriod}</small></td>
                       <td>
                         <a className="ws-text-btn" href={`#student/${targetId}`}>
                           View profile →

@@ -351,8 +351,8 @@ function GymReport() {
   )
 }
 
-function SharedReports() {
-  const [section, setSection] = useState('School')
+function SharedReports({ initial }) {
+  const [section, setSection] = useState(initial)
 
   return (
     <div className="ws-section">
@@ -373,7 +373,7 @@ function SharedReports() {
           </button>
         }
       />
-      {section === 'School' ? <SchoolReports /> : section === 'Gym' ? <GymReport /> : <BarberReports embedded />}
+      {section === 'School' ? <SchoolReports /> : section === 'Gym' ? <GymReport /> : <BarberReports />}
     </div>
   )
 }
@@ -399,6 +399,7 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
   let route = requested
   if (['#gym-dashboard', '#barber-dashboard'].includes(route)) route = '#school-dashboard'
   if (['#gym-alerts', '#barber-alerts'].includes(route)) route = '#school-alerts'
+  const reportTab = route === '#barber-reports' ? 'Barber' : route === '#gym-reports' ? 'Gym' : 'School'
   if (['#gym-reports', '#barber-reports'].includes(route)) route = '#school-reports'
 
   const closeMenu = useCallback(() => setMenu(false), [])
@@ -444,9 +445,7 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
 
       <aside className={`g-sidebar${menu ? ' open' : ''}`} aria-label="Primary sidebar">
         <a className="g-brand" href="#school-dashboard" onClick={closeMenu}>
-          <span className="g-brand-mark">
-            <Icon name="store" size={18} />
-          </span>
+          <img className="g-brand-mark" src="/crm-logo.png" alt="" />
           <span>Smart CRM</span>
         </a>
 
@@ -539,7 +538,7 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
           ) : route === '#school-alerts' ? (
             <Alerts />
           ) : route === '#school-reports' ? (
-            <SharedReports />
+            <SharedReports key={reportTab} initial={reportTab} />
           ) : route === '#school-settings' ? (
             <AccountSettings onLogout={onLogout} />
           ) : (
