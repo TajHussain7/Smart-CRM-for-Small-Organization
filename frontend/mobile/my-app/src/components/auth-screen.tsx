@@ -539,7 +539,7 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
             </Pressable>
           )}
           <View style={[s.card, workspace && s.workspaceCard]}>
-            {!workspace && <View style={s.brand}><Icon name="brand" size={42} /></View>}
+            {!workspace && <Image source={require('../../assets/images/crm-logo.png')} style={s.brand} contentFit="contain" accessibilityLabel="Smart Micro-CRM" />}
             <Text accessibilityRole="header" style={[s.title, workspace && s.workspaceTitle]}>
               {workspace ? 'Workspace Setup' : 'Welcome Back'}
             </Text>
@@ -672,7 +672,7 @@ const s = StyleSheet.create({
   workspacePage: { paddingTop: 12 },
   card: { width: '100%', maxWidth: 430, backgroundColor: 'white', borderWidth: 1, borderColor: '#d7dfec', borderRadius: 16, paddingHorizontal: 18, paddingTop: 28, paddingBottom: 24 },
   workspaceCard: { maxWidth: 518, paddingHorizontal: 18, paddingTop: 24, paddingBottom: 24, borderColor: '#bec1d8' },
-  brand: { alignSelf: 'center', alignItems: 'center', justifyContent: 'center', width: 72, height: 72, borderRadius: 22, backgroundColor: '#eef4ff', marginBottom: 20 },
+  brand: { alignSelf: 'center', width: 126, height: 115, marginBottom: 16 },
   title: { textAlign: 'center', fontSize: 30, fontWeight: '600', color: '#1d2021', letterSpacing: -0.7, marginBottom: 12 },
   workspaceTitle: { textAlign: 'left', fontWeight: '700' },
   subtitle: { textAlign: 'center', fontSize: 16, lineHeight: 23, color: '#484b60' },

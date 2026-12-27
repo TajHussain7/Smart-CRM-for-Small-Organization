@@ -445,9 +445,7 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
 
       <aside className={`g-sidebar${menu ? ' open' : ''}`} aria-label="Primary sidebar">
         <a className="g-brand" href="#school-dashboard" onClick={closeMenu}>
-          <span className="g-brand-mark">
-            <Icon name="store" size={18} />
-          </span>
+          <img className="g-brand-mark" src="/crm-logo.png" alt="" />
           <span>Smart CRM</span>
         </a>
 
