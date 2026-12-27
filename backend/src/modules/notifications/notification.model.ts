@@ -3,18 +3,37 @@ import { NotificationType } from "../../common/constants/notificationType";
 import { NotificationChannel } from "../../common/constants/notificationChannel";
 import { NotificationStatus } from "../../common/constants/notificationStatus";
 
+export type NotificationSourceType =
+  | "attendance"
+  | "invoice"
+  | "member"
+  | "barber_booking"
+  | "school_appointment"
+  | "gym_session";
+
 export interface INotification extends Document {
   workspaceId: Types.ObjectId;
   module: "school" | "gym" | "barber";
-  eventId: string; // unique key for idempotency, e.g. "fee:studentId:month"
+  eventId: string; // unique key for idempotency per reminder and channel
   type: NotificationType;
   recipient: string; // name of person
-  contact: string; // phone/email
+  contact: string; // normalized phone or email
   message: string;
   channel: NotificationChannel;
   status: NotificationStatus;
   read: boolean;
   retryCount: number;
+  scheduledFor?: Date;
+  sentAt?: Date;
+  lockedAt?: Date;
+  lastError?: string;
+  templateName?: string;
+  templateParams?: string[];
+  subject?: string;
+  htmlBody?: string;
+  sourceType?: NotificationSourceType;
+  sourceId?: Types.ObjectId;
+  stageKey?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -52,11 +71,35 @@ const notificationSchema = new Schema<INotification>(
     },
     read: { type: Boolean, default: false },
     retryCount: { type: Number, default: 0 },
+    scheduledFor: { type: Date, default: Date.now },
+    sentAt: { type: Date },
+    lockedAt: { type: Date },
+    lastError: { type: String },
+    templateName: { type: String },
+    templateParams: { type: [String], default: undefined },
+    subject: { type: String },
+    htmlBody: { type: String },
+    sourceType: {
+      type: String,
+      enum: [
+        "attendance",
+        "invoice",
+        "member",
+        "barber_booking",
+        "school_appointment",
+        "gym_session",
+      ],
+    },
+    sourceId: { type: Schema.Types.ObjectId },
+    stageKey: { type: String },
   },
   { timestamps: true }
 );
 
 notificationSchema.index({ workspaceId: 1, eventId: 1 }, { unique: true });
+notificationSchema.index({ status: 1, scheduledFor: 1, retryCount: 1 });
+notificationSchema.index({ status: 1, lockedAt: 1 });
+notificationSchema.index({ workspaceId: 1, sourceType: 1, sourceId: 1, status: 1 });
 notificationSchema.index({ workspaceId: 1, status: 1 });
 notificationSchema.index({ workspaceId: 1, module: 1 });
 notificationSchema.index({ workspaceId: 1, read: 1 });

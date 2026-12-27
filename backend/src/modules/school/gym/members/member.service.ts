@@ -1,6 +1,17 @@
 import mongoose from "mongoose";
 import { Member } from "./member.model";
-import { Notification } from "../../../notifications/notification.model";
+import { Workspace } from "../../../workspaces/workspace.model";
+import {
+  getEffectiveNotificationSettings,
+  isChannelEnabled,
+} from "../../../notifications/notificationSettings.model";
+import {
+  enqueueNotification,
+  cancelPendingNotifications,
+} from "../../../notifications/notificationQueue.service";
+import { buildMembershipRenewedTemplate } from "../../../notifications/whatsappTemplates";
+import { buildNotificationEmail } from "../../../email/templates/notification.template";
+import { formatDateDisplay } from "../../../../common/utils/timezone";
 import {
   MembershipPlan,
   PLAN_DURATION_DAYS,
@@ -11,7 +22,6 @@ import {
 } from "../../../../common/constants/membershipStatus";
 import { NotificationType } from "../../../../common/constants/notificationType";
 import { NotificationChannel } from "../../../../common/constants/notificationChannel";
-import { NotificationStatus } from "../../../../common/constants/notificationStatus";
 import { generateUniqueMembershipId } from "../../../../common/utils/membershipId";
 import { escapeRegex } from "../../../../common/utils/escapeRegex";
 import { ConflictError, NotFoundError } from "../../../../common/errors";
@@ -190,22 +200,84 @@ export const renewMembership = async (
   member.expiryDate = newExpiryDate;
   await member.save();
 
-  const eventId = `renew:${member._id.toString()}:${newExpiryDate.getTime()}`;
-  await Notification.findOneAndUpdate(
-    { workspaceId, eventId },
-    {
+  // Cancel any pending expiry / expired reminders for this member
+  await cancelPendingNotifications(
+    workspaceId,
+    "member",
+    member._id,
+    "Cancelled: membership renewed"
+  );
+
+  const [settings, workspace] = await Promise.all([
+    getEffectiveNotificationSettings(workspaceId),
+    Workspace.findById(workspaceId).select("name").lean(),
+  ]);
+  const organizationName = workspace?.name || "Smart CRM";
+  const expiryDisplay = formatDateDisplay(newExpiryDate);
+  const tpl = buildMembershipRenewedTemplate({
+    organizationName,
+    memberName: member.name,
+    plan,
+    expiryDate: expiryDisplay,
+  });
+
+  if (
+    isChannelEnabled(
+      settings,
+      NotificationType.MEMBERSHIP_REMINDER,
+      NotificationChannel.WHATSAPP
+    ) &&
+    member.phone
+  ) {
+    await enqueueNotification({
       workspaceId,
       module: "gym",
-      eventId,
+      eventId: `renew:${member._id.toString()}:${newExpiryDate.getTime()}:${NotificationChannel.WHATSAPP}`,
       type: NotificationType.MEMBERSHIP_REMINDER,
       recipient: member.name,
       contact: member.phone,
-      message: `Dear ${member.name}, your gym membership (${plan}) has been successfully renewed until ${newExpiryDate.toISOString().split("T")[0]}.`,
+      message: tpl.message,
       channel: NotificationChannel.WHATSAPP,
-      status: NotificationStatus.PENDING,
-    },
-    { upsert: true, new: true }
-  );
+      scheduledFor: now,
+      templateName: tpl.templateName,
+      templateParams: tpl.templateParams,
+      sourceType: "member",
+      sourceId: member._id,
+      stageKey: "renewed",
+    });
+  }
+
+  if (
+    isChannelEnabled(
+      settings,
+      NotificationType.MEMBERSHIP_REMINDER,
+      NotificationChannel.EMAIL
+    ) &&
+    member.email
+  ) {
+    const emailContent = buildNotificationEmail({
+      organizationName,
+      title: "Membership Renewed",
+      recipientName: member.name,
+      message: tpl.message,
+    });
+    await enqueueNotification({
+      workspaceId,
+      module: "gym",
+      eventId: `renew:${member._id.toString()}:${newExpiryDate.getTime()}:${NotificationChannel.EMAIL}`,
+      type: NotificationType.MEMBERSHIP_REMINDER,
+      recipient: member.name,
+      contact: member.email,
+      message: tpl.message,
+      subject: emailContent.subject,
+      htmlBody: emailContent.html,
+      channel: NotificationChannel.EMAIL,
+      scheduledFor: now,
+      sourceType: "member",
+      sourceId: member._id,
+      stageKey: "renewed",
+    });
+  }
 
   return {
     ...member.toObject(),

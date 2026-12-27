@@ -6,6 +6,7 @@ import { PaymentMethod } from "../../../common/constants/paymentMethod";
 import { nextInvoiceNumber } from "../../../common/utils/invoiceNumber";
 import { NotFoundError, BadRequestError } from "../../../common/errors";
 import { Workspace } from "../../workspaces/workspace.model";
+import { cancelPendingNotifications } from "../../notifications/notificationQueue.service";
 const DUE_DAY_OF_MONTH = 10;
 
 interface GenerateInvoicesInput {
@@ -114,6 +115,15 @@ export const recordFeePayment = async (input: RecordPaymentInput) => {
   invoice.status =
     invoice.amountPaid >= invoice.amountDue ? InvoiceStatus.PAID : InvoiceStatus.PARTIAL;
   await invoice.save();
+
+  if (invoice.status === InvoiceStatus.PAID) {
+    await cancelPendingNotifications(
+      input.workspaceId,
+      "invoice",
+      invoice._id,
+      "Cancelled: invoice fully paid"
+    );
+  }
 
   return {
   payment,

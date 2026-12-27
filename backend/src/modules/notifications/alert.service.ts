@@ -75,13 +75,21 @@ export const retryAlert = async (workspaceId: string, alertId: string) => {
     type: alert.type,
     message: alert.message,
     recipientName: alert.recipient,
+    templateName: alert.templateName,
+    templateParams: alert.templateParams,
+    subject: alert.subject,
+    htmlBody: alert.htmlBody,
   });
 
   alert.retryCount += 1;
+  alert.lockedAt = undefined;
   if (result.success) {
     alert.status = NotificationStatus.SENT;
+    alert.sentAt = new Date();
+    alert.lastError = undefined;
   } else {
     alert.status = NotificationStatus.FAILED;
+    alert.lastError = result.error || "Manual retry failed";
   }
 
   return alert.save();
