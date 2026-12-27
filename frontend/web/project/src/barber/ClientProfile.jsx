@@ -1,13 +1,25 @@
 import { useState, useEffect } from 'react'
 import { money, visitLabel } from './barber-store'
 import { getClientById, updateClient as apiUpdateClient } from '../api/barber.js'
+import Icon from '../components/Icon'
+import { SectionHeader, LoadingState, ErrorState, StatusText } from '../components/WorkspaceUI'
+
+const BARBER_TABS = [
+  { id: '#barber-clients', href: '#barber-clients', label: 'Clients', icon: 'people' },
+  { id: '#barber-appointments', href: '#barber-appointments', label: 'Appointments', icon: 'calendar' },
+  { id: '#barber-payments', href: '#barber-payments', label: 'Record Service', icon: 'wallet' },
+  { id: '#barber-reports', href: '#barber-reports', label: 'Reports', icon: 'reports' },
+]
 
 export default function ClientProfile({ clientId }) {
   const [client, setClient] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
   const [editing, setEditing] = useState(false)
   const [all, setAll] = useState(false)
   const [notice, setNotice] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [reload, setReload] = useState(0)
 
   useEffect(() => {
     let mounted = true
@@ -15,26 +27,57 @@ export default function ClientProfile({ clientId }) {
       .then(res => {
         if (!mounted) return
         setClient(res)
+        setError('')
         setLoading(false)
       })
       .catch(err => {
         if (!mounted) return
-        console.error('Failed to load client:', err)
+        setClient(null)
+        setError(err.message || 'Unable to load client details.')
         setLoading(false)
       })
     return () => { mounted = false }
-  }, [clientId])
+  }, [clientId, reload])
 
   if (loading) {
-    return <section className="g-panel"><h2>Loading client details...</h2></section>
+    return (
+      <div className="ws-section barber">
+        <SectionHeader
+          title="Barber Client Profile"
+          tabs={BARBER_TABS}
+          currentTab="#barber-clients"
+          actions={
+            <a className="g-button secondary" href="#barber-clients">
+              <Icon name="back" size={16} />
+              <span>Back to Clients</span>
+            </a>
+          }
+        />
+        <LoadingState message="Loading client profile…" />
+      </div>
+    )
   }
 
   if (!client) {
     return (
-      <section className="g-panel">
-        <h2>Client not found</h2>
-        <a href="#barber-clients">Back to Client List</a>
-      </section>
+      <div className="ws-section barber">
+        <SectionHeader
+          title="Barber Client Profile"
+          tabs={BARBER_TABS}
+          currentTab="#barber-clients"
+          actions={
+            <a className="g-button secondary" href="#barber-clients">
+              <Icon name="back" size={16} />
+              <span>Back to Clients</span>
+            </a>
+          }
+        />
+        <ErrorState
+          title="Client not found"
+          message={error || 'The requested client profile could not be found.'}
+          onRetry={() => { setLoading(true); setError(''); setReload(v => v + 1) }}
+        />
+      </div>
     )
   }
 
@@ -44,6 +87,8 @@ export default function ClientProfile({ clientId }) {
 
   async function save(event) {
     event.preventDefault()
+    setSaving(true)
+    setNotice('')
     const data = new FormData(event.currentTarget)
     const prefs = (data.get('preferences') || '').split(',').map(p => p.trim()).filter(Boolean)
 
@@ -60,18 +105,42 @@ export default function ClientProfile({ clientId }) {
       setEditing(false)
     } catch (err) {
       setNotice(err.message || 'Failed to update client profile.')
+    } finally {
+      setSaving(false)
     }
   }
 
   return (
-    <>
-      <div className="b-heading">
-        <a href="#barber-clients">← Back to Client List</a>
-        <button className="g-button secondary" onClick={() => { setEditing(!editing); setNotice('') }}>
-          {editing ? 'Cancel' : '✎ Edit Profile'}
-        </button>
-      </div>
-      {notice && <p role="status" className="g-notice">{notice}</p>}
+    <div className="ws-section barber">
+      <SectionHeader
+        title="Barber Client Profile"
+        subtitle={`${client.name} · ${client.phone}`}
+        tabs={BARBER_TABS}
+        currentTab="#barber-clients"
+        actions={
+          <>
+            <a className="g-button secondary" href="#barber-clients">
+              <Icon name="back" size={16} />
+              <span>Back to Clients</span>
+            </a>
+            <button
+              type="button"
+              className={editing ? 'g-button secondary' : 'g-button'}
+              onClick={() => { setEditing(!editing); setNotice('') }}
+            >
+              <Icon name={editing ? 'close' : 'edit'} size={16} />
+              <span>{editing ? 'Cancel' : 'Edit Profile'}</span>
+            </button>
+          </>
+        }
+      />
+
+      {notice && (
+        <p role="status" className={`msg-banner ${/success/i.test(notice) ? 'msg-success' : 'msg-error'}`}>
+          {notice}
+        </p>
+      )}
+
       {editing ? (
         <form className="g-panel bp-edit" onSubmit={save}>
           <h2>Edit {client.name}</h2>
@@ -93,19 +162,21 @@ export default function ClientProfile({ clientId }) {
             Preferences (comma separated)
             <input name="preferences" defaultValue={client.preferences?.join(', ') || ''} />
           </label>
-          <button className="g-button" type="submit">Save Changes</button>
+          <button className="g-button" type="submit" disabled={saving}>
+            {saving ? 'Saving…' : 'Save Changes'}
+          </button>
         </form>
       ) : (
         <div className="bp-layout">
-          <div>
-            <section className="g-panel bp-identity">
+          <div style={{ display: 'grid', gap: 20 }}>
+            <section className="g-panel bp-identity" style={{ marginBottom: 0 }}>
               <span className="bp-avatar">
-                {client.name.split(' ').slice(0, 2).map(n => n[0]).join('')}
+                {client.name.split(' ').slice(0, 2).map(n => n[0]).join('').toUpperCase()}
               </span>
               <h2>{client.name}</h2>
-              <span className="g-badge">
-                {points >= 2000 ? 'Premium Member' : 'Loyalty Member'}
-              </span>
+              <div style={{ marginTop: 8 }}>
+                <StatusText status={points >= 2000 ? 'Premium Member' : 'Loyalty Member'} tone="accent" />
+              </div>
               <dl>
                 {[
                   ['Email', client.email || 'Not provided'],
@@ -121,60 +192,63 @@ export default function ClientProfile({ clientId }) {
             </section>
             <section className="bp-loyalty">
               <small>LOYALTY PROGRAM</small>
-              <h2>{points.toLocaleString()} <span>Points</span></h2>
+              <h2>{points.toLocaleString()} <span>points</span></h2>
               <progress aria-label="Progress toward Gold Status" value={Math.min(points, 3000)} max={3000} />
               <p>
                 {remaining ? `${remaining.toLocaleString()} points until Gold Status reward` : 'Gold Status reward reached'}
               </p>
             </section>
           </div>
-          <div>
-            <section className="g-panel">
+          <div style={{ display: 'grid', gap: 20 }}>
+            <section className="g-panel" style={{ marginBottom: 0 }}>
               <div className="g-panel-head">
                 <h2>Service History</h2>
                 {history.length > 3 && (
-                  <button className="g-link" onClick={() => setAll(!all)}>
+                  <button type="button" className="g-link" onClick={() => setAll(!all)}>
                     {all ? 'Show Less' : 'View All'}
                   </button>
                 )}
               </div>
               {(all ? history : history.slice(0, 3)).map((visit, idx) => (
                 <div className="b-service" key={visit._id || idx}>
-                  <span className="b-scissors">✂</span>
+                  <span className="b-scissors"><Icon name="scissors" size={18} /></span>
                   <span>
                     <strong>{visit.serviceName || visit.name || 'Barber Service'}</strong>
                     <small>{visitLabel(visit.date?.split('T')[0])} · Stylist: {visit.stylist || 'Barber Staff'}</small>
                   </span>
                   <span className="bp-price">
                     <strong>{money(visit.amountInPaisas || visit.cents || 100000)}</strong>
-                    <small className="g-badge good">Completed</small>
+                    <div style={{ marginTop: 4 }}><StatusText status="Completed" tone="good" /></div>
                   </span>
                 </div>
               ))}
-              {!history.length && <p className="g-muted">No services recorded for this client yet.</p>}
+              {!history.length && <p className="g-empty">No services recorded for this client yet.</p>}
             </section>
-            <section className="g-panel">
+            <section className="g-panel" style={{ marginBottom: 0 }}>
               <div className="g-panel-head">
                 <h2>Staff Notes</h2>
-                <button className="g-link" aria-label="Edit staff notes" onClick={() => setEditing(true)}>
-                  ⊕ Add / Edit
+                <button type="button" className="ws-text-btn" onClick={() => setEditing(true)}>
+                  <Icon name="edit" size={14} />
+                  <span>Edit</span>
                 </button>
               </div>
-              <blockquote className="bp-note">{client.notes || 'No staff notes added yet.'}</blockquote>
+              <p className="bp-note">{client.notes || 'No staff notes added yet.'}</p>
             </section>
-            <section className="g-panel">
-              <h2>Preferences</h2>
+            <section className="g-panel" style={{ marginBottom: 0 }}>
+              <div className="g-panel-head">
+                <h2>Preferences</h2>
+              </div>
               <div className="bp-preferences">
                 {client.preferences?.length ? (
                   client.preferences.map((p, i) => <span key={i}>{p}</span>)
                 ) : (
-                  <p className="g-muted">No preferences added yet.</p>
+                  <p className="g-muted" style={{ margin: 0 }}>No preferences added yet.</p>
                 )}
               </div>
             </section>
           </div>
         </div>
       )}
-    </>
+    </div>
   )
 }

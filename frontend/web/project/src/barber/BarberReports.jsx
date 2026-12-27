@@ -1,8 +1,20 @@
 import { useState, useEffect } from 'react'
 import { getBarberReports } from '../api/barber.js'
+import Icon from '../components/Icon'
+import { SectionHeader, LoadingState, ErrorState } from '../components/WorkspaceUI'
 
-export default function BarberReports() {
+const BARBER_TABS = [
+  { id: '#barber-clients', href: '#barber-clients', label: 'Clients', icon: 'people' },
+  { id: '#barber-appointments', href: '#barber-appointments', label: 'Appointments', icon: 'calendar' },
+  { id: '#barber-payments', href: '#barber-payments', label: 'Record Service', icon: 'wallet' },
+  { id: '#barber-reports', href: '#barber-reports', label: 'Reports', icon: 'reports' },
+]
+
+export default function BarberReports({ embedded = false }) {
   const [report, setReport] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [reload, setReload] = useState(0)
 
   useEffect(() => {
     let mounted = true
@@ -10,12 +22,16 @@ export default function BarberReports() {
       .then(res => {
         if (!mounted) return
         setReport(res)
+        setError('')
       })
       .catch(err => {
-        console.error('Failed to load barber reports:', err)
+        if (mounted) setError(err.message || 'Unable to load barber reports.')
+      })
+      .finally(() => {
+        if (mounted) setLoading(false)
       })
     return () => { mounted = false }
-  }, [])
+  }, [reload])
 
   const todayRevenue = report?.todayRevenue || 0
   const todayTransactions = report?.todayTransactions || 0
@@ -25,10 +41,11 @@ export default function BarberReports() {
   const totalClients = report?.totalClients || 0
   const loyaltyCount = report?.loyaltyMembersCount || 0
 
-  const maxRevenue = Math.max(...trend.map(t => t.revenue), 1000)
+  const maxRevenue = Math.max(...trend.map(t => t.revenue), 1)
 
   function exportCsv() {
-    const csvContent = 'data:text/csv;charset=utf-8,' +
+    const csvContent =
+      'data:text/csv;charset=utf-8,' +
       'Metric,Value\n' +
       `Today Revenue,Rs. ${todayRevenue}\n` +
       `Today Appointments,${todayTransactions}\n` +
@@ -46,40 +63,72 @@ export default function BarberReports() {
     document.body.removeChild(link)
   }
 
-  return (
-    <div>
-      <div className="g-metrics">
-        {[
-          ["Today's Revenue", `Rs. ${todayRevenue.toLocaleString()}`, `${todayTransactions} transactions`],
-          ['Appointments Today', todayTransactions.toString(), 'Daily bookings'],
-          ['Avg Ticket Value', `Rs. ${avgTicket.toLocaleString()}`, 'Per transaction'],
-          ['Total Clients', totalClients.toString(), `${loyaltyCount} Loyalty members`],
-        ].map(([label, value, note]) => (
-          <section key={label}>
-            <div>
-              <span className="g-eyebrow">{label}</span>
-              <strong>{value}</strong>
-              <small>{note}</small>
-            </div>
-          </section>
-        ))}
+  const headerActions = (
+    <>
+      <button type="button" className="g-button secondary" onClick={() => window.print()}>
+        <Icon name="print" size={16} />
+        <span>Print / PDF</span>
+      </button>
+      <button type="button" className="g-button" disabled={!report} onClick={exportCsv}>
+        <Icon name="download" size={16} />
+        <span>Export CSV</span>
+      </button>
+    </>
+  )
+
+  const body = loading ? (
+    <LoadingState message="Loading barber reports…" />
+  ) : error ? (
+    <ErrorState
+      message={error}
+      onRetry={() => { setError(''); setLoading(true); setReload(v => v + 1) }}
+    />
+  ) : (
+    <>
+      <div className="ws-kpi-grid">
+        <article className="ws-kpi-card">
+          <div className="ws-kpi-top">
+            <span className="ws-kpi-label">Today&apos;s Revenue</span>
+            <Icon name="wallet" size={18} />
+          </div>
+          <strong className="ws-kpi-value">Rs. {todayRevenue.toLocaleString()}</strong>
+        </article>
+        <article className="ws-kpi-card">
+          <div className="ws-kpi-top">
+            <span className="ws-kpi-label">Appointments Today</span>
+            <Icon name="calendar" size={18} />
+          </div>
+          <strong className="ws-kpi-value">{todayTransactions}</strong>
+        </article>
+        <article className="ws-kpi-card">
+          <div className="ws-kpi-top">
+            <span className="ws-kpi-label">Avg Ticket Value</span>
+            <Icon name="chart" size={18} />
+          </div>
+          <strong className="ws-kpi-value">Rs. {avgTicket.toLocaleString()}</strong>
+        </article>
+        <article className="ws-kpi-card">
+          <div className="ws-kpi-top">
+            <span className="ws-kpi-label">Total Clients</span>
+            <Icon name="people" size={18} />
+          </div>
+          <strong className="ws-kpi-value">{totalClients}</strong>
+          <p className="ws-kpi-meta">{loyaltyCount} loyalty enrolled</p>
+        </article>
       </div>
 
       <div className="b-form">
         <section className="g-panel">
           <div className="g-panel-head">
             <h2>Revenue Trend</h2>
-            <span>Last 7 Days (PKR)</span>
+            <span className="g-caption">Last 7 days (PKR)</span>
           </div>
           {trend.length > 0 ? (
             <div className="br-bars" role="img" aria-label="7 day revenue trend">
               {trend.map((item, i) => (
                 <div key={item.date || i}>
                   <span
-                    style={{
-                      height: `${Math.max(10, Math.min(120, (item.revenue / maxRevenue) * 120))}px`,
-                      background: '#064bcb',
-                    }}
+                    style={{ height: `${Math.max(6, (item.revenue / maxRevenue) * 100)}%` }}
                     title={`${item.date}: Rs. ${item.revenue}`}
                   />
                   <small>{item.date.slice(5)}</small>
@@ -87,14 +136,14 @@ export default function BarberReports() {
               ))}
             </div>
           ) : (
-            <p className="g-empty" style={{ padding: '24px 0' }}>
-              No payments recorded in the last 7 days.
-            </p>
+            <p className="g-empty">No payments recorded in the last 7 days.</p>
           )}
         </section>
 
         <section className="g-panel">
-          <h2>Popular Services</h2>
+          <div className="g-panel-head">
+            <h2>Popular Services</h2>
+          </div>
           {topServices.length > 0 ? (
             topServices.map(item => (
               <div className="g-growth" key={item.name}>
@@ -105,7 +154,7 @@ export default function BarberReports() {
                 <div className="g-track">
                   <span
                     style={{
-                      width: `${Math.min(100, (item.bookingsCount || 1) * 10)}%`,
+                      width: `${Math.min(100, (item.bookingsCount || 0) * 10)}%`,
                     }}
                   />
                 </div>
@@ -116,15 +165,21 @@ export default function BarberReports() {
           )}
         </section>
       </div>
+    </>
+  )
 
-      <div className="br-export" style={{ marginTop: 24 }}>
-        <button className="g-button" onClick={exportCsv}>
-          ↓ Export CSV Report
-        </button>
-        <button className="g-button secondary" onClick={() => window.print()}>
-          Print / Save PDF
-        </button>
-      </div>
+  if (embedded) return body
+
+  return (
+    <div className="ws-section barber">
+      <SectionHeader
+        title="Barber Reports"
+        subtitle="Track daily revenue, client volume, and top-performing services."
+        tabs={BARBER_TABS}
+        currentTab="#barber-reports"
+        actions={headerActions}
+      />
+      {body}
     </div>
   )
 }

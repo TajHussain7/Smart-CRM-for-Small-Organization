@@ -15,25 +15,26 @@
   --color-primary-lighter: #f0f5ff;
   --color-primary-dark: #09265b;
   
-  /* Secondary Blues */
-  --color-secondary: #0754d5;
-  --color-secondary-hover: #0050d5;
-  
-  /* Neutral Palette */
+  /* Neutral Monochrome Palette */
   --color-white: #ffffff;
-  --color-bg: #f7f8fa;
-  --color-bg-alt: #fbfcfe;
+  --color-bg: #f8f9fb;
+  --color-bg-alt: #f3f5f8;
   --color-surface: #ffffff;
-  --color-border: #dce4f0;
-  --color-border-light: #e6ebf2;
-  --color-border-dark: #bec1d8;
-  
-  /* Text Colors */
-  --color-text: #1d2021;
-  --color-text-secondary: #202c43;
-  --color-text-muted: #68758b;
-  --color-text-light: #758197;
-  --color-text-placeholder: #a0a9b9;
+  --color-surface-subtle: #f1f4f8;
+  --color-border: #dce2ea;
+  --color-border-light: #e8edf3;
+  --color-border-dark: #c2cbd6;
+
+  /* Text Colors (WCAG AA compliant contrast on white/subtle surfaces) */
+  --color-text: #0f172a;
+  --color-text-secondary: #1e293b;
+  --color-text-muted: #4b5563;
+  --color-text-light: #596579;
+  --color-text-placeholder: #6b7280;
+
+  /* Single Accent Compatibility Aliases */
+  --color-secondary: #064bcb;
+  --color-secondary-hover: #003eaf;
   
   /* Semantic Colors */
   --color-success: #15803d;
@@ -52,13 +53,13 @@
   --color-alert-bg: #fffbeb;
   --color-alert-border: #fde68a;
   
-  /* Status Badge Colors */
-  --badge-good-bg: #d4edda;
-  --badge-good-text: #155724;
-  --badge-warn-bg: #fff3cd;
-  --badge-warn-text: #856404;
-  --badge-bad-bg: #f8d7da;
-  --badge-bad-text: #721c24;
+  /* Status Text & Surface Colors (restrained, high-contrast) */
+  --badge-good-bg: #eef2f6;
+  --badge-good-text: #166534;
+  --badge-warn-bg: #fef9c3;
+  --badge-warn-text: #854d0e;
+  --badge-bad-bg: #fee2e2;
+  --badge-bad-text: #991b1b;
   
   /* ═══════════════════════════════════════════════════════════
      TYPOGRAPHY
