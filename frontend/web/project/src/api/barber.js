@@ -10,8 +10,20 @@ export async function getBarbers() {
 }
 
 // ─── Dashboard ─────────────────────────────────────────────────────────────
+function dayKey(day) {
+  return [day.getFullYear(), String(day.getMonth() + 1).padStart(2, '0'), String(day.getDate()).padStart(2, '0')].join('-');
+}
+
+function dailyCounts(rows) {
+  return {
+    appointments: rows.filter(row => row.status !== 'CANCELLED').length,
+    completed: rows.filter(row => row.status === 'COMPLETED').length,
+    cancelled: rows.filter(row => row.status === 'CANCELLED').length,
+  };
+}
+
 export async function getBarberDashboard() {
-  return request('/barber/dashboard');
+  return dailyCounts(await getAppointments({ date: dayKey(new Date()) }));
 }
 
 // ─── Clients ───────────────────────────────────────────────────────────────
@@ -82,7 +94,18 @@ export async function recordPayment(data) {
 }
 
 // ─── Reports ───────────────────────────────────────────────────────────────
-export async function getBarberReports() {
-  return request('/barber/reports');
+export async function getBarberReports(today = new Date()) {
+  const [appointments, clients, services] = await Promise.all([getAppointments(), getClients(), getServices()]);
+  const trend = Array.from({ length: 7 }, (_, i) => {
+    const date = dayKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6 + i));
+    return { date, ...dailyCounts(appointments.filter(row => row.date === date)) };
+  });
+  return {
+    trend,
+    totalClients: clients.length,
+    loyaltyMembersCount: clients.filter(client => client.loyaltyMember).length,
+    topServices: services.filter(service => service.bookingsCount > 0)
+      .sort((a, b) => b.bookingsCount - a.bookingsCount).slice(0, 5),
+  };
 }
 

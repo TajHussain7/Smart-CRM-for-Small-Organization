@@ -328,11 +328,12 @@ export default function BarberApp({ page }) {
 
   useEffect(() => {
     let mounted = true
-    Promise.allSettled([getBarberDashboard(), getClients(), getServices()])
+    if (!['dashboard', 'clients', 'add-client', 'payments'].includes(page)) return
+    Promise.allSettled([page === 'dashboard' ? getBarberDashboard() : null, page === 'payments' ? getClients() : null, getServices()])
       .then(([dashResult, clientsResult, servicesResult]) => {
         if (!mounted) return
         if (dashResult.status === 'fulfilled') setDashboard(dashResult.value)
-        if (clientsResult.status === 'fulfilled') {
+        if (clientsResult.status === 'fulfilled' && clientsResult.value) {
           const clientsRes = clientsResult.value
           setClientsFromAPI(Array.isArray(clientsRes) ? clientsRes : clientsRes?.data || [])
         }
@@ -407,7 +408,7 @@ export default function BarberApp({ page }) {
     },
     dashboard: {
       title: 'Barber Management',
-      subtitle: 'Daily appointments, completed payments, and available services.',
+      subtitle: 'Daily appointments, completed appointments, and available services.',
       tab: '#barber-clients',
       actions: (
         <>
@@ -425,9 +426,9 @@ export default function BarberApp({ page }) {
   }
 
   const meta = pageMeta[page] || pageMeta.dashboard
-  const todayAppts = dashboard?.todayAppointments ?? 0
-  const todayRevenue = dashboard?.todayRevenue ?? 0
-  const todayCompleted = dashboard?.todayCompletedPayments ?? 0
+  const todayAppts = dashboard?.appointments ?? '—'
+  const cancelled = dashboard?.cancelled ?? '—'
+  const todayCompleted = dashboard?.completed ?? '—'
 
   return (
     <div className="ws-section barber">
@@ -457,14 +458,14 @@ export default function BarberApp({ page }) {
             </article>
             <article className="ws-kpi-card">
               <div className="ws-kpi-top">
-                <span className="ws-kpi-label">Daily Total</span>
+                <span className="ws-kpi-label">Cancelled Today</span>
                 <Icon name="wallet" size={18} />
               </div>
-              <strong className="ws-kpi-value">Rs. {todayRevenue.toLocaleString()}</strong>
+              <strong className="ws-kpi-value">{cancelled}</strong>
             </article>
             <article className="ws-kpi-card">
               <div className="ws-kpi-top">
-                <span className="ws-kpi-label">Completed Payments</span>
+                <span className="ws-kpi-label">Completed Appointments</span>
                 <Icon name="checkCircle" size={18} />
               </div>
               <strong className="ws-kpi-value">{todayCompleted}</strong>
