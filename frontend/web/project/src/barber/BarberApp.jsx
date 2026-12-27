@@ -5,6 +5,8 @@ import ClientProfile from './ClientProfile'
 import ClientList from './ClientList'
 import { useState, useEffect } from 'react'
 import { useWorkspace } from '../workspace-store'
+import Icon from '../components/Icon'
+import { SectionHeader, EmptyState } from '../components/WorkspaceUI'
 import {
   services,
   useBarber,
@@ -22,31 +24,12 @@ import {
 } from '../api/barber.js'
 import './barber.css'
 
-function Revenue() {
-  const trend = [800, 1200, 950, 1500, 1400, 1800, 1100]
-  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-  return (
-    <section className="g-panel">
-      <div className="g-panel-head">
-        <h2>Revenue Trend</h2>
-        <span>Last 7 Days (PKR)</span>
-      </div>
-      <div className="b-chart" aria-label="Revenue chart">
-        {trend.map((value, i) => (
-          <div key={i}>
-            <span
-              style={{
-                height: `${Math.min(100, (value / 2000) * 100)}px`,
-                background: i === 5 ? '#064bcb' : '#b8c7ff',
-              }}
-            />
-            <small>{days[i]}</small>
-          </div>
-        ))}
-      </div>
-    </section>
-  )
-}
+const BARBER_TABS = [
+  { id: '#barber-clients', href: '#barber-clients', label: 'Clients', icon: 'people' },
+  { id: '#barber-appointments', href: '#barber-appointments', label: 'Appointments', icon: 'calendar' },
+  { id: '#barber-payments', href: '#barber-payments', label: 'Record Service', icon: 'wallet' },
+  { id: '#barber-reports', href: '#barber-reports', label: 'Reports', icon: 'reports' },
+]
 
 function ClientForm() {
   const [notice, setNotice] = useState(null)
@@ -89,7 +72,7 @@ function ClientForm() {
       setLoading(false)
       setNotice({
         tone: 'error',
-        text: err.message || 'Unable to save this client profile. Please try again.',
+        text: err.message || 'Unable to save this client profile.',
       })
     }
   }
@@ -138,9 +121,12 @@ function ClientForm() {
             <textarea name="notes" rows={7} placeholder="Cut preferences, skin sensitivity, parting style…" />
           </label>
         </section>
-        <button className="g-button" type="submit" disabled={loading}>
-          {loading ? 'Saving Client...' : 'Save Client Profile'}
-        </button>
+        <div className="g-form-footer" style={{ marginTop: 0, paddingTop: 0, borderTop: 0 }}>
+          <a className="g-button secondary" href="#barber-clients">Cancel</a>
+          <button className="g-button" type="submit" disabled={loading}>
+            {loading ? 'Saving Client…' : 'Save Client Profile'}
+          </button>
+        </div>
         {notice && (
           <p role={notice.tone === 'error' ? 'alert' : 'status'} className={`msg-banner msg-${notice.tone}`}>
             {notice.text}
@@ -155,10 +141,11 @@ function Payment() {
   const { clients } = useBarber()
   const [search, setSearch] = useState('')
   const [clientId, setClient] = useState('')
-  const [selected, setSelected] = useState(['haircut'])
+  const [selected, setSelected] = useState([])
   const [redeem, setRedeem] = useState(false)
   const [method, setMethod] = useState('CASH')
   const [notice, setNotice] = useState('')
+  const [isError, setIsError] = useState(false)
   const [done, setDone] = useState(false)
   const [receiptAmount, setReceiptAmount] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -169,18 +156,20 @@ function Payment() {
   async function handleRecordPayment() {
     if (!clientId || !selected.length) return
     setNotice('')
+    setIsError(false)
     setLoading(true)
 
     try {
       await recordPayment({
         clientId: client?._id || client?.id || clientId,
         amount: amount.total ? Math.round(amount.total / 100) : 1000,
-        method: method === 'Cash' || method === 'CASH' ? 'CASH' : method === 'Card' ? 'CARD' : 'JAZZCASH',
+        method: method === 'Cash' || method === 'CASH' ? 'CASH' : method === 'Card' ? 'CARD' : method,
       })
       setReceiptAmount(amount)
       setDone(true)
-      setNotice('Payment recorded in database successfully.')
+      setNotice('Payment recorded successfully.')
     } catch (err) {
+      setIsError(true)
       setNotice(err.message || 'Payment recording failed.')
     } finally {
       setLoading(false)
@@ -192,36 +181,42 @@ function Payment() {
       <div>
         <section className="g-panel">
           <h2>Client Selection</h2>
-          <input
-            aria-label="Search clients"
-            placeholder="Search by name or phone…"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-          />
+          <div className="ws-search-field" style={{ marginTop: 12 }}>
+            <Icon name="search" size={17} />
+            <input
+              type="search"
+              aria-label="Search clients"
+              placeholder="Search by name or phone…"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+            />
+          </div>
           <div className="b-client-list">
             {clients
               .filter(c => `${c.name} ${c.phone}`.toLowerCase().includes(search.toLowerCase()))
               .map(c => (
                 <button
+                  type="button"
                   key={c.id || c._id}
                   className={(c.id === clientId || c._id === clientId) ? 'selected' : ''}
                   disabled={done}
                   onClick={() => { setClient(c.id || c._id); setRedeem(false) }}
                 >
-                  <span className="g-avatar">{c.name.split(' ').map(n => n[0]).join('')}</span>
+                  <span className="g-avatar">{c.name.split(' ').slice(0, 2).map(n => n[0]).join('')}</span>
                   <span>
                     <strong>{c.name}</strong>
                     <small>{c.phone}</small>
                   </span>
-                  <span>{(c.id === clientId || c._id === clientId) ? '✓' : ''}</span>
+                  {(c.id === clientId || c._id === clientId) && <Icon name="check" size={16} />}
                 </button>
               ))}
+            {!clients.length && <p className="g-empty">No barber clients found.</p>}
           </div>
         </section>
 
         <section className="g-panel">
           <h2>Services Rendered</h2>
-          <p className="g-muted">Select services included in this ticket.</p>
+          <p className="g-caption">Select services included in this ticket.</p>
           {services.map(s => (
             <label className="b-service" key={s.id}>
               <input
@@ -229,7 +224,7 @@ function Payment() {
                 disabled={done}
                 checked={selected.includes(s.id)}
                 onChange={e =>
-                  setSelected(old => e.target.checked ? [...old, s.id] : old.filter(id => id !== s.id))
+                  setSelected(old => (e.target.checked ? [...old, s.id] : old.filter(id => id !== s.id)))
                 }
               />
               <span>
@@ -239,13 +234,14 @@ function Payment() {
               <strong>{money(s.cents)}</strong>
             </label>
           ))}
+          {!services.length && <p className="g-empty">No services configured yet.</p>}
         </section>
       </div>
 
       <div>
         <section className="g-panel">
           <h2>Loyalty Program</h2>
-          <div className="b-loyalty">
+          <div className="b-loyalty" style={{ marginTop: 14 }}>
             <div>Current Balance<strong>{client?.points || 0} pts</strong></div>
             <div>Earning Today<strong>+{amount.earned} pts</strong></div>
           </div>
@@ -256,15 +252,16 @@ function Payment() {
               checked={redeem}
               onChange={e => setRedeem(e.target.checked)}
             />
-            Redeem 500 points · Get Rs. 500 discount
+            Redeem 500 points for Rs. 500 discount
           </label>
         </section>
 
         <section className="g-panel">
           <h2>Payment Method</h2>
-          <div className="b-methods">
+          <div className="b-methods" style={{ marginTop: 14 }}>
             {['CASH', 'CARD', 'JAZZCASH', 'EASYPAISA'].map(value => (
               <button
+                type="button"
                 key={value}
                 disabled={done}
                 className={method === value ? 'selected' : ''}
@@ -290,18 +287,25 @@ function Payment() {
           </dl>
 
           <button
+            type="button"
             className="g-button"
+            style={{ width: '100%' }}
             disabled={done || !selected.length || !clientId || loading}
             onClick={handleRecordPayment}
           >
-            {done ? 'Payment Recorded' : loading ? 'Recording...' : 'Record Payment'}
+            {done ? 'Payment Recorded' : loading ? 'Recording…' : 'Record Payment'}
           </button>
 
-          {notice && <p role="status" style={{ marginTop: 8 }}>{notice}</p>}
+          {notice && (
+            <p role={isError ? 'alert' : 'status'} className={`msg-banner ${isError ? 'msg-error' : 'msg-success'}`}>
+              {notice}
+            </p>
+          )}
           {done && (
             <button
+              type="button"
               className="g-button secondary"
-              style={{ marginTop: 8 }}
+              style={{ width: '100%', marginTop: 10 }}
               onClick={() => {
                 setDone(false)
                 setSelected([])
@@ -337,7 +341,6 @@ export default function BarberApp({ page }) {
           setServicesFromAPI(Array.isArray(servicesRes) ? servicesRes : servicesRes?.data || [])
         }
       })
-
     return () => { mounted = false }
   }, [page])
 
@@ -345,50 +348,98 @@ export default function BarberApp({ page }) {
 
   if (!workspace.barber || (page !== 'dashboard' && page !== 'alerts' && !workspace.barberFeatures.includes(feature))) {
     return (
-      <section className="g-panel">
-        <h2>Feature not enabled</h2>
-        <p>Select this Barber feature during workspace setup.</p>
-        <a href="#school-dashboard">Back to School</a>
-      </section>
+      <div className="ws-section">
+        <SectionHeader title="Barber Management" />
+        <EmptyState
+          icon="scissors"
+          title="Feature not enabled"
+          description="Enable this Barber feature in workspace configuration to access it."
+          action={<a className="g-button" href="#school-dashboard">Back to Overview</a>}
+        />
+      </div>
     )
   }
 
+  if (page === 'alerts') return <Alerts module="barber" />
+  if (page === 'reports') return <BarberReports />
+  if (page === 'appointments') return <BarberAppointments />
+  if (page.startsWith('client/')) return <ClientProfile key={page} clientId={page.slice(7)} />
+
+  const pageMeta = {
+    clients: {
+      title: 'Barber Management',
+      subtitle: 'Manage barber clients, loyalty points, appointments, and service payments.',
+      tab: '#barber-clients',
+      actions: (
+        <>
+          <a href="#barber-appointments" className="g-button secondary">
+            <Icon name="calendar" size={16} />
+            <span>Book Appointment</span>
+          </a>
+          <a href="#barber-add-client" className="g-button">
+            <Icon name="plus" size={16} />
+            <span>Add Client</span>
+          </a>
+        </>
+      ),
+    },
+    'add-client': {
+      title: 'Add Barber Client',
+      subtitle: 'Create a client profile with preferred service and style notes.',
+      tab: '#barber-clients',
+      actions: (
+        <a href="#barber-clients" className="g-button secondary">
+          <Icon name="back" size={16} />
+          <span>Back to Clients</span>
+        </a>
+      ),
+    },
+    payments: {
+      title: 'Record Service & Payment',
+      subtitle: 'Log services rendered, loyalty redemptions, and incoming payment.',
+      tab: '#barber-payments',
+      actions: (
+        <a href="#barber-clients" className="g-button secondary">
+          <Icon name="back" size={16} />
+          <span>Back to Clients</span>
+        </a>
+      ),
+    },
+    dashboard: {
+      title: 'Barber Management',
+      subtitle: 'Daily appointments, completed payments, and available services.',
+      tab: '#barber-clients',
+      actions: (
+        <>
+          <a href="#barber-appointments" className="g-button secondary">
+            <Icon name="calendar" size={16} />
+            <span>Book Appointment</span>
+          </a>
+          <a href="#barber-add-client" className="g-button">
+            <Icon name="plus" size={16} />
+            <span>Add Client</span>
+          </a>
+        </>
+      ),
+    },
+  }
+
+  const meta = pageMeta[page] || pageMeta.dashboard
   const todayAppts = dashboard?.todayAppointments ?? 0
   const todayRevenue = dashboard?.todayRevenue ?? 0
   const todayCompleted = dashboard?.todayCompletedPayments ?? 0
 
   return (
-    <div className="barber">
-      <div className="b-heading">
-        <h2>
-          {page === 'alerts'
-            ? 'Barber Alerts'
-            : page === 'reports'
-              ? 'Reports'
-              : page === 'appointments'
-                ? 'Book Appointments'
-                : page.startsWith('client/')
-                  ? 'Client Profile'
-                  : page === 'add-client'
-                    ? 'Add Client'
-                    : page === 'payments'
-                      ? 'Record Service & Payment'
-                      : page === 'clients'
-                        ? 'Client List'
-                        : 'Barber Dashboard'}
-        </h2>
-        <a href="#school-dashboard">Workspace overview →</a>
-      </div>
+    <div className="ws-section barber">
+      <SectionHeader
+        title={meta.title}
+        subtitle={meta.subtitle}
+        tabs={BARBER_TABS}
+        currentTab={meta.tab}
+        actions={meta.actions}
+      />
 
-      {page === 'alerts' ? (
-        <Alerts module="barber" />
-      ) : page === 'reports' ? (
-        <BarberReports />
-      ) : page === 'appointments' ? (
-        <BarberAppointments />
-      ) : page.startsWith('client/') ? (
-        <ClientProfile key={page} clientId={page.slice(7)} />
-      ) : page === 'add-client' ? (
+      {page === 'add-client' ? (
         <ClientForm />
       ) : page === 'payments' ? (
         <Payment />
@@ -396,66 +447,51 @@ export default function BarberApp({ page }) {
         <ClientList />
       ) : (
         <>
-          <div className="g-metrics">
-            {[
-              ['Appointments Today', todayAppts.toString()],
-              ['Daily Total', `Rs. ${todayRevenue.toLocaleString()}`],
-              ['Completed Payments', todayCompleted.toString()],
-            ].map(([label, value]) => (
-              <section key={label}>
-                <div>
-                  <span className="g-eyebrow">{label}</span>
-                  <strong>{value}</strong>
-                  <small>Live database metrics</small>
-                </div>
-              </section>
-            ))}
-            <section className="b-popular">
-              <div>
-                <span>POPULAR SERVICE</span>
-                <strong>Fade &amp; Beard Trim</strong>
-                <small>High demand</small>
+          <div className="ws-kpi-grid cols-3">
+            <article className="ws-kpi-card">
+              <div className="ws-kpi-top">
+                <span className="ws-kpi-label">Appointments Today</span>
+                <Icon name="calendar" size={18} />
               </div>
-            </section>
-          </div>
-
-          <div className="b-form">
-            <Revenue />
-            <section className="g-panel">
-              <h2>Quick Actions</h2>
-              {workspace.barberFeatures.includes('clients') && (
-                <>
-                  <a className="b-action" href="#barber-clients">Clients →</a>
-                  <a className="b-action" href="#barber-add-client">Add Client →</a>
-                </>
-              )}
-              {workspace.barberFeatures.includes('payments') && (
-                <a className="b-action" href="#barber-payments">Record Service →</a>
-              )}
-              {workspace.barberFeatures.includes('reports') && (
-                <a className="b-action" href="#barber-reports">Reports →</a>
-              )}
-              {workspace.barberFeatures.includes('appointments') && (
-                <a className="b-action" href="#barber-appointments">Book Appointments →</a>
-              )}
-            </section>
+              <strong className="ws-kpi-value">{todayAppts}</strong>
+            </article>
+            <article className="ws-kpi-card">
+              <div className="ws-kpi-top">
+                <span className="ws-kpi-label">Daily Total</span>
+                <Icon name="wallet" size={18} />
+              </div>
+              <strong className="ws-kpi-value">Rs. {todayRevenue.toLocaleString()}</strong>
+            </article>
+            <article className="ws-kpi-card">
+              <div className="ws-kpi-top">
+                <span className="ws-kpi-label">Completed Payments</span>
+                <Icon name="checkCircle" size={18} />
+              </div>
+              <strong className="ws-kpi-value">{todayCompleted}</strong>
+            </article>
           </div>
 
           <section className="g-panel">
-            <h2>Available Services</h2>
-            {services.map(s => (
-              <div className="b-service" key={s.id}>
-                <span className="b-scissors">✂</span>
-                <span>
-                  <strong>{s.name}</strong>
-                  <small>{s.minutes} min · {money(s.cents)}</small>
-                </span>
-                <span>
-                  {s.bookings} Bookings
-                  <small>{s.bookings >= 30 ? 'High Demand' : 'Standard'}</small>
-                </span>
-              </div>
-            ))}
+            <div className="g-panel-head">
+              <h2>Available Services</h2>
+            </div>
+            {services.length > 0 ? (
+              services.map(s => (
+                <div className="b-service" key={s.id}>
+                  <span className="b-scissors"><Icon name="scissors" size={18} /></span>
+                  <span>
+                    <strong>{s.name}</strong>
+                    <small>{s.minutes} min · {money(s.cents)}</small>
+                  </span>
+                  <span>
+                    <strong>{s.bookings} Bookings</strong>
+                    <small>{s.bookings >= 30 ? 'High Demand' : 'Standard'}</small>
+                  </span>
+                </div>
+              ))
+            ) : (
+              <p className="g-empty">No barber services configured yet.</p>
+            )}
           </section>
         </>
       )}

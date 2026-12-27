@@ -11,7 +11,7 @@
 .student-overview { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 18px; margin-bottom: 14px; }
 .student-enrollment { padding: 18px 16px; border-radius: 12px; background: #2860ed; color: #dbe7ff; box-shadow: 0 2px 4px #142f5010; }
 .student-overview h2 { font-size: 11px; font-weight: 500; margin: 0 0 4px; letter-spacing: .2px; }
-.student-enrollment strong { font-size: 34px; font-weight: 650; line-height: 1.1; }
+.student-enrollment strong { font-size: 28px; font-weight: 700; line-height: 1.1; }
 .student-enrollment p { display: flex; align-items: center; gap: 6px; font-size: 12px; letter-spacing: .4px; margin: 10px 0 0; font-weight: 600; }
 .student-metric { background: white; border: 1px solid #cdd2e3; padding: 18px 16px; border-radius: 12px; box-shadow: 0 2px 4px #142f5010; display: flex; flex-direction: column; justify-content: center; }
 .student-metric h2 { color: #626b7d; }
@@ -27,7 +27,7 @@
 .student-avatar.blue { background: #b7c7ff; color: #0752ce; }
 .student-avatar.cyan { background: #a5edfa; color: #087f93; }
 .student-identity { min-width: 0; }
-.student-identity h2 { font-size: 16px; font-weight: 650; margin: 0 0 4px; letter-spacing: -.2px; overflow-wrap: anywhere; }
+.student-identity h2 { font-size: 16px; font-weight: 600; margin: 0 0 4px; letter-spacing: -.2px; overflow-wrap: anywhere; }
 .student-identity p { font-size: 12px; color: #495368; margin: 0; }
 .student-fee { border-radius: 14px; font-size: 9px; padding: 6px 8px; margin-left: auto; align-self: flex-start; font-weight: 700; flex-shrink: 0; }
 .student-fee.paid { background: #d9fce6; color: #287b4c; }
@@ -46,8 +46,8 @@
 .student-form label { display: grid; gap: 8px; color: #495368; font-size: 14px; }
 .student-form input, .student-form select { min-height: 46px; width: 100%; border: 1px solid #cdd2e3; border-radius: 8px; padding: 10px 12px; font-size: 16px; }
 .student-form input:focus, .student-form select:focus { outline: 2px solid #94b7ff; }
-.student-submit, .student-secondary { padding: 13px 18px; border-radius: 9px; font-size: 15px; border: 1px solid #0050d5; background: #0050d5; color: white; }
-.student-secondary { background: white; color: #0050d5; }
+.student-submit, .student-secondary { padding: 10px 18px; border-radius: 8px; font-size: 14px; font-weight: 600; border: 1px solid var(--color-primary); background: var(--color-primary); color: white; }
+.student-secondary { background: white; color: var(--color-text); border-color: var(--color-border-dark); }
 .student-form-actions { display: flex; gap: 12px; justify-content: flex-end; }
 .student-error { color: #ba3442; font-size: 14px; margin: 0; }
 .student-notice { background: #e7f8ed; color: #24633d; padding: 12px; border-radius: 8px; font-size: 14px; }

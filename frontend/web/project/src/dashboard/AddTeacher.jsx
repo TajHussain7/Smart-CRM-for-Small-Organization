@@ -3,6 +3,7 @@ import { createTeacher, updateTeacher, getTeacherById } from '../api/school.js'
 import { addTeacher } from './teachers-store'
 import { useAuth } from '../auth-store.js'
 import { useWorkspace } from '../workspace-store'
+import Icon from '../components/Icon'
 
 const DOMAIN_SUFFIXES = new Set(['school', 'schools', 'college', 'academy', 'institute', 'university'])
 
@@ -34,28 +35,63 @@ function buildTeacherEmail(teacherName, schoolName) {
   return `${localPart}@${slugifySchoolDomain(schoolName)}`
 }
 
-export default function AddTeacher({ onCreated, teacher }) {
+export default function AddTeacher({
+  onCreated,
+  teacher,
+  variant = 'secondary',
+  navigateOnCreate = true,
+  label,
+  className,
+}) {
   const [open, setOpen] = useState(false)
   const [details, setDetails] = useState(null)
   const [opening, setOpening] = useState(false)
   const [openError, setOpenError] = useState('')
+
+  const buttonClass = className || (variant === 'primary' ? 'g-button' : 'g-button secondary')
+
+  async function handleOpen() {
+    setOpening(true)
+    setOpenError('')
+    try {
+      if (teacher) setDetails(await getTeacherById(teacher._id))
+      setOpen(true)
+    } catch (err) {
+      setOpenError(err.message || 'Unable to load teacher.')
+    } finally {
+      setOpening(false)
+    }
+  }
+
   return (
     <>
-      <button type="button" className="g-button secondary" disabled={opening} onClick={async () => {
-        setOpening(true); setOpenError('')
-        try { if (teacher) setDetails(await getTeacherById(teacher._id)); setOpen(true) }
-        catch (err) { setOpenError(err.message || 'Unable to load teacher.') }
-        finally { setOpening(false) }
-      }}>
-        {teacher ? 'Edit Teacher' : '＋ Add Teacher'}
+      <button type="button" className={buttonClass} disabled={opening} onClick={handleOpen}>
+        {teacher ? (
+          <>
+            <Icon name="edit" size={14} />
+            <span>{opening ? 'Loading…' : label || 'Edit Teacher'}</span>
+          </>
+        ) : (
+          <>
+            <Icon name="plus" size={16} />
+            <span>{label || 'Add Teacher'}</span>
+          </>
+        )}
       </button>
       {openError && <p role="alert" className="student-error">{openError}</p>}
-      {open && <TeacherDialog teacher={teacher ? details : null} close={() => setOpen(false)} onCreated={onCreated} />}
+      {open && (
+        <TeacherDialog
+          teacher={teacher ? details : null}
+          close={() => setOpen(false)}
+          onCreated={onCreated}
+          navigateOnCreate={navigateOnCreate}
+        />
+      )}
     </>
   )
 }
 
-function TeacherDialog({ close, onCreated, teacher }) {
+function TeacherDialog({ close, onCreated, teacher, navigateOnCreate }) {
   const ref = useRef(null)
   const auth = useAuth()
   const workspace = useWorkspace()
@@ -114,18 +150,22 @@ function TeacherDialog({ close, onCreated, teacher }) {
       addTeacher(created)
       if (onCreated) onCreated(created)
       close()
-      if (!teacher) location.hash = `#school-timetable/${created._id || created.id}`
+      if (!teacher && navigateOnCreate) {
+        location.hash = `#school-timetable/${created._id || created.id}`
+      }
     } catch (err) {
       setLoading(false)
-      setError(err.message || 'Failed to add teacher.')
+      setError(err.message || 'Failed to save teacher.')
     }
   }
 
   return (
-    <dialog ref={ref} className="school-dialog" aria-label={teacher ? "Edit Teacher" : "Add Teacher"} onCancel={close}>
+    <dialog ref={ref} className="school-dialog" aria-label={teacher ? 'Edit Teacher' : 'Add Teacher'} onCancel={close}>
       <div className="school-panel-heading">
         <h2>{teacher ? 'Edit Teacher' : 'Add Teacher'}</h2>
-        <button className="school-icon-button" aria-label="Close" onClick={close}>×</button>
+        <button type="button" className="school-icon-button" aria-label="Close" onClick={close}>
+          <Icon name="close" size={18} />
+        </button>
       </div>
       <form className="student-form" onSubmit={save}>
         <label>
@@ -162,7 +202,7 @@ function TeacherDialog({ close, onCreated, teacher }) {
         </label>
         {error && <p role="alert" className="msg-banner msg-error">{error}</p>}
         <button className="student-submit" disabled={loading}>
-          {loading ? 'Saving...' : teacher ? 'Save Teacher' : 'Add Teacher & Open Timetable'}
+          {loading ? 'Saving…' : teacher ? 'Save Changes' : navigateOnCreate ? 'Add Teacher & Open Timetable' : 'Add Teacher'}
         </button>
       </form>
     </dialog>

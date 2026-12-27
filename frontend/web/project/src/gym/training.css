@@ -1,1 +1,205 @@
-.training-layout{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(280px,1fr);gap:24px;align-items:start}.training-banner{height:240px;position:relative;border-radius:11px;overflow:hidden;background:#123b43;margin-bottom:24px}.training-banner img{width:100%;height:100%;object-fit:cover}.training-banner>div{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:25px;background:linear-gradient(transparent,#05282cd9);color:white}.training-banner span{font-size:10px;letter-spacing:2px;margin-bottom:6px}.gym-app .training-banner h2{font-size:26px;font-weight:500}.training-form{margin:0}.gym-app .training-section-title{font-size:11px;letter-spacing:1px;margin-bottom:22px;color:#52617b}.training-form label,.training-trainers legend{display:block;font-size:12px;color:#64718a}.training-form input:not([type=radio]),.training-form select{margin-top:8px;background:#f7f9fc!important}.training-trainers{border:0;padding:0;margin:0 0 24px;display:flex;gap:12px;flex-wrap:wrap}.training-trainers legend{margin-bottom:10px}.training-trainers label{display:flex;align-items:center;gap:10px;border:1px solid #d8e0ef;padding:14px;border-radius:9px;cursor:pointer;flex:1;min-width:210px}.training-trainers label.selected{background:#edf3ff;border-color:#2865ee;box-shadow:0 0 0 1px #2865ee}.training-trainers input{position:absolute;opacity:0;width:1px;height:1px}.training-trainers label:focus-within{outline:3px solid #8ab4ff;outline-offset:3px}.training-trainers strong{font-size:12px;color:#34445c;display:block}.training-trainers small{display:block;font-size:10px;margin-top:3px}.training-trainers .selected .g-avatar{color:white;background:#2865ee}.training-reminder{background:#edf3ff;border:1px solid #dce7ff;display:flex;gap:14px;padding:18px;border-radius:9px;color:#6d7e9b;margin-bottom:24px}.training-reminder>span{font-size:24px}.training-reminder strong{font-size:12px;color:#52617c}.training-reminder p{font-size:12px;margin:5px 0 0;line-height:1.6}.training-book{width:100%;min-height:48px}.training-summary dl{margin:0}.training-summary dl>div{display:flex;justify-content:space-between;gap:15px;padding:15px 0;border-bottom:1px solid #edf0f5;font-size:12px}.training-summary dt{color:#7c899d}.training-summary dd{margin:0;text-align:right}.training-success{border-color:#b9e3cd;background:#f0fbf5}.training-success p{font-size:13px;margin-top:12px}@media(max-width:1000px){.training-layout{grid-template-columns:1fr}}@media(max-width:700px){.training-banner{height:190px}.gym-app .training-banner h2{font-size:22px}.training-trainers{flex-wrap:nowrap;overflow-x:auto;padding:3px}.training-trainers label{flex-shrink:0}.training-form .g-form-grid{grid-template-columns:1fr}}
+.training-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.training-banner {
+  height: 200px;
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--color-text-secondary);
+  margin-bottom: 24px;
+}
+
+.training-banner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(35%);
+}
+
+.training-banner > div {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 22px 24px;
+  background: linear-gradient(transparent 20%, rgba(15, 23, 42, 0.85));
+  color: #ffffff;
+}
+
+.training-banner span {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  margin-bottom: 4px;
+  color: #e2e8f0;
+}
+
+.gym-app .training-banner h2 {
+  font-size: 22px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.training-form {
+  margin: 0;
+}
+
+.gym-app .training-section-title {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+  color: var(--color-text-muted);
+}
+
+.training-form label,
+.training-trainers legend {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.training-form input:not([type='radio']),
+.training-form select {
+  margin-top: 7px;
+  font-weight: 400;
+}
+
+.training-trainers {
+  border: 0;
+  padding: 0;
+  margin: 0 0 20px;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.training-trainers legend {
+  margin-bottom: 10px;
+}
+
+.training-trainers label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--color-border);
+  padding: 14px;
+  border-radius: 9px;
+  cursor: pointer;
+  flex: 1 1 210px;
+  background: var(--color-surface);
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.training-trainers label:hover {
+  border-color: var(--color-border-dark);
+}
+
+.training-trainers label.selected {
+  background: var(--color-primary-light);
+  border-color: var(--color-primary);
+}
+
+.training-trainers input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.training-trainers label:focus-within {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.training-trainers strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text);
+  display: block;
+}
+
+.training-trainers small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-text-muted);
+  margin-top: 2px;
+}
+
+.training-trainers .selected .g-avatar {
+  color: #ffffff;
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.training-book {
+  width: 100%;
+  min-height: 46px;
+}
+
+.training-summary dl {
+  margin: 0;
+}
+
+.training-summary dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--color-border-light);
+  font-size: 13px;
+}
+
+.training-summary dl > div:last-child {
+  border-bottom: 0;
+}
+
+.training-summary dt {
+  color: var(--color-text-muted);
+}
+
+.training-summary dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.training-success {
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+}
+
+.training-success p {
+  font-size: 13px;
+  margin-top: 8px;
+  margin-bottom: 0;
+  color: #166534;
+}
+
+@media (max-width: 900px) {
+  .training-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .training-banner {
+    height: 165px;
+  }
+  .gym-app .training-banner h2 {
+    font-size: 19px;
+  }
+  .training-form .g-form-grid {
+    grid-template-columns: 1fr;
+  }
+}

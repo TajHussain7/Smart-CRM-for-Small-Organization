@@ -1,7 +1,8 @@
 import { useState } from 'react'
+import Icon from '../components/Icon'
+import { SectionHeader } from '../components/WorkspaceUI'
 import { createStudent } from '../api/school.js'
 import { addStudent } from './students-store'
-
 import { studentGrades, studentClassLevel, classFeeStructure } from './student-fields'
 
 export default function Admission() {
@@ -59,83 +60,109 @@ export default function Admission() {
   }
 
   return (
-    <section className="g-panel">
-      <h2>Student Admission</h2>
-      <p className="g-muted">Register a new student with complete academic and guardian details.</p>
-      <form className="g-form" onSubmit={handleSubmit}>
-        <div className="g-form-grid">
-          <label>
-            Student ID (Auto-generated)
-            <input name="id" readOnly disabled placeholder="Generated automatically on admission" />
-          </label>
-          <label>
-            Full Name<span className="required-mark" aria-hidden="true">*</span>
-            <input name="name" minLength={2} required placeholder="Ali Raza" />
-          </label>
-          <label>
-            Parent / Guardian<span className="required-mark" aria-hidden="true">*</span>
-            <input name="guardian" minLength={2} required placeholder="Muhammad Raza" />
-          </label>
-          <label>
-            Guardian Phone<span className="required-mark" aria-hidden="true">*</span>
-            <input name="phone" type="tel" minLength={10} required placeholder="03001234567" />
-          </label>
-          <label>
-            Guardian Email (Optional)
-            <input name="email" type="email" placeholder="parent@example.com" />
-          </label>
-          <label>
-            Monthly Tuition Fee (Fixed by Class)<span className="required-mark" aria-hidden="true">*</span>
-            <input
-              name="fee"
-              type="number"
-              value={fixedFee}
-              readOnly
-              placeholder="Select a class to view fixed fee"
-              required
-            />
-            {feeDetails && (
-              <small className="g-muted" style={{ display: 'block', marginTop: 4 }}>
-                {kinship
-                  ? `Base Tuition: Rs. ${baseTuition.toLocaleString()} · Kinship (10% off): -Rs. ${discountAmount.toLocaleString()} · Final Tuition: Rs. ${Number(fixedFee).toLocaleString()}`
-                  : `Tuition: Rs. ${feeDetails.tuition.toLocaleString()} · Admission: Rs. ${feeDetails.admission.toLocaleString()} · Term: Rs. ${feeDetails.term.toLocaleString()} · Total Annual Package: Rs. ${feeDetails.total.toLocaleString()}`}
-              </small>
-            )}
-          </label>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', alignSelf: 'end', paddingBottom: 8 }}>
-            <input
-              type="checkbox"
-              checked={kinship}
-              onChange={e => setKinship(e.target.checked)}
-              style={{ width: 18, height: 18 }}
-            />
-            <span>Kinship / Sibling Discount (10% off for year)</span>
-          </label>
-          <label>
-            Residential Address
-            <input name="address" placeholder="House 14, Street 3, Lahore" />
-          </label>
-          <label>
-            Class / Grade<span className="required-mark" aria-hidden="true">*</span>
-            <select
-              name="grade"
-              required
-              value={selectedGrade}
-              onChange={e => setSelectedGrade(e.target.value)}
-            >
-              <option value="" disabled>Select class</option>
-              {studentGrades.map(g => (
-                <option key={g} value={g}>{g}</option>
-              ))}
-            </select>
-          </label>
-          <label>Section<span className="required-mark" aria-hidden="true">*</span><select name="section" defaultValue="A" required><option>A</option><option>B</option></select></label>
-        </div>
-        {error && <p className="msg-banner msg-error" role="alert">{error}</p>}
-        <button className="g-button" disabled={loading} style={{ marginTop: 16 }}>
-          {loading ? 'Admitting Student...' : 'Admit Student'}
-        </button>
-      </form>
-    </section>
+    <div className="ws-section">
+      <SectionHeader
+        title="Add Student"
+        subtitle="Register a new student with academic, guardian, and tuition fee details."
+        tabs={[
+          { id: '#students', href: '#students', label: 'Directory', icon: 'students' },
+          { id: '#school-admission', href: '#school-admission', label: 'Add Student', icon: 'addPerson' },
+        ]}
+        currentTab="#school-admission"
+        actions={
+          <a className="g-button secondary" href="#students">
+            <Icon name="back" size={16} />
+            <span>Back to Students</span>
+          </a>
+        }
+      />
+
+      <section className="g-panel">
+        <form className="g-form" onSubmit={handleSubmit}>
+          <div className="g-form-grid">
+            <label>
+              Student ID
+              <input name="id" readOnly disabled placeholder="Auto-generated on admission" />
+            </label>
+            <label>
+              Full Name<span className="required-mark" aria-hidden="true">*</span>
+              <input name="name" minLength={2} required placeholder="Ali Raza" />
+            </label>
+            <label>
+              Parent / Guardian<span className="required-mark" aria-hidden="true">*</span>
+              <input name="guardian" minLength={2} required placeholder="Muhammad Raza" />
+            </label>
+            <label>
+              Guardian Phone<span className="required-mark" aria-hidden="true">*</span>
+              <input name="phone" type="tel" minLength={10} required placeholder="03001234567" />
+            </label>
+            <label>
+              Guardian Email (Optional)
+              <input name="email" type="email" placeholder="parent@example.com" />
+            </label>
+            <label>
+              Residential Address
+              <input name="address" placeholder="House 14, Street 3, Lahore" />
+            </label>
+            <label>
+              Class / Grade<span className="required-mark" aria-hidden="true">*</span>
+              <select
+                name="grade"
+                required
+                value={selectedGrade}
+                onChange={e => setSelectedGrade(e.target.value)}
+              >
+                <option value="" disabled>Select class</option>
+                {studentGrades.map(g => (
+                  <option key={g} value={g}>{g}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Section<span className="required-mark" aria-hidden="true">*</span>
+              <select name="section" defaultValue="A" required>
+                <option>A</option>
+                <option>B</option>
+              </select>
+            </label>
+            <label>
+              Monthly Tuition Fee<span className="required-mark" aria-hidden="true">*</span>
+              <input
+                name="fee"
+                type="number"
+                value={fixedFee}
+                readOnly
+                placeholder="Select a class to calculate fee"
+                required
+              />
+              {feeDetails && (
+                <small className="g-caption" style={{ display: 'block', marginTop: 6 }}>
+                  {kinship
+                    ? `Base: Rs. ${baseTuition.toLocaleString()} · Discount (10%): -Rs. ${discountAmount.toLocaleString()} · Final: Rs. ${Number(fixedFee).toLocaleString()}`
+                    : `Tuition: Rs. ${feeDetails.tuition.toLocaleString()} · Admission: Rs. ${feeDetails.admission.toLocaleString()} · Term: Rs. ${feeDetails.term.toLocaleString()} · Annual package: Rs. ${feeDetails.total.toLocaleString()}`}
+                </small>
+              )}
+            </label>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', alignSelf: 'end', paddingBottom: 10 }}>
+              <input
+                type="checkbox"
+                checked={kinship}
+                onChange={e => setKinship(e.target.checked)}
+              />
+              <span>Kinship / sibling discount (10% off)</span>
+            </label>
+          </div>
+
+          {error && <p className="msg-banner msg-error" role="alert">{error}</p>}
+
+          <div className="g-form-footer">
+            <a className="g-button secondary" href="#students">Cancel</a>
+            <button className="g-button" type="submit" disabled={loading}>
+              {loading ? 'Admitting Student…' : 'Admit Student'}
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
   )
 }
