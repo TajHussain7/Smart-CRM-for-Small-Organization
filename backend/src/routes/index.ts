@@ -13,6 +13,7 @@ import schoolDashboardRoutes from "../modules/school/dashboard/dashboard.routes"
 
 // Facilities (school ke andar)
 import gymSessionRoutes from "../modules/school/gym/sessions/session.routes";
+import gymMemberRoutes from "../modules/school/gym/members/member.routes";
 import barberAppointmentRoutes from "../modules/school/barber/appointments/appointment.routes";
 import barberClientRoutes from "../modules/school/barber/clients/client.routes";
 
@@ -39,6 +40,7 @@ router.use("/school/dashboard", schoolDashboardRoutes);
 
 // Gym + Barber (school facilities, fee-based access)
 router.use("/school/gym/sessions", gymSessionRoutes);
+router.use("/gym/members", gymMemberRoutes);
 router.use("/school/barber/appointments", barberAppointmentRoutes);
 router.use("/barber/clients", barberClientRoutes);
 
