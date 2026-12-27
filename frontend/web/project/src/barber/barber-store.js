@@ -1,10 +1,5 @@
 import { useSyncExternalStore } from 'react';
-export let services = [
-    { id: 'haircut', name: 'Classic Haircut', minutes: 45, cents: 100000, bookings: 42 },
-    { id: 'beard', name: 'Beard Sculpting', minutes: 30, cents: 60000, bookings: 31 },
-    { id: 'shave', name: 'Hot Towel Shave', minutes: 30, cents: 50000, bookings: 18 },
-    { id: 'fade', name: 'Fade & Beard Trim', minutes: 60, cents: 150000, bookings: 24 },
-];
+export let services = [];
 let state = {
     clients: [],
     receipts: [],
@@ -44,17 +39,16 @@ export function setClientsFromAPI(clients = []) {
 }
 
 export function setServicesFromAPI(apiServices = []) {
-    if (apiServices && apiServices.length > 0) {
-        services = apiServices.map(s => ({
-            id: s._id || s.id,
-            _id: s._id,
-            name: s.name,
-            minutes: s.durationMinutes || 30,
-            cents: s.priceInPaisas || (s.price ? s.price * 100 : 50000),
-            bookings: s.bookings || 0,
-        }));
-        publish();
-    }
+    services = apiServices.filter(s => /^[a-f0-9]{24}$/i.test(s._id || s.id || '')).map(s => ({
+        id: s._id || s.id,
+        _id: s._id || s.id,
+        name: s.name,
+        minutes: s.durationMinutes,
+        cents: s.priceInPaisas ?? 0,
+        bookings: s.bookingsCount ?? 0,
+    }));
+    state = { ...state };
+    publish();
 }
 export function addClient(input) {
     if (!input.name.trim() || input.phone.replace(/\D/g, '').length < 7 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email.trim()) || !services.some(s => s.id === input.service))

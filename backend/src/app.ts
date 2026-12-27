@@ -2,10 +2,15 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
+import { env } from "./config/env";
 import routes from "./routes";
 import { errorHandler, notFound } from "./common/middleware/error.middleware";
-import { env } from "./config/env";
 const app = express();
+
+// Trust the first reverse proxy hop (e.g., Render) so req.ip and express-rate-limit
+// resolve the real client IP from X-Forwarded-For instead of "::1".
+app.set("trust proxy", 1);
+
 app.use(helmet());
 
 // ─── CORS ─────────────────────────────────────────────────────────────────────
