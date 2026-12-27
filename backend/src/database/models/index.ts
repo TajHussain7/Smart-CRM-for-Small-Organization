@@ -10,3 +10,6 @@ export { Attendance } from "../../modules/school/attendance/attendance.model";
 export { TrainingSession } from "../../modules/school/gym/sessions/session.model";
 export { Member } from "../../modules/school/gym/members/member.model";
 export { Appointment } from "../../modules/school/barber/appointments/appointment.model";
+export { Client } from "../../modules/school/barber/clients/client.model";
+export { BarberService } from "../../modules/school/barber/services/service.model";
+export { BarberAppointment } from "../../modules/school/barber/bookings/booking.model";

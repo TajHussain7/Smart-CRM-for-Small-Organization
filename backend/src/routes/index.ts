@@ -16,6 +16,9 @@ import gymSessionRoutes from "../modules/school/gym/sessions/session.routes";
 import gymMemberRoutes from "../modules/school/gym/members/member.routes";
 import barberAppointmentRoutes from "../modules/school/barber/appointments/appointment.routes";
 import barberClientRoutes from "../modules/school/barber/clients/client.routes";
+import barberServiceRoutes from "../modules/school/barber/services/service.routes";
+import barberBookingRoutes from "../modules/school/barber/bookings/booking.routes";
+import userRoutes from "../modules/users/user.routes";
 
 // Notifications / AI
 import alertRoutes from "../modules/notifications/alert.routes";
@@ -43,5 +46,8 @@ router.use("/school/gym/sessions", gymSessionRoutes);
 router.use("/gym/members", gymMemberRoutes);
 router.use("/school/barber/appointments", barberAppointmentRoutes);
 router.use("/barber/clients", barberClientRoutes);
+router.use("/barber/services", barberServiceRoutes);
+router.use("/barber/appointments", barberBookingRoutes);
+router.use("/users", userRoutes);
 
 export default router;
