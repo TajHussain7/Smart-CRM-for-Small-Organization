@@ -8,4 +8,5 @@ export { FeePayment } from "../../modules/school/invoices/payment.model";
 export { ClassSchedule } from "../../modules/school/schedule/classSchedule.model";
 export { Attendance } from "../../modules/school/attendance/attendance.model";
 export { TrainingSession } from "../../modules/school/gym/sessions/session.model";
+export { Member } from "../../modules/school/gym/members/member.model";
 export { Appointment } from "../../modules/school/barber/appointments/appointment.model";
