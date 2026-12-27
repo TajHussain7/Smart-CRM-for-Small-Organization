@@ -17,10 +17,15 @@ export const env = {
   // CORS_ORIGIN can be a comma-separated list of allowed origins
   // e.g. "http://localhost:5173,https://your-app.vercel.app"
   corsOrigin: process.env.CORS_ORIGIN || "http://localhost:5173",
-  notificationProvider: process.env.NOTIFICATION_PROVIDER || "mock",
-  whatsappApiUrl: process.env.WHATSAPP_API_URL,
-  whatsappPhoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID,
-  whatsappApiToken: process.env.WHATSAPP_API_TOKEN,
+  notificationProvider: process.env.WHATSAPP_NOTIFICATION_PROVIDER || "mock",
+  emailNotificationProvider: (process.env.EMAIL_NOTIFICATION_PROVIDER || "").trim().toLowerCase(),
+  whatsappApiUrl: (process.env.WHATSAPP_API_URL || "https://graph.facebook.com/v21.0").trim().replace(/\/+$/, ""),
+  whatsappPhoneNumberId: (process.env.WHATSAPP_PHONE_NUMBER_ID || "").trim(),
+  whatsappApiToken: (process.env.WHATSAPP_API_TOKEN || "").trim(),
+  whatsappTemplateLang: (process.env.WHATSAPP_TEMPLATE_LANG || "en_US").trim(),
+  defaultCountryCode: (process.env.DEFAULT_COUNTRY_CODE || "92").replace(/\D/g, "") || "92",
+  timezone: (process.env.APP_TIMEZONE || "Asia/Karachi").trim(),
+  cronEnabled: process.env.CRON_ENABLED !== "false" && process.env.NODE_ENV !== "test",
   aiEnabled: process.env.AI_ENABLED === "true",
   geminiApiKey: process.env.GEMINI_API_KEY,
 

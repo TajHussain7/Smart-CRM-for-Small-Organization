@@ -16,6 +16,7 @@ import Students from './Students'
 import StudentProfile from './StudentProfile'
 import Admission from './Admission'
 import AccountSettings from './AccountSettings'
+import NotificationSettings from './NotificationSettings'
 import Icon from '../components/Icon'
 import { SectionHeader, VerifiedBadge, LoadingState, ErrorState, EmptyState, StatusText } from '../components/WorkspaceUI'
 import { setStudents } from './students-store'
@@ -70,6 +71,7 @@ const navGroups = [
     label: 'System',
     items: [
       { href: '#school-alerts', label: 'Alerts', icon: 'alerts', match: r => r === '#school-alerts' },
+      { href: '#school-notification-settings', label: 'Notification Settings', icon: 'settings', match: r => r === '#school-notification-settings' },
       { href: '#school-reports', label: 'Reports', icon: 'reports', match: r => r === '#school-reports' },
       { href: '#school-settings', label: 'Profile & Settings', icon: 'settings', match: r => r === '#school-settings' },
     ],
@@ -99,6 +101,7 @@ function getPageTitle(route) {
   if (route === '#barber-payments') return 'Record Service & Payment'
   if (route === '#barber-reports') return 'Barber Reports'
   if (route === '#school-alerts') return 'Workspace Alerts'
+  if (route === '#school-notification-settings') return 'Notification Settings'
   if (route === '#school-reports') return 'Workspace Reports'
   if (route === '#school-settings') return 'Profile & Settings'
   return 'Workspace'
@@ -538,6 +541,8 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
             <BarberApp key={route} page={route.slice(8)} />
           ) : route === '#school-alerts' ? (
             <Alerts />
+          ) : route === '#school-notification-settings' ? (
+            <NotificationSettings />
           ) : route === '#school-reports' ? (
             <SharedReports />
           ) : route === '#school-settings' ? (

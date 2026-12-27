@@ -2,6 +2,7 @@ import { Appointment } from "./appointment.model";
 import { assertFacilityAccess } from "../../facilities/facilityAccess.service";
 import { AppointmentStatus } from "../../../../common/constants/appointmentStatus";
 import { ConflictError, NotFoundError, BadRequestError } from "../../../../common/errors";
+import { cancelPendingNotifications } from "../../../notifications/notificationQueue.service";
 
 const SLOT_BUFFER_MINUTES = 30;
 const STUDENT_FIELDS = "name studentId classLevel section guardianName guardianPhone";
@@ -95,5 +96,19 @@ export const updateAppointmentStatus = async (
 
   appointment.status = newStatus;
   await appointment.save();
+
+  if (
+    newStatus === AppointmentStatus.CANCELLED ||
+    newStatus === AppointmentStatus.COMPLETED ||
+    newStatus === AppointmentStatus.NO_SHOW
+  ) {
+    await cancelPendingNotifications(
+      workspaceId,
+      "school_appointment",
+      appointment._id,
+      `Cancelled: appointment marked ${newStatus}`
+    );
+  }
+
   return appointment;
 };

@@ -5,6 +5,7 @@ import { BarberService } from "../services/service.model";
 import { Admin } from "../../../auth/admin.model";
 import { AppointmentStatus } from "../../../../common/constants/appointmentStatus";
 import { BadRequestError, ConflictError, NotFoundError } from "../../../../common/errors";
+import { cancelPendingNotifications } from "../../../notifications/notificationQueue.service";
 
 interface CreateBarberAppointmentInput {
   workspaceId: string;
@@ -127,6 +128,20 @@ export const updateBarberAppointmentStatus = async (
 
   appointment.status = newStatus;
   await appointment.save();
+
+  if (
+    newStatus === AppointmentStatus.CANCELLED ||
+    newStatus === AppointmentStatus.COMPLETED ||
+    newStatus === AppointmentStatus.NO_SHOW
+  ) {
+    await cancelPendingNotifications(
+      workspaceId,
+      "barber_booking",
+      appointment._id,
+      `Cancelled: appointment marked ${newStatus}`
+    );
+  }
+
   return BarberAppointment.findById(appointment._id)
     .populate("clientId", "name phone")
     .populate("serviceId", "name durationMinutes priceInPaisas")

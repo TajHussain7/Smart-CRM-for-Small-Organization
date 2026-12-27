@@ -1,0 +1,124 @@
+.ns-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+.ns-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ns-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ns-card-head h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.ns-card-head p {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.78;
+}
+
+.ns-switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.04);
+}
+
+.ns-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.ns-toggle input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+.ns-toggle input[type="checkbox"]:disabled {
+  cursor: not-allowed;
+}
+
+.ns-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ns-field label {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.ns-field input[type="text"],
+.ns-field input[type="number"] {
+  padding: 9px 12px;
+  border: 1px solid rgba(15, 23, 42, 0.16);
+  border-radius: 8px;
+  font-size: 14px;
+  background: #ffffff;
+  color: inherit;
+}
+
+.ns-field small {
+  font-size: 12px;
+  opacity: 0.72;
+}
+
+.ns-meta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 13px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.04);
+}
+
+.ns-banner {
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.ns-banner.info {
+  background: rgba(245, 158, 11, 0.12);
+  color: #92400e;
+}
+
+.ns-banner.success {
+  background: rgba(16, 185, 129, 0.14);
+  color: #065f46;
+}
+
+.ns-banner.error {
+  background: rgba(239, 68, 68, 0.12);
+  color: #991b1b;
+}
+
+.ns-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
