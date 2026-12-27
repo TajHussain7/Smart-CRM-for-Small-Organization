@@ -11,6 +11,8 @@ import {
   refresh,
   getMe,
   loginDemo,
+  getProfile,
+  updateProfile,
 } from "./auth.controller";
 import { validate } from "../../common/middleware/validate.middleware";
 import {
@@ -21,6 +23,7 @@ import {
   forgotPasswordSchema,
   verifyResetOtpSchema,
   resetPasswordSchema,
+  updateProfileSchema,
 } from "./auth.validation";
 import {
   authRateLimiter,
@@ -75,5 +78,6 @@ router.post("/login", authRateLimiter, validate(loginSchema), login);
 router.post("/demo", demoLoginRateLimiter, loginDemo);
 router.post("/refresh", refresh);
 router.get("/me", authenticate, attachTenant, getMe);
-
+router.get("/profile", authenticate, attachTenant, getProfile);
+router.patch("/profile", authenticate, attachTenant, validate(updateProfileSchema), updateProfile);
 export default router;

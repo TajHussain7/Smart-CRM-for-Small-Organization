@@ -57,3 +57,15 @@ export const resetPasswordSchema = z.object({
   resetToken: z.string().trim().min(32, "Invalid or missing password reset token"),
   newPassword: strongPasswordSchema,
 });
+export const updateProfileSchema = z
+  .object({
+    name: z.string().trim().min(2, "Name must be at least 2 characters").max(80),
+    phone: z
+      .string()
+      .trim()
+      .regex(/^(\+?\d[\d\s-]{6,18})?$/, "Invalid phone number")
+      .optional(),
+    address: z.string().trim().max(200).optional(),
+    bio: z.string().trim().max(300).optional(),
+  })
+  .strict();

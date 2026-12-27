@@ -10,6 +10,8 @@ import {
   loginAdmin,
   refreshAccessToken,
   loginDemoAdmin,
+  getProfile as getProfileService,
+  updateProfile as updateProfileService,
 } from "./auth.service";
 import { sendSuccess } from "../../common/utils/apiResponse";
 import { BadRequestError } from "../../common/errors";
@@ -193,6 +195,33 @@ export const getMe = async (req: Request, res: Response, next: NextFunction) => 
       userId: req.user?.userId,
       workspaceId: req.user?.workspaceId,
     });
+  } catch (error) {
+    next(error);
+  }
+};
+const profileView = (admin: any) => ({
+  id: admin._id,
+  name: admin.name,
+  email: admin.email,
+  isEmailVerified: admin.isEmailVerified !== false,
+  phone: admin.phone ?? "",
+  address: admin.address ?? "",
+  bio: admin.bio ?? "",
+});
+
+export const getProfile = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { admin } = await getProfileService(req.user!.userId, req.user!.workspaceId);
+    return sendSuccess(res, 200, "Profile fetched", profileView(admin));
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateProfile = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const admin = await updateProfileService(req.user!.userId, req.user!.workspaceId, req.body);
+    return sendSuccess(res, 200, "Profile updated", profileView(admin));
   } catch (error) {
     next(error);
   }
