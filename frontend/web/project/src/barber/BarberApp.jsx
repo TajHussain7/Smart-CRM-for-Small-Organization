@@ -1,5 +1,4 @@
 import Alerts from '../dashboard/Alerts'
-import BarberReports from './BarberReports'
 import BarberAppointments from './BarberAppointments'
 import ClientProfile from './ClientProfile'
 import ClientList from './ClientList'
@@ -28,7 +27,6 @@ const BARBER_TABS = [
   { id: '#barber-clients', href: '#barber-clients', label: 'Clients', icon: 'people' },
   { id: '#barber-appointments', href: '#barber-appointments', label: 'Appointments', icon: 'calendar' },
   { id: '#barber-payments', href: '#barber-payments', label: 'Record Service', icon: 'wallet' },
-  { id: '#barber-reports', href: '#barber-reports', label: 'Reports', icon: 'reports' },
 ]
 
 function ClientForm() {
@@ -362,7 +360,6 @@ export default function BarberApp({ page }) {
   }
 
   if (page === 'alerts') return <Alerts module="barber" />
-  if (page === 'reports') return <BarberReports />
   if (page === 'appointments') return <BarberAppointments />
   if (page.startsWith('client/')) return <ClientProfile key={page} clientId={page.slice(7)} />
 

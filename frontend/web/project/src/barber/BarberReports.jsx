@@ -1,16 +1,9 @@
 import { useState, useEffect } from 'react'
 import { getBarberReports } from '../api/barber.js'
 import Icon from '../components/Icon'
-import { SectionHeader, LoadingState, ErrorState } from '../components/WorkspaceUI'
+import { LoadingState, ErrorState } from '../components/WorkspaceUI'
 
-const BARBER_TABS = [
-  { id: '#barber-clients', href: '#barber-clients', label: 'Clients', icon: 'people' },
-  { id: '#barber-appointments', href: '#barber-appointments', label: 'Appointments', icon: 'calendar' },
-  { id: '#barber-payments', href: '#barber-payments', label: 'Record Service', icon: 'wallet' },
-  { id: '#barber-reports', href: '#barber-reports', label: 'Reports', icon: 'reports' },
-]
-
-export default function BarberReports({ embedded = false }) {
+export default function BarberReports() {
   const [report, setReport] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -61,19 +54,6 @@ export default function BarberReports({ embedded = false }) {
     link.click()
     document.body.removeChild(link)
   }
-
-  const headerActions = (
-    <>
-      <button type="button" className="g-button secondary" onClick={() => window.print()}>
-        <Icon name="print" size={16} />
-        <span>Print / PDF</span>
-      </button>
-      <button type="button" className="g-button" disabled={!report} onClick={exportCsv}>
-        <Icon name="download" size={16} />
-        <span>Export CSV</span>
-      </button>
-    </>
-  )
 
   const body = loading ? (
     <LoadingState message="Loading barber reports…" />
@@ -172,18 +152,5 @@ export default function BarberReports({ embedded = false }) {
     </>
   )
 
-  if (embedded) return <>{body}{report && <div className="br-export"><button className="g-button" onClick={exportCsv}>Export CSV</button></div>}</>
-
-  return (
-    <div className="ws-section barber">
-      <SectionHeader
-        title="Barber Reports"
-        subtitle="Track daily appointments, client volume, and top-performing services."
-        tabs={BARBER_TABS}
-        currentTab="#barber-reports"
-        actions={headerActions}
-      />
-      {body}
-    </div>
-  )
+  return <>{body}{report && <div className="br-export"><button className="g-button" onClick={exportCsv}>Export CSV</button></div>}</>
 }

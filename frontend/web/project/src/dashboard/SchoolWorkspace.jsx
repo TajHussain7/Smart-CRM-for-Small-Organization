@@ -373,7 +373,7 @@ function SharedReports({ initial }) {
           </button>
         }
       />
-      {section === 'School' ? <SchoolReports /> : section === 'Gym' ? <GymReport /> : <BarberReports embedded />}
+      {section === 'School' ? <SchoolReports /> : section === 'Gym' ? <GymReport /> : <BarberReports />}
     </div>
   )
 }

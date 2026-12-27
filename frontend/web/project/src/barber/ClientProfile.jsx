@@ -8,7 +8,6 @@ const BARBER_TABS = [
   { id: '#barber-clients', href: '#barber-clients', label: 'Clients', icon: 'people' },
   { id: '#barber-appointments', href: '#barber-appointments', label: 'Appointments', icon: 'calendar' },
   { id: '#barber-payments', href: '#barber-payments', label: 'Record Service', icon: 'wallet' },
-  { id: '#barber-reports', href: '#barber-reports', label: 'Reports', icon: 'reports' },
 ]
 
 export default function ClientProfile({ clientId }) {
