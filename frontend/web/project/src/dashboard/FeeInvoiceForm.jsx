@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { getInvoices, generateInvoices, recordPayment } from '../api/school.js'
 import { useStudents } from './students-store'
+import { outstandingInvoices, withInvoiceStatus } from './fee-status'
 import { studentGrades } from './student-fields'
 import Icon from '../components/Icon'
 import { SectionHeader, LoadingState, ErrorState, EmptyState, StatusText } from '../components/WorkspaceUI'
@@ -74,7 +75,7 @@ export default function FeeInvoiceForm() {
 
   const trimmed = query.trim().toLowerCase()
 
-  const filteredStudents = students.filter(s => {
+  const filteredStudents = withInvoiceStatus(students, invoices).filter(s => {
     if (filterGrade && s.grade !== filterGrade) return false
     if (filterSection && s.section !== filterSection) return false
     if (filterStatus && String(s.status || '').toUpperCase() !== filterStatus) return false
@@ -95,7 +96,7 @@ export default function FeeInvoiceForm() {
     return true
   })
 
-  const pendingInvoices = invoices.filter(i => i.status !== 'PAID')
+  const pendingInvoices = outstandingInvoices(invoices)
 
   const totalBilled = invoices.reduce((sum, i) => sum + (Number(i.amountDue) || 0), 0)
   const totalCollected = invoices.reduce((sum, i) => sum + (Number(i.amountPaid) || 0), 0)
@@ -531,7 +532,7 @@ export default function FeeInvoiceForm() {
                     <td>{student.id}</td>
                     <td>{student.grade}</td>
                     <td>{student.section || 'A'}</td>
-                    <td><StatusText status={student.status} /></td>
+                    <td><StatusText status={student.status} /> <small>{student.feePeriod}</small></td>
                     <td>
                       <a className="ws-text-btn" href={`#student/${encodeURIComponent(student._id || student.id)}`}>
                         View profile →

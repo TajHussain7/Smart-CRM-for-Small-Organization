@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import Icon from '../components/Icon'
 import { SectionHeader, LoadingState, ErrorState, EmptyState } from '../components/WorkspaceUI'
-import { getSchoolDashboard, getStudents, getPayments } from '../api/school.js'
+import { getSchoolDashboard, getStudents, getPayments, getInvoices } from '../api/school.js'
+import { outstandingInvoices } from './fee-status'
 import { getSessions } from '../api/gym.js'
 import { useBookings } from '../barber/barber-bookings-store'
 import './dashboard.css'
@@ -127,6 +128,7 @@ export default function SchoolDashboard() {
   const [selectedPoint, setSelectedPoint] = useState(5)
   const [expanded, setExpanded] = useState(false)
   const [summary, setSummary] = useState(null)
+  const [pendingInvoices, setPendingInvoices] = useState(null)
   const [payments, setPayments] = useState([])
   const [students, setStudents] = useState([])
   const [sessionCount, setSessionCount] = useState(null)
@@ -136,9 +138,10 @@ export default function SchoolDashboard() {
 
   useEffect(() => {
     let active = true
-    Promise.allSettled([getSchoolDashboard(), getPayments(), getStudents(), getSessions()])
-      .then(([dashRes, payRes, stuRes, sessRes]) => {
+    Promise.allSettled([getSchoolDashboard(), getPayments(), getStudents(), getSessions(), getInvoices()])
+      .then(([dashRes, payRes, stuRes, sessRes, invoiceRes]) => {
         if (!active) return
+        setPendingInvoices(invoiceRes.status === 'fulfilled' ? outstandingInvoices(invoiceRes.value).length : null)
         if (dashRes.status === 'fulfilled') {
           setSummary(dashRes.value)
           setError('')
@@ -168,7 +171,6 @@ export default function SchoolDashboard() {
 
   const totalStudents = summary?.totalStudents ?? 0
   const monthlyCollection = summary?.fees?.monthlyCollection ?? 0
-  const pendingInvoices = summary?.fees?.pendingInvoices ?? 0
   const todayClasses = summary?.today?.classes ?? []
   const activeBarberCount = bookings.filter(b => b.status !== 'Cancelled').length
 
@@ -231,11 +233,11 @@ export default function SchoolDashboard() {
             </article>
             <article className="ws-kpi-card">
               <div className="ws-kpi-top">
-                <span className="ws-kpi-label">Pending Invoices</span>
+                <span className="ws-kpi-label">Pending Invoices · All months</span>
                 <Icon name="alerts" size={18} />
               </div>
               <strong className={`ws-kpi-value${pendingInvoices > 0 ? ' danger' : ''}`}>
-                {pendingInvoices.toLocaleString()}
+                {pendingInvoices?.toLocaleString() ?? 'Unavailable'}
               </strong>
               <a className="ws-kpi-link" href="#school-fees">Record payment →</a>
             </article>
