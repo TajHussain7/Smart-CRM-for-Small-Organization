@@ -1,0 +1,189 @@
+/* OTP Verification, Forgot Password & Reset Password flows */
+.auth-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  color: #4b5563;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 0;
+  margin: 0 0 22px;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+.auth-back-btn:hover {
+  color: #064bcb;
+}
+
+.auth-step-pill {
+  display: inline-block;
+  padding: 4px 10px;
+  margin-bottom: 12px;
+  border-radius: 999px;
+  background: #eef4ff;
+  border: 1px solid #c7dbff;
+  color: #064bcb;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
+.auth-email-highlight {
+  color: #1f2937;
+  word-break: break-word;
+}
+
+.otp-card,
+.forgot-card,
+.reset-card,
+.reset-success-card {
+  max-width: 440px;
+}
+
+.otp-form {
+  margin-top: 24px !important;
+}
+
+.otp-timer-row {
+  display: flex;
+  justify-content: flex-start;
+  margin-bottom: 14px;
+}
+
+.otp-expiry-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #f0f5ff;
+  border: 1px solid #d0e0ff;
+  color: #064bcb;
+}
+.otp-expiry-badge.is-warning {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #92400e;
+}
+.otp-expiry-badge.is-expired {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.otp-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.auth-shell .otp-box {
+  height: 58px !important;
+  text-align: center;
+  font-size: 24px !important;
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: #09265b !important;
+  background: #f9fbff !important;
+  border: 1.5px solid #cbd5e1 !important;
+  border-radius: 10px;
+  padding: 0;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.auth-shell .otp-box.is-filled {
+  border-color: #064bcb !important;
+  background: #f0f5ff !important;
+}
+
+.auth-shell .otp-box:focus {
+  outline: none;
+  border-color: #064bcb !important;
+  box-shadow: 0 0 0 3px rgba(6, 75, 203, 0.15);
+  background: #ffffff !important;
+}
+
+.auth-shell .otp-box:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.otp-grid.has-error .otp-box {
+  border-color: #dc2626 !important;
+  background: #fef2f2 !important;
+}
+
+.otp-helper-text {
+  font-size: 12px;
+  line-height: 1.55;
+  color: #6b7689;
+  margin: 0 0 22px;
+}
+
+.otp-resend-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 20px;
+  font-size: 13px;
+  color: #6b7689;
+}
+
+.otp-resend-btn {
+  font-size: 13px !important;
+  cursor: pointer;
+}
+.otp-resend-btn:disabled {
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
+.auth-success-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #dcfce7;
+  border: 2px solid #86efac;
+  color: #15803d;
+  font-size: 28px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  margin-bottom: 20px;
+}
+
+.auth-success-cta {
+  margin-top: 26px !important;
+}
+
+.auth-inline-action {
+  margin-top: 12px;
+}
+
+.primary:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .otp-grid {
+    gap: 7px;
+  }
+  .auth-shell .otp-box {
+    height: 50px !important;
+    font-size: 20px !important;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
