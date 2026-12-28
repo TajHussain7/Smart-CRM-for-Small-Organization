@@ -39,3 +39,14 @@ export async function retryAlert(id) {
   });
 }
 
+export async function getNotificationSettings() {
+  return request('/alerts/settings');
+}
+
+export async function updateNotificationSettings(payload) {
+  return request('/alerts/settings', {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+

@@ -3,11 +3,17 @@ import { connectDB } from "./database/connection";
 import { env } from "./config/env";
 import { scheduleOverdueInvoicesJob } from "./jobs/markOverdueInvoices.job";
 import { schedulePendingAlertsJob } from "./jobs/sendPendingAlerts.job";
+import { scheduleFeeRemindersJob } from "./jobs/queueFeeReminders.job";
+import { scheduleMembershipRemindersJob } from "./jobs/queueMembershipReminders.job";
+import { scheduleAppointmentRemindersJob } from "./jobs/queueAppointmentReminders.job";
 
 const startServer = async () => {
   await connectDB();
   scheduleOverdueInvoicesJob();
   schedulePendingAlertsJob();
+  scheduleFeeRemindersJob();
+  scheduleMembershipRemindersJob();
+  scheduleAppointmentRemindersJob();
   app.listen(env.port, () => {
     console.log(`Server running at http://localhost:${env.port}`);
   });

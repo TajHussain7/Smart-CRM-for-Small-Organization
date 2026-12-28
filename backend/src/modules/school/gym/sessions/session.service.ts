@@ -2,6 +2,7 @@ import { TrainingSession } from "./session.model";
 import { assertFacilityAccess } from "../../facilities/facilityAccess.service";
 import { AppointmentStatus } from "../../../../common/constants/appointmentStatus";
 import { ConflictError, NotFoundError, BadRequestError } from "../../../../common/errors";
+import { cancelPendingNotifications } from "../../../notifications/notificationQueue.service";
 
 const SLOT_BUFFER_MINUTES = 45; // gym session barber se lambi hoti hai
 const STUDENT_FIELDS = "name studentId classLevel section guardianName guardianPhone";
@@ -86,5 +87,19 @@ export const updateSessionStatus = async (
 
   session.status = newStatus;
   await session.save();
+
+  if (
+    newStatus === AppointmentStatus.CANCELLED ||
+    newStatus === AppointmentStatus.COMPLETED ||
+    newStatus === AppointmentStatus.NO_SHOW
+  ) {
+    await cancelPendingNotifications(
+      workspaceId,
+      "gym_session",
+      session._id,
+      `Cancelled: session marked ${newStatus}`
+    );
+  }
+
   return session;
 };

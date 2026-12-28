@@ -13,3 +13,5 @@ export { Appointment } from "../../modules/school/barber/appointments/appointmen
 export { Client } from "../../modules/school/barber/clients/client.model";
 export { BarberService } from "../../modules/school/barber/services/service.model";
 export { BarberAppointment } from "../../modules/school/barber/bookings/booking.model";
+export { Notification } from "../../modules/notifications/notification.model";
+export { NotificationSettings } from "../../modules/notifications/notificationSettings.model";

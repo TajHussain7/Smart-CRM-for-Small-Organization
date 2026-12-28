@@ -7,6 +7,10 @@ import {
   markAllAlertsRead,
   retryAlert,
 } from "./alert.service";
+import {
+  getNotificationSettingsResponse,
+  updateNotificationSettingsForWorkspace,
+} from "./notificationSettings.service";
 import { NotificationStatus } from "../../common/constants/notificationStatus";
 
 export const listAlerts = async (
@@ -86,6 +90,39 @@ export const retryAlertById = async (
     const workspaceId = req.user!.workspaceId;
     const alert = await retryAlert(workspaceId, req.params.id as string);
     return sendSuccess(res, 200, "Alert retry initiated", alert);
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const getSettings = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const data = await getNotificationSettingsResponse(
+      req.user!.workspaceId,
+      req.user!.userId
+    );
+    return sendSuccess(res, 200, "Notification settings fetched", data);
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const updateSettings = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const data = await updateNotificationSettingsForWorkspace(
+      req.user!.workspaceId,
+      req.user!.userId,
+      req.body
+    );
+    return sendSuccess(res, 200, "Notification settings updated", data);
   } catch (err) {
     next(err);
   }

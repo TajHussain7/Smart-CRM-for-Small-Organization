@@ -2,7 +2,7 @@ import { NotificationPayload, NotificationResult } from "./notification.types";
 
 /**
  * Mock notification provider — logs to console, returns success.
- * Used in development or when NOTIFICATION_PROVIDER=mock
+ * Used in development or when WHATSAPP_NOTIFICATION_PROVIDER=mock
  */
 export const sendMockNotification = async (
   payload: NotificationPayload
