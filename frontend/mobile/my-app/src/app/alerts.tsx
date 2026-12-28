@@ -1,20 +1,119 @@
-import AccountButton from '@/components/account-button';
-import { SchoolBottomNav, SchoolMenuButton } from '@/components/school/school-navigation';
-import { Text, TextInput } from '@/components/responsive-text';
+import { ReminderSettings } from '@/components/reminder-settings';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import { useAlerts, markAlertRead, retryAlert } from '../components/alerts-store';
+import { View, Pressable } from 'react-native';
+import { alerts, save } from '@/api/workspace';
+import { Text, TextInput } from '@/components/responsive-text';
+import { useLive } from '@/components/live-data';
+import { Select, WorkspacePage, ui } from '@/components/workspace-ui';
+
 export default function AlertsScreen() {
-  const module = 'school';
-  const allowed = true;
-  const types=['Fee Reminder','Appointment Reminder'];
-  const entries=useAlerts().filter(e=>types.includes(e.type));
-  const [status,setStatus]=useState('Pending'),[type,setType]=useState('All Types'),[search,setSearch]=useState(''),[searching,setSearching]=useState(false);
-  const live=entries.filter(e=>!e.sample),sent=live.filter(e=>e.status==='Sent').length,visible=entries.filter(e=>e.status===status&&(type==='All Types'||e.type===type)&&`${e.recipient} ${e.contact} ${e.message} ${e.module}`.toLowerCase().includes(search.toLowerCase()));
-  if(!allowed)return <SafeAreaView style={s.safe}><View style={s.content}><Text style={s.heading}>Module not enabled</Text><Pressable onPress={()=>router.replace('/school-dashboard')}><Text>Back to School workspace</Text></Pressable></View></SafeAreaView>;
-  return <SafeAreaView style={s.safe}><View style={s.header}>{module==='school'&&<SchoolMenuButton/>}<Text style={s.heading}>Workspace Alerts</Text><AccountButton/><Pressable accessibilityRole="button" accessibilityLabel="Search alerts" onPress={()=>setSearching(!searching)}><Ionicons name="search" size={22} color="#65728a"/></Pressable></View><ScrollView contentContainerStyle={s.content}>{searching&&<TextInput accessibilityLabel="Search alerts" style={s.input} placeholder="Search recipients or messages…" value={search} onChangeText={setSearch}/>}<View style={s.tabs}>{['Sent','Pending','Failed'].map(value=><Pressable key={value} accessibilityRole="tab" accessibilityState={{selected:status===value}} style={[s.tab,status===value&&s.tabActive]} onPress={()=>setStatus(value)}><Text style={s.small}>{value}</Text></Pressable>)}</View><View style={s.row}><View style={s.metric}><Ionicons name="send" color="#0755d7" size={21}/><Text style={s.number}>{sent}</Text><Text style={s.small}>Total Sent</Text></View><View style={s.metric}><Ionicons name="time" color="#007f91" size={21}/><Text style={s.number}>{live.filter(e=>e.status==='Pending').length}</Text><Text style={s.small}>Pending</Text></View></View><View style={s.delivery}><Text style={s.whiteTitle}>Delivery Rate</Text><Text style={s.white}>— No live delivery receipts yet</Text></View><Text style={s.small}>Session demo · New alerts stay Pending until a backend is connected. Sample entries are examples.</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.filters}>{['All Types',...types].map(value=><Pressable key={value} accessibilityRole="button" accessibilityState={{selected:type===value}} style={[s.chip,type===value&&s.chipActive]} onPress={()=>setType(value)}><Text style={[s.small,type===value&&{color:'white'}]}>{value}</Text></Pressable>)}</ScrollView>{visible.map(entry=><View style={[s.card,entry.read&&{backgroundColor:'#f8fafc'}]} key={entry.id}><View style={[s.icon,{backgroundColor:entry.type==='Fee Reminder'?'#ffdfdf':entry.type==='Membership Reminder'?'#e0eff1':'#dce5ff'}]}><Ionicons name={entry.type==='Fee Reminder'?'cash-outline':entry.type==='Membership Reminder'?'card-outline':'calendar'} size={23} color={entry.type==='Fee Reminder'?'#df6262':entry.type==='Membership Reminder'?'#007b89':'#0755d7'}/></View><View style={s.body}><View style={s.cardHeading}><Text style={s.title}>{entry.type}</Text><Text style={s.date}>{new Date(entry.createdAt).toLocaleDateString()}</Text></View><Text style={s.message}>{entry.message}</Text><Text style={s.small}>To: {entry.recipient} · {entry.contact}</Text><View style={s.meta}><Text style={[s.badge,entry.status==='Failed'&&{backgroundColor:'#ffdddd',color:'#c84e55'}]}>{entry.status.toUpperCase()}</Text><Text style={s.date}>{entry.module.toUpperCase()} · {entry.channel}</Text>{entry.sample&&<Text style={s.date}>Sample</Text>}</View><View style={s.meta}>{entry.status==='Failed'&&<Pressable accessibilityRole="button" onPress={()=>retryAlert(entry.id)}><Text style={s.link}>Retry in demo</Text></Pressable>}<Pressable accessibilityRole="button" disabled={entry.read} onPress={()=>markAlertRead(entry.id)}><Text style={s.link}>{entry.read?'Read':'Mark read'}</Text></Pressable></View></View></View>)}{!visible.length&&<Text style={s.message}>No alerts match these filters.</Text>}</ScrollView>{module==='school'?<SchoolBottomNav active="Alerts"/>:(<View style={s.nav}><Pressable accessibilityRole="link" onPress={()=>router.replace('/school-dashboard')}><Ionicons name="grid-outline" size={21} color="#68768b"/><Text style={s.small}>Dashboard</Text></Pressable><View style={s.activeNav}><Ionicons name="notifications" size={21} color="white"/><Text style={s.white}>Alerts</Text></View></View>)}</SafeAreaView>;
+  const { data, feedback, control, submit, saving } = useLive(alerts);
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('All');
+  const [settings, setSettings] = useState(false);
+  const [type, setType] = useState('All');
+  const rows = data?.filter(
+    (a) =>
+      (status === 'All' || status === a.status) &&
+      (type === 'All' || type === a.type) &&
+      [a.message, a.contact, a.recipient, a.channel]
+        .join(' ')
+        .toLowerCase()
+        .includes(search.trim().toLowerCase()),
+  );
+  return (
+    <WorkspacePage title="Workspace Alerts" active="Alerts" control={control}>
+      {feedback}
+      <Pressable
+        style={ui.input}
+        onPress={() => setSettings((value) => !value)}
+      >
+        <Text>
+          {settings ? 'Close reminder settings' : 'Reminder settings'}
+        </Text>
+      </Pressable>
+      {settings && <ReminderSettings />}
+      <TextInput
+        style={ui.input}
+        placeholder="Search alerts"
+        value={search}
+        onChangeText={setSearch}
+      />
+      <Select
+        label="Status"
+        value={status}
+        onChange={setStatus}
+        options={[
+          'All',
+          'PENDING',
+          'PROCESSING',
+          'SENT',
+          'FAILED',
+          'CANCELLED',
+        ].map((value) => ({ value, label: value }))}
+      />
+      <Select
+        label="Type"
+        value={type}
+        onChange={setType}
+        options={['All', ...new Set(data?.map((a) => a.type))].map((value) => ({
+          value,
+          label: value,
+        }))}
+      />
+      {data?.some((a) => !a.read) && (
+        <Pressable
+          disabled={saving}
+          onPress={() =>
+            submit(
+              () => save('/alerts/mark-all-read', {}, 'PATCH'),
+              'All alerts marked as read.',
+            )
+          }
+        >
+          <Text>Mark all as read</Text>
+        </Pressable>
+      )}
+      {rows?.length === 0 && <Text>No matching alerts.</Text>}
+      {rows?.map((a) => (
+        <View key={a._id} style={ui.card}>
+          <Text style={{ fontWeight: '700' }}>
+            {a.type} · {a.status}
+          </Text>
+          <Text>
+            {a.recipient} · {a.channel}
+          </Text>
+          <Text>{a.message}</Text>
+          <Text style={ui.note}>{new Date(a.createdAt).toLocaleString()}</Text>
+          {!a.read && (
+            <Pressable
+              disabled={saving}
+              onPress={() =>
+                submit(
+                  () => save('/alerts/' + a._id + '/read', {}, 'PATCH'),
+                  'Marked as read.',
+                )
+              }
+            >
+              <Text>Mark as read</Text>
+            </Pressable>
+          )}
+          {a.status === 'FAILED' && (
+            <Pressable
+              disabled={saving}
+              style={ui.button}
+              onPress={() =>
+                submit(
+                  () => save('/alerts/' + a._id + '/retry', {}),
+                  'Retry requested.',
+                )
+              }
+            >
+              <Text style={ui.white}>Retry</Text>
+            </Pressable>
+          )}
+        </View>
+      ))}
+    </WorkspacePage>
+  );
 }
-const s=StyleSheet.create({safe:{flex:1,backgroundColor:'#f7f9fc'},header:{padding:18,flexDirection:'row',alignItems:'center',gap:16,borderBottomWidth:1,borderColor:'#e4e9f1'},heading:{fontSize:19,fontWeight:'600',color:'#0755d7',flex:1},content:{padding:16,gap:14},input:{padding:13,borderWidth:1,borderColor:'#d5deec',backgroundColor:'white',borderRadius:8},tabs:{flexDirection:'row',padding:4,backgroundColor:'#eef2f7',borderRadius:9},tab:{flex:1,alignItems:'center',padding:10,borderRadius:7},tabActive:{backgroundColor:'white'},small:{fontSize:10,lineHeight:15,color:'#758198'},row:{flexDirection:'row',gap:12},metric:{flex:1,borderWidth:1,borderColor:'#d7dfed',borderRadius:9,backgroundColor:'white',padding:14},number:{fontSize:28,fontWeight:'700',color:'#253341'},delivery:{backgroundColor:'#2460ed',padding:17,borderRadius:9,gap:5},whiteTitle:{fontSize:17,color:'white'},white:{fontSize:10,color:'white'},filters:{gap:7},chip:{borderWidth:1,borderColor:'#dce3ee',borderRadius:18,paddingHorizontal:12,paddingVertical:7},chipActive:{backgroundColor:'#0755d7',borderColor:'#0755d7'},card:{padding:14,backgroundColor:'white',borderWidth:1,borderColor:'#d8e1ee',borderRadius:9,flexDirection:'row',gap:12},icon:{padding:10,borderRadius:9,alignSelf:'flex-start'},body:{flex:1},cardHeading:{flexDirection:'row',justifyContent:'space-between',gap:6,flexWrap:'wrap'},title:{fontSize:13,fontWeight:'600',color:'#293441'},date:{fontSize:9,color:'#8b96a6'},message:{fontSize:12,lineHeight:18,color:'#64738a',marginVertical:8},meta:{flexDirection:'row',alignItems:'center',gap:9,flexWrap:'wrap',marginTop:9},badge:{fontSize:8,fontWeight:'600',backgroundColor:'#e6edff',color:'#4c6fa8',padding:4,borderRadius:3},link:{fontSize:10,color:'#0755d7'},nav:{flexDirection:'row',justifyContent:'space-around',padding:10,backgroundColor:'white',borderTopWidth:1,borderColor:'#e2e7ef'},activeNav:{backgroundColor:'#2460ed',borderRadius:20,paddingHorizontal:20,paddingVertical:5,alignItems:'center'}});
