@@ -3,13 +3,13 @@ import AccountButton from '../account-button';
 import { RevenueChart, StudentGrowth } from './school-analytics';
 import Icon from './school-icon';
 import { SchoolBottomNav } from '@/components/school/school-navigation';
-import { Text } from '@/components/responsive-text';
+import { Text, useCompactLayout } from '@/components/responsive-text';
 import WorkspaceMenu from '../workspace-menu';
 import { useWorkspace } from '../workspace-store';
 import { useRef, useState } from 'react';
 import type { ComponentRef } from 'react';
 import { router } from 'expo-router';
-import { useWindowDimensions, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import data from './demo-data.json';
 
@@ -18,8 +18,7 @@ const blue = '#0050d5';
 const sections: Record<string, string[]> = data.sections;
 
 export default function SchoolDashboard() {
-  const { width, fontScale } = useWindowDimensions();
-  const compact = width < 360 || fontScale > 1.3;
+  const compact = useCompactLayout();
   const workspace = useWorkspace();
   const [period, setPeriod] = useState<'monthly' | 'weekly'>('monthly');
   const [selected, setSelected] = useState(5);

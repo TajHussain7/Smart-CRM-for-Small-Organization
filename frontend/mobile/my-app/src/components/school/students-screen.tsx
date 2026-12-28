@@ -44,7 +44,7 @@ export default function StudentsScreen() {
   function clear() { setQuery(''); setGrade('All'); setStatus('All'); }
   function openAdd() { router.push('/admission'); }
   return <SafeAreaView style={s.safe}>
-    <View style={s.header}><SchoolMenuButton/><Pressable accessibilityRole="button" accessibilityLabel="Back to dashboard" style={s.iconButton} onPress={() => router.replace('./school-dashboard')}><Icon name="back" color="#414b56" /></Pressable><Text accessibilityRole="header" style={s.title}>School Management</Text><AccountButton/></View>
+    <View style={s.header}><SchoolMenuButton/><Text accessibilityRole="header" style={s.title}>School Management</Text><AccountButton/></View>
     <FlatList data={filtered} keyExtractor={item => item.id} keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}
       ListHeaderComponent={<>
         <View style={s.search}><Icon name="search" color="#687185" size={21} /><TextInput accessibilityLabel="Search students by name or ID" style={s.searchInput} placeholder="Search students by name or ID..." placeholderTextColor="#7e879b" value={query} onChangeText={setQuery} autoCorrect={false} autoCapitalize="none" clearButtonMode="while-editing" /></View>

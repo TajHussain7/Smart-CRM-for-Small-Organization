@@ -1,7 +1,7 @@
-import { Text } from '@/components/responsive-text';
+import { Text, useCompactLayout } from '@/components/responsive-text';
 import { useWorkspace, type GymFeature } from '../workspace-store';
 import React, { useState } from "react";
-import { useWindowDimensions, View, ScrollView, StyleSheet, Pressable, Modal } from 'react-native';
+import { View, ScrollView, StyleSheet, Pressable, Modal } from 'react-native';
 import { Image } from "expo-image";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -97,8 +97,7 @@ function GymIcon({
 // --------------------------------
 
 export default function GymDashboard() {
-  const { width, fontScale } = useWindowDimensions();
-  const compact = width < 360 || fontScale > 1.3;
+  const compact = useCompactLayout();
   const workspace = useWorkspace();
   const actionFeatures: Record<string, GymFeature> = { Members: "members", "Membership Renewal": "renewal", "Training Sessions": "training", Reports: "reports" };
   const actions = gymActions.filter(item => workspace.features.includes(actionFeatures[item.label]));
