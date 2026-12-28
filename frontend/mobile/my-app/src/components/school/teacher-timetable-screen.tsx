@@ -1,3 +1,4 @@
+import { RefreshButton } from '../mobile-ui';
 import {
   getTeachers,
   getSchedule,
@@ -188,16 +189,10 @@ export default function TeacherTimetableScreen({
           <Ionicons name="arrow-back" color="#0754d5" size={23} />
         </Pressable>
         <Text style={s.headerTitle}>Teacher Timetable</Text>
+        <RefreshButton busy={loading} onPress={() => setReload((r) => r + 1)} />
         <AccountButton />
       </View>
       <ScrollView contentContainerStyle={s.content}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Refresh"
-          onPress={() => setReload((r) => r + 1)}
-        >
-          <Text style={s.caption}>↻ Refresh</Text>
-        </Pressable>
         <Pressable
           accessibilityRole="button"
           style={s.teacher}
@@ -233,7 +228,7 @@ export default function TeacherTimetableScreen({
               setModal('schedule');
             }}
           >
-            <Text style={s.buttonText}>＋ Schedule Class</Text>
+            <Text style={s.buttonText}>Schedule Class</Text>
           </Pressable>
         </View>
         {teacher && (

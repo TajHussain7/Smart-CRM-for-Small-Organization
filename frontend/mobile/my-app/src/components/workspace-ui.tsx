@@ -1,4 +1,5 @@
-import AccountButton from './account-button';
+import { TopBar } from './mobile-ui';
+import { Ionicons } from '@expo/vector-icons';
 import { useState, type ReactNode } from 'react';
 import {
   Modal,
@@ -11,7 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from './responsive-text';
-import { SchoolBottomNav, SchoolMenuButton } from './school/school-navigation';
+import { SchoolBottomNav } from './school/school-navigation';
 export function WorkspacePage({
   title,
   children,
@@ -31,11 +32,11 @@ export function WorkspacePage({
         style={ui.safe}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <View style={ui.header}>
-          <SchoolMenuButton />
-          <Text style={ui.title}>{title}</Text>
-          <AccountButton />
-        </View>
+        <TopBar
+          title={title}
+          refresh={control?.props.onRefresh}
+          busy={control?.props.refreshing}
+        />
         <ScrollView
           refreshControl={control}
           keyboardShouldPersistTaps="handled"
@@ -74,12 +75,21 @@ export function Select({
         accessibilityRole="button"
         accessibilityLabel={label}
         accessibilityState={{ expanded: open }}
-        style={ui.input}
+        style={[
+          ui.input,
+          {
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 8,
+          },
+        ]}
         onPress={() => setOpen(true)}
       >
         <Text>
-          {options.find((o) => o.value === value)?.label || 'Select…'} ▾
+          {options.find((o) => o.value === value)?.label || 'Select…'}
         </Text>
+        <Ionicons name="chevron-down" size={17} color="#455d79" />
       </Pressable>
       <Modal
         visible={open}
@@ -104,7 +114,9 @@ export function Select({
                 >
                   <Text>
                     {o.label}
-                    {value === o.value ? ' ✓' : ''}
+                    {value === o.value && (
+                      <Ionicons name="checkmark" size={17} color="#0755d7" />
+                    )}
                   </Text>
                 </Pressable>
               ))}

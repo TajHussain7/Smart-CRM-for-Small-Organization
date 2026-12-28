@@ -1,3 +1,4 @@
+import { TopBar } from '../mobile-ui';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
@@ -49,6 +50,11 @@ export default function FeeManagementScreen() {
 
   return (
     <View style={{ flex: 1 }}>
+      <TopBar
+        title="Fee Management"
+        refresh={control.props.onRefresh}
+        busy={loading || saving}
+      />
       <ScrollView refreshControl={control} contentContainerStyle={ui.content}>
         {feedback}
         <Text style={ui.note}>

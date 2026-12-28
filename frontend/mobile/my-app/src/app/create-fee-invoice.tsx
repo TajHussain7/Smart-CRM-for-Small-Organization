@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
@@ -81,7 +82,9 @@ export default function CreateFeeInvoice() {
         </Pressable>
         <Text accessibilityLiveRegion="polite">{message}</Text>
         <Pressable onPress={() => router.replace('/fee-management')}>
-          <Text>View invoices →</Text>
+          <Text>
+            View invoices <Ionicons name="chevron-forward" size={16} />
+          </Text>
         </Pressable>
       </View>
     </WorkspacePage>

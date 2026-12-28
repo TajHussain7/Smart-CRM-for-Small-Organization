@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { AppState, Pressable, RefreshControl, View } from 'react-native';
+import { AppState, RefreshControl, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { onSessionChange } from '@/api/client';
 import { Text } from './responsive-text';
@@ -67,29 +67,21 @@ export function useLive<T>(load: () => Promise<T>) {
     }
   }
   const control = <RefreshControl refreshing={loading} onRefresh={refresh} />;
-  const feedback = (
-    <View>
-      <Pressable
-        accessibilityRole="button"
-        disabled={loading || saving}
-        onPress={refresh}
-        style={{ paddingVertical: 10, alignSelf: 'flex-end' }}
-      >
-        <Text style={{ color: '#0755d7' }}>
-          {loading ? 'Refreshing…' : saving ? 'Saving…' : '↻ Refresh'}
-        </Text>
-      </Pressable>
-      {!!notice && (
-        <Text accessibilityLiveRegion="polite" style={{ color: '#12634a' }}>
-          {notice}
-        </Text>
-      )}
-      {!!error && (
-        <Text accessibilityRole="alert" style={{ color: '#b42318' }}>
-          {error}
-        </Text>
-      )}
-    </View>
-  );
+  const feedback =
+    notice || error || saving ? (
+      <View>
+        {saving && <Text accessibilityLiveRegion="polite">Saving…</Text>}
+        {!!notice && (
+          <Text accessibilityLiveRegion="polite" style={{ color: '#12634a' }}>
+            {notice}
+          </Text>
+        )}
+        {!!error && (
+          <Text accessibilityRole="alert" style={{ color: '#b42318' }}>
+            {error}
+          </Text>
+        )}
+      </View>
+    ) : null;
   return { data, control, feedback, refresh, submit, saving, loading, error };
 }

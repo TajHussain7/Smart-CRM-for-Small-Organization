@@ -1,10 +1,14 @@
+import { Ionicons } from '@expo/vector-icons';
 import { studentGrades, classFeeStructure } from '@/api/students';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { Text, TextInput } from '@/components/responsive-text';
 import { WorkspacePage, Select, ui } from '@/components/workspace-ui';
-import { admitStudent, type Admission } from '@/components/school/admission-store';
+import {
+  admitStudent,
+  type Admission,
+} from '@/components/school/admission-store';
 
 const empty: Admission = {
   monthlyFee: '',
@@ -18,7 +22,7 @@ const empty: Admission = {
   guardian: '',
   email: '',
   phone: '',
-  address: ''
+  address: '',
 };
 
 const classes = studentGrades;
@@ -35,20 +39,26 @@ export default function AdmissionPage() {
   const calcFee = (grade: string, hasKinship: boolean) => {
     const base = classFeeStructure[grade]?.tuition;
     if (base === undefined) return '';
-    return String(hasKinship ? Math.round(base * 0.90) : base);
+    return String(hasKinship ? Math.round(base * 0.9) : base);
   };
 
   return (
     <WorkspacePage title="Student Admission">
-      <Text style={ui.note}>Admit a student for School and Gym facilities. Student ID is auto-generated upon admission.</Text>
+      <Text style={ui.note}>
+        Admit a student for School and Gym facilities. Student ID is
+        auto-generated upon admission.
+      </Text>
       <View style={ui.card}>
         <View style={{ gap: 8 }}>
-          <Text>Full Name<Text style={{ color: '#dc2626', fontWeight: '700' }}> *</Text></Text>
+          <Text>
+            Full Name
+            <Text style={{ color: '#dc2626', fontWeight: '700' }}> *</Text>
+          </Text>
           <TextInput
             accessibilityLabel="Full Name"
             style={ui.input}
             value={draft.name}
-            onChangeText={value => setDraft({ ...draft, name: value })}
+            onChangeText={(value) => setDraft({ ...draft, name: value })}
             placeholder="Full Name"
             autoCapitalize="words"
           />
@@ -57,8 +67,8 @@ export default function AdmissionPage() {
           label="Class"
           required
           value={draft.grade}
-          options={classes.map(value => ({ value, label: value }))}
-          onChange={grade => {
+          options={classes.map((value) => ({ value, label: value }))}
+          onChange={(grade) => {
             setDraft({ ...draft, grade, monthlyFee: calcFee(grade, kinship) });
           }}
         />
@@ -66,8 +76,8 @@ export default function AdmissionPage() {
           label="Section"
           required
           value={draft.section || ''}
-          options={sections.map(value => ({ value, label: value }))}
-          onChange={section => setDraft({ ...draft, section })}
+          options={sections.map((value) => ({ value, label: value }))}
+          onChange={(section) => setDraft({ ...draft, section })}
         />
         <View style={{ gap: 8 }}>
           <Text>Date of Birth</Text>
@@ -75,40 +85,46 @@ export default function AdmissionPage() {
             accessibilityLabel="Date of Birth"
             style={ui.input}
             value={draft.birthDate}
-            onChangeText={value => setDraft({ ...draft, birthDate: value })}
+            onChangeText={(value) => setDraft({ ...draft, birthDate: value })}
             placeholder="YYYY-MM-DD"
           />
         </View>
         <Select
           label="Gender"
           value={draft.gender}
-          options={genders.map(value => ({ value, label: value }))}
-          onChange={gender => setDraft({ ...draft, gender })}
+          options={genders.map((value) => ({ value, label: value }))}
+          onChange={(gender) => setDraft({ ...draft, gender })}
         />
         <Select
           label="Blood Group"
           value={draft.bloodGroup}
-          options={bloodGroups.map(value => ({ value, label: value }))}
-          onChange={bloodGroup => setDraft({ ...draft, bloodGroup })}
+          options={bloodGroups.map((value) => ({ value, label: value }))}
+          onChange={(bloodGroup) => setDraft({ ...draft, bloodGroup })}
         />
         <View style={{ gap: 8 }}>
-          <Text>Parent / Guardian<Text style={{ color: '#dc2626', fontWeight: '700' }}> *</Text></Text>
+          <Text>
+            Parent / Guardian
+            <Text style={{ color: '#dc2626', fontWeight: '700' }}> *</Text>
+          </Text>
           <TextInput
             accessibilityLabel="Parent / Guardian"
             style={ui.input}
             value={draft.guardian}
-            onChangeText={value => setDraft({ ...draft, guardian: value })}
+            onChangeText={(value) => setDraft({ ...draft, guardian: value })}
             placeholder="Parent or Guardian Name"
             autoCapitalize="words"
           />
         </View>
         <View style={{ gap: 8 }}>
-          <Text>Guardian Phone<Text style={{ color: '#dc2626', fontWeight: '700' }}> *</Text></Text>
+          <Text>
+            Guardian Phone
+            <Text style={{ color: '#dc2626', fontWeight: '700' }}> *</Text>
+          </Text>
           <TextInput
             accessibilityLabel="Guardian Phone"
             style={ui.input}
             value={draft.phone}
-            onChangeText={value => setDraft({ ...draft, phone: value })}
+            onChangeText={(value) => setDraft({ ...draft, phone: value })}
             placeholder="Guardian Phone"
             keyboardType="phone-pad"
           />
@@ -119,7 +135,9 @@ export default function AdmissionPage() {
             accessibilityLabel="Emergency Number"
             style={ui.input}
             value={draft.emergencyPhone}
-            onChangeText={value => setDraft({ ...draft, emergencyPhone: value })}
+            onChangeText={(value) =>
+              setDraft({ ...draft, emergencyPhone: value })
+            }
             placeholder="Emergency Contact Number"
             keyboardType="phone-pad"
           />
@@ -130,7 +148,7 @@ export default function AdmissionPage() {
             accessibilityLabel="Guardian Email"
             style={ui.input}
             value={draft.email}
-            onChangeText={value => setDraft({ ...draft, email: value })}
+            onChangeText={(value) => setDraft({ ...draft, email: value })}
             placeholder="guardian@example.com"
             keyboardType="email-address"
             autoCapitalize="none"
@@ -142,7 +160,7 @@ export default function AdmissionPage() {
             accessibilityLabel="Address"
             style={ui.input}
             value={draft.address}
-            onChangeText={value => setDraft({ ...draft, address: value })}
+            onChangeText={(value) => setDraft({ ...draft, address: value })}
             placeholder="Residential Address"
             autoCapitalize="words"
           />
@@ -150,7 +168,12 @@ export default function AdmissionPage() {
         <Pressable
           accessibilityRole="checkbox"
           accessibilityState={{ checked: kinship }}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 }}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 10,
+            paddingVertical: 6,
+          }}
           onPress={() => {
             const next = !kinship;
             setKinship(next);
@@ -169,12 +192,15 @@ export default function AdmissionPage() {
               justifyContent: 'center',
             }}
           >
-            {kinship && <Text style={{ color: 'white', fontSize: 13, fontWeight: '700' }}>✓</Text>}
+            {kinship && <Ionicons name="checkmark" size={17} color="white" />}
           </View>
           <Text>Kinship / Sibling Discount (10% off for year)</Text>
         </Pressable>
         <View style={{ gap: 8 }}>
-          <Text>Monthly Tuition Fee (Fixed by Class)<Text style={{ color: '#dc2626', fontWeight: '700' }}> *</Text></Text>
+          <Text>
+            Monthly Tuition Fee (Fixed by Class)
+            <Text style={{ color: '#dc2626', fontWeight: '700' }}> *</Text>
+          </Text>
           <TextInput
             accessibilityLabel="Monthly Tuition Fee"
             style={[ui.input, { backgroundColor: '#eef3fa', color: '#26354d' }]}
@@ -185,25 +211,44 @@ export default function AdmissionPage() {
           {!!draft.grade && !!classFeeStructure[draft.grade] && (
             <Text style={ui.note}>
               {kinship
-                ? `Base Tuition: Rs. ${classFeeStructure[draft.grade].tuition.toLocaleString()} · Kinship (10% off): -Rs. ${Math.round(classFeeStructure[draft.grade].tuition * 0.10).toLocaleString()} · Final Tuition: Rs. ${Number(draft.monthlyFee || 0).toLocaleString()}`
+                ? `Base Tuition: Rs. ${classFeeStructure[draft.grade].tuition.toLocaleString()} · Kinship (10% off): -Rs. ${Math.round(classFeeStructure[draft.grade].tuition * 0.1).toLocaleString()} · Final Tuition: Rs. ${Number(draft.monthlyFee || 0).toLocaleString()}`
                 : `Tuition: Rs. ${classFeeStructure[draft.grade].tuition.toLocaleString()} · Admission: Rs. ${classFeeStructure[draft.grade].admission.toLocaleString()} · Term: Rs. ${classFeeStructure[draft.grade].term.toLocaleString()} · Total Package: Rs. ${classFeeStructure[draft.grade].total.toLocaleString()}`}
             </Text>
           )}
         </View>
       </View>
-      {!!error && <Text accessibilityRole="alert" style={{ color: '#ba3442' }}>{error}</Text>}
+      {!!error && (
+        <Text accessibilityRole="alert" style={{ color: '#ba3442' }}>
+          {error}
+        </Text>
+      )}
       <Pressable
         style={ui.button}
         disabled={saving}
         onPress={async () => {
           if (saving) return;
-          setSaving(true); setError('');
-          try { const student = await admitStudent(draft); router.replace({ pathname: '/student/[id]', params: { id: student._id } }); }
-          catch (error) { setError(error instanceof Error ? error.message : 'Unable to admit student.'); }
-          finally { setSaving(false); }
+          setSaving(true);
+          setError('');
+          try {
+            const student = await admitStudent(draft);
+            router.replace({
+              pathname: '/student/[id]',
+              params: { id: student._id },
+            });
+          } catch (error) {
+            setError(
+              error instanceof Error
+                ? error.message
+                : 'Unable to admit student.',
+            );
+          } finally {
+            setSaving(false);
+          }
         }}
       >
-        <Text style={ui.white}>{saving ? 'Admitting...' : 'Admit Student'}</Text>
+        <Text style={ui.white}>
+          {saving ? 'Admitting...' : 'Admit Student'}
+        </Text>
       </Pressable>
     </WorkspacePage>
   );

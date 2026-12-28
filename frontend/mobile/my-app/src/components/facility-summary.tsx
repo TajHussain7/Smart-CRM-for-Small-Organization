@@ -1,51 +1,71 @@
-import { View, Pressable } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Text } from './responsive-text';
+import { Pressable, View, StyleSheet } from 'react-native';
 import type { overview } from '@/api/workspace';
-import { ui } from './workspace-ui';
+import { Text } from './responsive-text';
+import { u, blue, muted } from './mobile-ui';
+
 export default function FacilitySummary({
   records,
 }: {
-  records: Awaited<ReturnType<typeof overview>>;
+  records?: Awaited<ReturnType<typeof overview>>;
 }) {
-  const { students, training, appointments: bookings } = records;
+  const cards = [
+    {
+      label: 'Students',
+      count: records?.students.length,
+      icon: 'people-outline',
+      route: '/students',
+    },
+    {
+      label: 'Gym sessions',
+      count: records?.training.length,
+      icon: 'barbell-outline',
+      route: '/gym-training',
+    },
+    {
+      label: 'Barber visits',
+      count: records?.appointments.filter((b) => b.status !== 'CANCELLED')
+        .length,
+      icon: 'cut-outline',
+      route: '/barber/appointments',
+    },
+  ] as const;
   return (
-    <View style={[ui.card, { marginVertical: 16 }]}>
-      <Text style={ui.title}>Workspace Overview</Text>
-      <Text style={ui.note}>School · Gym · Barber</Text>
-      {[
-        {
-          label: 'Student records',
-          value: students.length,
-          path: '/students' as const,
-        },
-        {
-          label: 'Gym training sessions',
-          value: training.length,
-          path: '/gym-training' as const,
-        },
-        {
-          label: 'Barber appointments',
-          value: bookings.filter((b) => b.status !== 'CANCELLED').length,
-          path: '/barber/appointments' as const,
-        },
-      ].map((item) => (
+    <View style={[u.row, { alignItems: 'stretch' }]}>
+      {cards.map((item) => (
         <Pressable
           key={item.label}
-          style={{
-            flexDirection: 'row',
-            justifyContent: 'space-between',
-            paddingVertical: 10,
-            gap: 10,
-          }}
-          onPress={() => router.push(item.path)}
+          accessibilityRole="button"
+          accessibilityLabel={item.label + ', ' + (item.count ?? 'Loading')}
+          onPress={() => router.push(item.route)}
+          style={({ pressed }) => [
+            s.tile,
+            pressed && { backgroundColor: '#ebf3ff' },
+          ]}
         >
-          <Text>{item.label}</Text>
-          <Text style={{ color: '#0755d7', fontWeight: '700' }}>
-            {item.value} →
+          <View style={[u.row, { justifyContent: 'space-between' }]}>
+            <Ionicons name={item.icon} size={22} color={blue} />
+            <Ionicons name="chevron-forward" size={14} color={muted} />
+          </View>
+          <Text style={[u.heading, { flex: 0, fontSize: 23, marginTop: 9 }]}>
+            {item.count ?? '—'}
           </Text>
+          <Text style={[u.note, { fontSize: 13 }]}>{item.label}</Text>
         </Pressable>
       ))}
     </View>
   );
 }
+const s = StyleSheet.create({
+  tile: {
+    flex: 1,
+    paddingVertical: 13,
+    paddingHorizontal: 10,
+    borderRadius: 15,
+    borderWidth: 1,
+    borderColor: '#dce6f3',
+    backgroundColor: 'white',
+    gap: 3,
+  },
+});

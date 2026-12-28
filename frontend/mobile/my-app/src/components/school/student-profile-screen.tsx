@@ -1,3 +1,4 @@
+import { RefreshButton } from '../mobile-ui';
 import { Attendance } from './attendance';
 import { invoices, invoiceStatus, type Invoice } from '@/api/workspace';
 import { getStudent, deleteStudent, studentGrades } from '@/api/students';
@@ -83,7 +84,8 @@ export default function StudentProfileScreen({
           });
         })
         .catch((error) => {
-          if (isCurrent()) setLoadError(error.message || 'Unable to load student.');
+          if (isCurrent())
+            setLoadError(error.message || 'Unable to load student.');
         })
         .finally(() => {
           if (isCurrent()) setLoading(false);
@@ -158,15 +160,9 @@ export default function StudentProfileScreen({
           <Icon name="back" />
         </Pressable>
         <Text style={s.title}>Student Information</Text>
+        <RefreshButton busy={loading} onPress={() => setReload((r) => r + 1)} />
       </View>
       <ScrollView contentContainerStyle={s.content}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Refresh"
-          onPress={() => setReload((r) => r + 1)}
-        >
-          <Text style={s.note}>↻ Refresh</Text>
-        </Pressable>
         <View style={[s.card, s.hero]}>
           <View style={s.avatar}>
             <Text style={s.initials}>

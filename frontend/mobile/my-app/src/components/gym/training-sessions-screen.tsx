@@ -1,3 +1,4 @@
+import { RefreshButton } from '../mobile-ui';
 import { Text, TextInput } from '@/components/responsive-text';
 import { listStudents } from '@/api/students';
 import { sessions, staff, save } from '@/api/workspace';
@@ -51,7 +52,8 @@ const times = [
 ];
 
 export default function TrainingSessionsScreen() {
-  const { data, control, feedback, submit, saving } = useLive(training);
+  const { data, control, feedback, submit, saving, refresh, loading } =
+    useLive(training);
   const trainers = (data?.users ?? []).map((user) => ({
     id: user._id,
     name: user.name,
@@ -141,6 +143,7 @@ export default function TrainingSessionsScreen() {
             <Ionicons name="arrow-back" color="#0754d5" size={22} />
           </Pressable>
           <Text style={s.headerTitle}>School · Gym Module</Text>
+          <RefreshButton onPress={refresh} busy={loading || saving} />
           <AccountButton />
         </View>
         <ScrollView
@@ -160,7 +163,10 @@ export default function TrainingSessionsScreen() {
           </View>
           <View style={s.card}>
             <Pressable onPress={() => router.push('/gym-members')}>
-              <Text style={s.trainerName}>Gym Members &amp; Renewal →</Text>
+              <Text style={s.trainerName}>
+                Gym Members &amp; Renewal{' '}
+                <Ionicons name="chevron-forward" size={16} />
+              </Text>
             </Pressable>
             <Text style={s.section}>SELECT STUDENT</Text>
             <View style={s.inputWrap}>
