@@ -484,12 +484,6 @@ const s = StyleSheet.create({
   },
   paid: { color: '#287b4c', backgroundColor: '#d9fce6' },
   pending: { color: '#ba3442', backgroundColor: '#ffe1e4' },
-  sample: {
-    textAlign: 'center',
-    color: '#718097',
-    fontSize: 11,
-    marginVertical: 8,
-  },
   notice: {
     backgroundColor: '#e7f8ed',
     color: '#24633d',

@@ -1,4 +1,5 @@
-import { Image, Pressable } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Pressable } from 'react-native';
 import { router } from 'expo-router';
 import { useAccount } from './account-store';
 import { Text } from './responsive-text';
@@ -7,7 +8,7 @@ export default function AccountButton() {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Open profile settings"
+      accessibilityLabel="Open account"
       onPress={() => router.push('/settings')}
       style={{
         minWidth: 44,
@@ -17,11 +18,8 @@ export default function AccountButton() {
         marginLeft: 'auto',
       }}
     >
-      {account.photo ? (
-        <Image
-          source={{ uri: account.photo }}
-          style={{ width: 34, height: 34, borderRadius: 17 }}
-        />
+      {!account ? (
+        <Ionicons name="person-circle-outline" size={32} color="#0755d7" />
       ) : (
         <Text
           style={{

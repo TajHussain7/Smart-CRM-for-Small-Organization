@@ -30,7 +30,7 @@ export default function SchoolDashboard() {
   const pending = data?.bills.filter((i) => i.amountPaid < i.amountDue).length;
   return (
     <SafeAreaView style={u.safe}>
-      <TopBar title="Dashboard" refresh={refresh} busy={loading} />
+      <TopBar title="Smart CRM" refresh={refresh} busy={loading} />
       <ScrollView contentContainerStyle={u.content} refreshControl={control}>
         {feedback}
         <View style={[u.row, { marginBottom: 14 }]}>

@@ -30,26 +30,31 @@ const blue = '#064bcb';
 const passwordRules = [
   {
     id: 'length',
+    shortLabel: '8+ characters',
     label: 'At least 8 characters',
     test: (v: string) => v.length >= 8,
   },
   {
     id: 'upper',
+    shortLabel: 'Uppercase',
     label: 'At least one uppercase letter (A-Z)',
     test: (v: string) => /[A-Z]/.test(v),
   },
   {
     id: 'lower',
+    shortLabel: 'Lowercase',
     label: 'At least one lowercase letter (a-z)',
     test: (v: string) => /[a-z]/.test(v),
   },
   {
     id: 'number',
+    shortLabel: 'Number',
     label: 'At least one number (0-9)',
     test: (v: string) => /[0-9]/.test(v),
   },
   {
     id: 'special',
+    shortLabel: 'Symbol',
     label: 'At least one special character (!@#$%^&*)',
     test: (v: string) => /[^A-Za-z0-9]/.test(v),
   },
@@ -107,11 +112,47 @@ type FieldProps = {
   value: string;
   onChange: (value: string) => void;
   password?: boolean;
+  trackPassword?: boolean;
   email?: boolean;
   workspace?: boolean;
   required?: boolean;
   action?: React.ReactNode;
 };
+
+function PasswordTracker({ value }: { value: string }) {
+  const checks = passwordRules.map((rule) => ({
+    ...rule,
+    met: rule.test(value),
+  }));
+  const count = checks.filter((rule) => rule.met).length;
+
+  return (
+    <View style={s.passwordRules} pointerEvents="none">
+      <Text style={s.progressLabel} accessibilityLiveRegion="polite">
+        Password requirements · {count}/{checks.length}
+      </Text>
+      <View style={s.checks}>
+        {checks.map(({ id, met, label, shortLabel }) => (
+          <View
+            key={id}
+            accessible
+            accessibilityLabel={label + (met ? ', met' : ', not met')}
+            style={s.passwordRuleRow}
+          >
+            <Ionicons
+              name={met ? 'checkmark-circle' : 'ellipse-outline'}
+              size={15}
+              color={met ? '#15803d' : '#8792a7'}
+            />
+            <Text style={[s.passwordRuleText, met && s.passwordRuleMet]}>
+              {shortLabel}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
 
 function Field({
   label,
@@ -120,6 +161,7 @@ function Field({
   value,
   onChange,
   password,
+  trackPassword = false,
   email,
   workspace = false,
   required = true,
@@ -129,6 +171,7 @@ function Field({
   const [visible, setVisible] = useState(false);
   return (
     <View style={[s.field, workspace && s.workspaceField]}>
+      {trackPassword && focused && <PasswordTracker value={value} />}
       <View style={s.labelRow}>
         <Text style={[s.label, workspace && s.workspaceLabel]}>
           {label}
@@ -277,14 +320,7 @@ export default function AuthScreen({
       } else {
         const data = await login({ email: trimmedEmail, password }, remember);
         saveWorkspace(data.workspace.name);
-        saveAccount({
-          phone: '',
-          address: '',
-          bio: '',
-          photo: '',
-          name: data.user.name,
-          email: data.user.email,
-        });
+        saveAccount(data.user);
         router.replace('/school-dashboard');
       }
     } catch (error) {
@@ -323,14 +359,7 @@ export default function AuthScreen({
         true,
       );
       saveWorkspace(data.workspace.name);
-      saveAccount({
-        phone: '',
-        address: '',
-        bio: '',
-        photo: '',
-        name: data.user.name,
-        email: data.user.email,
-      });
+      saveAccount(data.user);
       router.replace('/school-dashboard');
     } catch (error) {
       if (error instanceof ApiError && error.code === 'OTP_EXPIRED')
@@ -710,27 +739,9 @@ export default function AuthScreen({
                   placeholder="Create a strong password"
                   value={newPassword}
                   onChange={setNewPassword}
+                  trackPassword
                   password
                 />
-                <View style={s.passwordRules} accessibilityLiveRegion="polite">
-                  {passwordRules.map((rule) => {
-                    const met = rule.test(newPassword);
-                    return (
-                      <View key={rule.id} style={s.passwordRuleRow}>
-                        <Ionicons
-                          name={met ? 'checkmark-circle' : 'ellipse-outline'}
-                          size={16}
-                          color={met ? '#15803d' : '#8792a7'}
-                        />
-                        <Text
-                          style={[s.passwordRuleText, met && s.passwordRuleMet]}
-                        >
-                          {rule.label}
-                        </Text>
-                      </View>
-                    );
-                  })}
-                </View>
                 <Field
                   workspace
                   label="Confirm Password"
@@ -882,6 +893,7 @@ export default function AuthScreen({
                 }
                 value={password}
                 onChange={setPassword}
+                trackPassword={workspace}
                 password
                 action={
                   !workspace && (
@@ -899,27 +911,6 @@ export default function AuthScreen({
                   )
                 }
               />
-              {workspace && (
-                <View style={s.passwordRules} accessibilityLiveRegion="polite">
-                  {passwordRules.map((rule) => {
-                    const met = rule.test(password);
-                    return (
-                      <View key={rule.id} style={s.passwordRuleRow}>
-                        <Ionicons
-                          name={met ? 'checkmark-circle' : 'ellipse-outline'}
-                          size={16}
-                          color={met ? '#15803d' : '#8792a7'}
-                        />
-                        <Text
-                          style={[s.passwordRuleText, met && s.passwordRuleMet]}
-                        >
-                          {rule.label}
-                        </Text>
-                      </View>
-                    );
-                  })}
-                </View>
-              )}
               {workspace && (
                 <View style={s.moduleSection}>
                   <Text style={s.label}>Included services</Text>
@@ -1047,17 +1038,24 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   passwordRules: {
-    gap: 6,
-    marginTop: -8,
-    marginBottom: 18,
+    position: 'absolute',
+    bottom: '100%',
+    left: 0,
+    right: 0,
+    marginBottom: 6,
+    gap: 8,
     padding: 12,
-    borderRadius: 8,
-    backgroundColor: '#f9fbff',
+    borderRadius: 12,
+    backgroundColor: '#ffffff',
     borderWidth: 1,
-    borderColor: '#e3e8f2',
+    borderColor: '#c6dafb',
+    elevation: 5,
+    boxShadow: '0 3px 12px rgba(20, 52, 106, 0.12)',
   },
-  passwordRuleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  passwordRuleText: { fontSize: 12, color: '#6b7689', flex: 1 },
+  progressLabel: { fontSize: 13, fontWeight: '600', color: blue },
+  checks: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  passwordRuleRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  passwordRuleText: { fontSize: 13, color: '#52647d' },
   passwordRuleMet: { color: '#15803d', fontWeight: '600' },
   moduleSection: { gap: 12, marginBottom: 22 },
   included: {

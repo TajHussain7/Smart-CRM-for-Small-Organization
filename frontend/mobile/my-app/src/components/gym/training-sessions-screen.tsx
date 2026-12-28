@@ -4,11 +4,12 @@ import { listStudents } from '@/api/students';
 import { sessions, staff, save } from '@/api/workspace';
 import { useLive } from '../live-data';
 import { StatusActions } from '../status-actions';
-import { SchoolBottomNav, SchoolMenuButton } from '../school/school-navigation';
+import { SchoolBottomNav } from '../school/school-navigation';
 import AccountButton from '../account-button';
 
 import { useState } from 'react';
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -51,6 +52,84 @@ const times = [
   '06:00 PM',
 ];
 
+function monthDays(year: number, month: number) {
+  const first = new Date(year, month, 1).getDay();
+  const count = new Date(year, month + 1, 0).getDate();
+  return Array.from({ length: first + count }, (_, i) =>
+    i < first ? null : new Date(year, month, i - first + 1),
+  );
+}
+
+function SessionCalendar({
+  selected,
+  onSelect,
+}: {
+  selected: Date | null;
+  onSelect: (day: Date) => void;
+}) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const [cursor, setCursor] = useState(() => selected ?? today);
+  const year = cursor.getFullYear();
+  const month = cursor.getMonth();
+  const canGoBack = new Date(year, month, 1) > today;
+  const changeMonth = (offset: number) => setCursor(new Date(year, month + offset, 1));
+
+  return (
+    <View style={s.calendar}>
+      <View style={s.monthRow}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Previous month"
+          disabled={!canGoBack}
+          style={s.monthButton}
+          onPress={() => changeMonth(-1)}
+        >
+          <Ionicons name="chevron-back" size={21} color={canGoBack ? '#0754d5' : '#c3ccda'} />
+        </Pressable>
+        <Text style={s.trainerName}>
+          {cursor.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Next month"
+          style={s.monthButton}
+          onPress={() => changeMonth(1)}
+        >
+          <Ionicons name="chevron-forward" size={21} color="#0754d5" />
+        </Pressable>
+      </View>
+      <View style={s.days}>
+        {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((name) => (
+          <View key={name} style={s.day}>
+            <Text style={s.trainerRole}>{name}</Text>
+          </View>
+        ))}
+        {monthDays(year, month).map((day, index) => {
+          if (!day) return <View key={index} style={s.day} />;
+          const active = selected?.getTime() === day.getTime();
+          const past = day < today;
+          return (
+            <Pressable
+              key={index}
+              accessibilityRole="button"
+              accessibilityLabel={day.toDateString()}
+              accessibilityState={{ selected: active, disabled: past }}
+              disabled={past}
+              style={[s.day, active && s.chosenDay]}
+              onPress={() => onSelect(day)}
+            >
+              <Text style={{ color: active ? 'white' : past ? '#99a5ba' : '#16355e' }}>
+                {day.getDate()}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 export default function TrainingSessionsScreen() {
   const { data, control, feedback, submit, saving, refresh, loading } =
     useLive(training);
@@ -73,12 +152,14 @@ export default function TrainingSessionsScreen() {
   const [studentId, setStudentId] = useState('');
   const [query, setQuery] = useState('');
   const student = studentList.find((item) => item.id === studentId);
-  const matchingStudents = studentList.filter((item) =>
-    `${item.name} ${item.studentCode}`
-      .toLowerCase()
-      .includes(query.trim().toLowerCase()),
-  );
-  const [date, setDate] = useState('');
+  const term = query.trim().toLowerCase();
+  const matchingStudents = term
+    ? studentList.filter((item) =>
+        (item.name + ' ' + item.studentCode).toLowerCase().includes(term),
+      )
+    : [];
+  const [date, setDate] = useState<Date | null>(null);
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [time, setTime] = useState('10:00 AM');
   const [trainer, setTrainer] = useState('');
   const [type, setType] = useState(types[0]);
@@ -89,18 +170,11 @@ export default function TrainingSessionsScreen() {
       setError('Select a student from student records.');
       return;
     }
-    const [month, day, year] = date.split('/').map(Number);
-    const parsed = new Date(year, month - 1, day);
-    if (
-      !/^\d{2}\/\d{2}\/\d{4}$/.test(date) ||
-      year < 1900 ||
-      parsed.getFullYear() !== year ||
-      parsed.getMonth() !== month - 1 ||
-      parsed.getDate() !== day
-    ) {
-      setError('Enter a valid date using MM/DD/YYYY.');
+    if (!date) {
+      setError('Select a session date.');
       return;
     }
+    const parsed = new Date(date.getTime());
     const [clock, period] = time.split(' ');
     const [hours, minutes] = clock.split(':').map(Number);
     parsed.setHours((hours % 12) + (period === 'PM' ? 12 : 0), minutes);
@@ -124,7 +198,7 @@ export default function TrainingSessionsScreen() {
         }),
       'Session booked.',
     );
-    if (ok) setDate('');
+    if (ok) setDate(null);
   }
   return (
     <SafeAreaView style={s.safe}>
@@ -133,16 +207,15 @@ export default function TrainingSessionsScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <View style={s.header}>
-          <SchoolMenuButton />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Back to Gym dashboard"
+            accessibilityLabel="Back to dashboard"
             style={s.back}
             onPress={() => router.replace('/school-dashboard')}
           >
             <Ionicons name="arrow-back" color="#0754d5" size={22} />
           </Pressable>
-          <Text style={s.headerTitle}>School · Gym Module</Text>
+          <Text style={s.headerTitle}>Training</Text>
           <RefreshButton onPress={refresh} busy={loading || saving} />
           <AccountButton />
         </View>
@@ -175,83 +248,101 @@ export default function TrainingSessionsScreen() {
                 placeholder="Search name or student ID"
                 style={s.input}
                 value={query}
-                onChangeText={setQuery}
+                onChangeText={(text) => {
+                  setQuery(text);
+                  setStudentId('');
+                }}
                 autoCapitalize="none"
               />
             </View>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={s.trainers}
-            >
-              {matchingStudents.map((item) => {
-                return (
-                  <Pressable
-                    key={item.id}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: item.id === studentId }}
-                    accessibilityLabel={`${item.name}, ${item.studentCode}`}
-                    style={[
-                      s.trainer,
-                      item.id === studentId && s.selectedTrainer,
-                    ]}
-                    onPress={() => {
-                      setStudentId(item.id);
-                      setError('');
-                    }}
-                  >
-                    <View
+            {matchingStudents.length > 0 && (
+              <ScrollView
+                keyboardShouldPersistTaps="handled"
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={s.trainers}
+              >
+                {matchingStudents.map((item) => {
+                  return (
+                    <Pressable
+                      key={item.id}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: item.id === studentId }}
+                      accessibilityLabel={`${item.name}, ${item.studentCode}`}
                       style={[
-                        s.avatar,
-                        item.id === studentId && s.selectedAvatar,
+                        s.trainer,
+                        item.id === studentId && s.selectedTrainer,
                       ]}
+                      onPress={() => {
+                        setStudentId(item.id);
+                        setQuery('');
+                        Keyboard.dismiss();
+                        setError('');
+                      }}
                     >
-                      <Text
+                      <View
                         style={[
-                          s.initials,
-                          item.id === studentId && { color: 'white' },
+                          s.avatar,
+                          item.id === studentId && s.selectedAvatar,
                         ]}
                       >
-                        {item.initials}
-                      </Text>
-                    </View>
-                    <View>
-                      <Text style={s.trainerName}>{item.name}</Text>
-                      <Text style={s.trainerRole}>
-                        {item.studentCode} · {item.planLabel}
-                      </Text>
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-            {!matchingStudents.length && (
+                        <Text
+                          style={[
+                            s.initials,
+                            item.id === studentId && { color: 'white' },
+                          ]}
+                        >
+                          {item.initials}
+                        </Text>
+                      </View>
+                      <View>
+                        <Text style={s.trainerName}>{item.name}</Text>
+                        <Text style={s.trainerRole}>
+                          {item.studentCode} · {item.planLabel}
+                        </Text>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            )}
+            {!!term && !matchingStudents.length && (
               <Text style={s.label}>No matching students.</Text>
             )}
             <Text style={s.label}>
               {student
                 ? `Selected: ${student.name} · ${student.studentCode}`
-                : 'Choose a student from student records.'}
+                : 'Search by name or ID to select a student.'}
             </Text>
           </View>
           <View style={s.card}>
             <Text style={s.section}>SELECT DATE & TIME</Text>
             <Text style={s.label}>Session Date</Text>
-            <View style={s.inputWrap}>
-              <TextInput
-                accessibilityLabel="Session date, MM/DD/YYYY"
-                style={s.input}
-                value={date}
-                placeholder="MM/DD/YYYY"
-                maxLength={10}
-                onChangeText={(value) => {
-                  setDate(value);
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={date ? 'Session date: ' + date.toDateString() : 'Select session date'}
+              accessibilityState={{ expanded: calendarOpen }}
+              style={s.inputWrap}
+              onPress={() => {
+                Keyboard.dismiss();
+                setCalendarOpen((open) => !open);
+              }}
+            >
+              <Text style={s.inputText}>
+                {date ? date.toDateString() : 'Select date'}
+              </Text>
+              <Ionicons name="calendar-outline" size={21} color="#0754d5" />
+            </Pressable>
+            {calendarOpen && (
+              <SessionCalendar
+                selected={date}
+                onSelect={(day) => {
+                  setDate(day);
+                  setCalendarOpen(false);
                   setError('');
                 }}
-                keyboardType="numbers-and-punctuation"
               />
-              <Ionicons name="calendar-outline" size={21} color="#717b90" />
-            </View>
+            )}
             <Text style={s.label}>Session Time</Text>
             <Pressable
               accessibilityRole="button"
@@ -426,6 +517,12 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  calendar: { marginBottom: 14, backgroundColor: '#f5f8fe', borderRadius: 14, padding: 4 },
+  monthRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  monthButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  days: { flexDirection: 'row', flexWrap: 'wrap' },
+  day: { width: '14.28%', minHeight: 40, alignItems: 'center', justifyContent: 'center' },
+  chosenDay: { backgroundColor: '#0754d5', borderRadius: 12 },
   headerTitle: { fontSize: 19, fontWeight: '600', color: '#0754d5' },
   content: {
     padding: 16,
@@ -552,7 +649,6 @@ const s = StyleSheet.create({
     boxShadow: '0 4px 8px #173e7130',
   },
   bookText: { color: 'white', fontSize: 18, fontWeight: '500' },
-  demo: { color: '#8793a8', fontSize: 10, textAlign: 'center' },
   notice: {
     padding: 14,
     borderRadius: 8,

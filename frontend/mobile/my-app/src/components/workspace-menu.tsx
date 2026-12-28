@@ -16,7 +16,7 @@ const destinations = [
   ['Record Barber Service', 'money', '/barber/payments'],
   ['Alerts', 'alerts', '/alerts'],
   ['Reports', 'reports', '/reports'],
-  ['Profile & Settings', 'profile', '/settings'],
+  ['Account', 'profile', '/settings'],
 ];
 export default function WorkspaceMenu({
   onClose,
