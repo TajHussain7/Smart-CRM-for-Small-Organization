@@ -1,4 +1,4 @@
-.school-shell { --school-blue: #0050d5; background: #f6f8fa; min-height: 100vh; color: #171b22; padding-bottom: 90px; }
+.school-shell { --school-blue: var(--color-primary); background: #f6f8fa; min-height: 100vh; color: #171b22; padding-bottom: 90px; }
 .school-shell button { font-family: inherit; }
 .school-header { height: 62px; background: #f8f9fb; border-bottom: 1px solid #e4e7ee; }
 .school-header-inner { max-width: 1160px; margin: auto; display: flex; align-items: center; height: 100%; padding: 0 20px; gap: 14px; }
@@ -29,7 +29,7 @@
 .school-bars { display: flex; gap: 8px; height: 290px; margin-top: 14px; }
 .school-bar-column { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-end; position: relative; border: 0; background: transparent; padding: 0; }
 .school-bar { display: block; position: relative; background: #cdddf8; border-radius: 2px 2px 0 0; }
-.school-bar-column.current .school-bar { background: #064bcb; }
+.school-bar-column.current .school-bar { background: var(--color-primary); }
 .school-bar-label { font-size: 10px; color: #717b8d; padding-top: 6px; text-align: left; }
 .school-tooltip { position: absolute; bottom: calc(100% - 4px); right: 0; background: #2d3237; color: white; border-radius: 4px; padding: 7px 8px; line-height: 1.35; font-size: 10px; text-align: left; z-index: 1; }
 .school-ring { position: relative; width: 180px; height: 180px; margin: 32px auto; }
@@ -40,7 +40,7 @@
 .school-legend { display: grid; gap: 14px; font-size: 14px; }
 .school-legend > div, .school-legend span { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .school-legend strong { font-weight: 500; }
-.school-legend i { height: 12px; width: 12px; border-radius: 50%; background: #0050d5; }
+.school-legend i { height: 12px; width: 12px; border-radius: 50%; background: var(--color-primary); }
 .school-legend > div:last-child i { background: #ebedef; }
 .school-schedule { margin-top: 30px; scroll-margin-top: 20px; }
 .school-link { color: var(--school-blue); background: none; border: 0; padding: 8px 0 8px 8px; font-size: 12px; }
@@ -54,13 +54,13 @@
 .school-nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; justify-content: center; gap: 60px; height: 64px; background: #f9fafc; border-top: 1px solid #e0e4eb; padding: 7px 20px; z-index: 5; }
 .school-nav button { width: 88px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; background: transparent; color: #51586a; font-size: 11px; border-radius: 24px; }
 .school-nav button.active { background: #2864ed; color: white; }
-.school-add { position: fixed; bottom: 98px; right: max(22px, calc((100vw - 1120px) / 2)); width: 58px; height: 58px; border: 0; border-radius: 16px; background: #064bcb; color: white; display: grid; place-items: center; box-shadow: 0 5px 14px #064bcb55; z-index: 4; }
+.school-add { position: fixed; bottom: 98px; right: max(22px, calc((100vw - 1120px) / 2)); width: 58px; height: 58px; border: 0; border-radius: 16px; background: var(--color-primary); color: white; display: grid; place-items: center; box-shadow: 0 5px 14px #064bcb55; z-index: 4; }
 .school-sample-note { text-align: center; color: #69758a; font-size: 11px; margin-top: 20px; }
 .school-dialog { color: #171b22; border: 1px solid #cdd2e3; border-radius: 16px; padding: 24px; width: min(440px, calc(100vw - 32px)); max-height: 85vh; box-shadow: 0 20px 80px #0003; }
 .school-dialog::backdrop { background: #12213a66; }
 .school-demo, .school-detail-note { font-size: 13px; color: #68758b; line-height: 1.6; }
 .school-menu { display: grid; gap: 8px; margin-top: 20px; }
-.school-menu button, .school-menu a { display: flex; justify-content: space-between; padding: 14px; border: 1px solid #dce2ed; border-radius: 8px; background: #f8faff; color: #0050d5; }
+.school-menu button, .school-menu a { display: flex; justify-content: space-between; padding: 14px; border: 1px solid #dce2ed; border-radius: 8px; background: #f8faff; color: var(--color-primary); }
 .school-detail-list { padding-left: 20px; line-height: 2; font-size: 15px; }
 @media(max-width: 640px) {
   .school-header-inner { padding: 0 14px; gap: 8px; }
