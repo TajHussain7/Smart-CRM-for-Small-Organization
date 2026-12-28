@@ -135,7 +135,8 @@ export const ui = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12 },
   title: { fontSize: 23, fontWeight: '700', color: '#0755d7' },
   content: {
-    padding: 18,
+    paddingVertical: 16,
+    paddingHorizontal: '4%',
     gap: 18,
     width: '100%',
     maxWidth: 720,

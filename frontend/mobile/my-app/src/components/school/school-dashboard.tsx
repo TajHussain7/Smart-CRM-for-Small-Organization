@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { overview, revenue } from '@/api/workspace';
 import { useLive } from '../live-data';
 import { useWorkspace } from '../workspace-store';
-import { Text } from '../responsive-text';
+import { Text, useCompactLayout } from '../responsive-text';
 import { TopBar, u, blue } from '../mobile-ui';
 import FacilitySummary from '../facility-summary';
 import { SchoolBottomNav } from './school-navigation';
@@ -20,6 +20,7 @@ const actions = [
 ] as const;
 
 export default function SchoolDashboard() {
+  const compact = useCompactLayout();
   const workspace = useWorkspace();
   const { data, control, feedback, refresh, loading } = useLive(overview);
   const [period, setPeriod] = useState<'monthly' | 'weekly'>('monthly');
@@ -86,13 +87,18 @@ export default function SchoolDashboard() {
         <Text style={[u.title, { marginTop: 22, marginBottom: 12 }]}>
           Quick actions
         </Text>
-        <View style={[u.row, { gap: 4, alignItems: 'flex-start' }]}>
+        <View
+          style={[
+            u.row,
+            { gap: 4, rowGap: 14, flexWrap: 'wrap', alignItems: 'flex-start' },
+          ]}
+        >
           {actions.map((action) => (
             <Pressable
               key={action.label}
               accessibilityRole="button"
               onPress={() => router.push(action.route)}
-              style={s.action}
+              style={[s.action, compact && { flexBasis: '46%' }]}
             >
               <View style={s.icon}>
                 <Ionicons name={action.icon} color={blue} size={23} />
@@ -207,7 +213,13 @@ const s = StyleSheet.create({
   },
   sub: { fontSize: 14, color: '#eff6ff', fontWeight: '500' },
   count: { fontSize: 19, color: 'white', fontWeight: '700' },
-  action: { flex: 1, alignItems: 'center', gap: 7 },
+  action: {
+    flexGrow: 1,
+    flexBasis: '22%',
+    minWidth: 0,
+    alignItems: 'center',
+    gap: 7,
+  },
   icon: {
     backgroundColor: '#e4eeff',
     width: 48,

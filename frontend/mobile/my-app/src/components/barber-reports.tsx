@@ -1,5 +1,6 @@
 import { Text } from './responsive-text';
-import { ui } from './workspace-ui';
+import { u, blue } from './mobile-ui';
+import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import type { Booking } from '@/api/workspace';
@@ -103,25 +104,22 @@ export default function BarberReports({ items }: { items: Booking[] }) {
   }
 
   return (
-    <View style={ui.card}>
-      <Text style={ui.title}>Barber appointments · {items.length}</Text>
-      <Text>
-        Completed: {items.filter((b) => b.status === 'COMPLETED').length}
-      </Text>
-      {(['csv', 'pdf'] as const).map((format) => (
-        <Pressable
-          key={format}
-          disabled={busy}
-          style={ui.input}
-          onPress={() => exportReport(format)}
-        >
-          <Text>Export {format.toUpperCase()}</Text>
-        </Pressable>
-      ))}
-      {!!notice && <Text>{notice}</Text>}
-      {rows.slice(1).map((row, i) => (
-        <Text key={items[i]._id}>{row.join(' · ')}</Text>
-      ))}
+    <View style={{ gap: 8 }}>
+      <View style={u.row}>
+        {(['csv', 'pdf'] as const).map((format) => (
+          <Pressable
+            accessibilityRole="button"
+            key={format}
+            disabled={busy}
+            style={[u.filter, { justifyContent: 'center' }]}
+            onPress={() => exportReport(format)}
+          >
+            <Ionicons name="download-outline" color={blue} size={18} />
+            <Text style={u.link}>Export {format.toUpperCase()}</Text>
+          </Pressable>
+        ))}
+      </View>
+      {!!notice && <Text accessibilityRole="alert">{notice}</Text>}
     </View>
   );
 }

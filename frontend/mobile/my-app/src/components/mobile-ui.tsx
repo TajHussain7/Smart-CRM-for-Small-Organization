@@ -130,7 +130,7 @@ export function Filter({
       >
         <Ionicons name={icon} color={active ? blue : muted} size={17} />
         <Text
-          numberOfLines={1}
+          numberOfLines={2}
           style={[u.option, { flex: 1 }, active && u.link]}
         >
           {display(value)}
@@ -225,7 +225,7 @@ export const u = StyleSheet.create({
     width: '100%',
     maxWidth: 680,
     alignSelf: 'center',
-    paddingHorizontal: 16,
+    paddingHorizontal: '4%',
     paddingTop: 18,
     paddingBottom: 32,
   },
@@ -253,6 +253,7 @@ export const u = StyleSheet.create({
   },
   input: { flex: 1, color: ink, paddingVertical: 11, fontSize: 15 },
   filter: {
+    minWidth: 0,
     flex: 1,
     flexDirection: 'row',
     minHeight: 44,

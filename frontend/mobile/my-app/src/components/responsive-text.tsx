@@ -1,5 +1,5 @@
-import { forwardRef, useSyncExternalStore, type ComponentRef } from 'react';
-import { Dimensions, Text as NativeText, TextInput as NativeTextInput, StyleSheet, type TextProps, type TextInputProps } from 'react-native';
+import { forwardRef, useState, useSyncExternalStore, type ComponentRef } from 'react';
+import { Dimensions, Platform, Text as NativeText, TextInput as NativeTextInput, StyleSheet, type TextProps, type TextInputProps } from 'react-native';
 
 function subscribeToDimensions(onChange: () => void) {
   const subscription = Dimensions.addEventListener('change', onChange);
@@ -37,8 +37,47 @@ export const Text = forwardRef<ComponentRef<typeof NativeText>, TextProps>(funct
   return <NativeText ref={ref} {...props} style={[{ flexShrink: 1 }, style, { fontSize, lineHeight }]} />;
 });
 
-export const TextInput = forwardRef<ComponentRef<typeof NativeTextInput>, TextInputProps>(function ResponsiveInput({ style, ...props }, ref) {
-  const width = useResponsiveWidth();
-  const flat = StyleSheet.flatten(style);
-  return <NativeTextInput ref={ref} {...props} style={[{ minWidth: 0 }, style, { fontSize: Math.max(15, fontSizeForWidth(flat?.fontSize ?? 16, width)) }]} />;
-});
+const inputBlue = '#0755d7';
+
+export const TextInput = forwardRef<ComponentRef<typeof NativeTextInput>, TextInputProps>(
+  function ResponsiveInput({ style, onFocus, onBlur, multiline, ...props }, ref) {
+    const width = useResponsiveWidth();
+    const [focused, setFocused] = useState(false);
+    const flat = StyleSheet.flatten(style);
+    const bordered = Boolean(flat?.borderWidth);
+    const fontSize = Math.max(15, fontSizeForWidth(flat?.fontSize ?? 16, width));
+
+    return (
+      <NativeTextInput
+        ref={ref}
+        selectionColor={Platform.OS === 'android' ? '#b8d6ff' : inputBlue}
+        cursorColor={inputBlue}
+        {...props}
+        multiline={multiline}
+        underlineColorAndroid="transparent"
+        onFocus={(event) => {
+          setFocused(true);
+          onFocus?.(event);
+        }}
+        onBlur={(event) => {
+          setFocused(false);
+          onBlur?.(event);
+        }}
+        style={[
+          {
+            minWidth: 0,
+            textAlign: 'left',
+            textAlignVertical: multiline ? 'top' : 'center',
+          },
+          style,
+          // Icon rows already provide spacing around the inner text field.
+          { fontSize, paddingLeft: bordered ? 8 : 0 },
+          Platform.OS === 'web' && { outlineWidth: 0 },
+          focused && (bordered
+            ? { borderColor: inputBlue }
+            : { backgroundColor: '#edf4ff' }),
+        ]}
+      />
+    );
+  },
+);
