@@ -608,3 +608,28 @@ export const loginDemoAdmin = async () => {
     ...tokens,
   };
 };
+export const getProfile = async (userId: string, workspaceId: string) => {
+  const admin = await Admin.findOne({ _id: userId, workspaceId });
+  if (!admin) throw new UnauthorizedError("Account not found");
+  const workspace = await Workspace.findById(workspaceId);
+  return { admin, workspace };
+};
+
+export const updateProfile = async (
+  userId: string,
+  workspaceId: string,
+  data: { name: string; phone?: string; address?: string; bio?: string }
+) => {
+  const update: Record<string, string> = { name: data.name };
+  if (data.phone !== undefined) update.phone = data.phone;
+  if (data.address !== undefined) update.address = data.address;
+  if (data.bio !== undefined) update.bio = data.bio;
+
+  const admin = await Admin.findOneAndUpdate(
+    { _id: userId, workspaceId },
+    { $set: update },
+    { new: true, runValidators: true }
+  );
+  if (!admin) throw new UnauthorizedError("Account not found");
+  return admin;
+};

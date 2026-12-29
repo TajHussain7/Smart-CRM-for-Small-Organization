@@ -1,11 +1,10 @@
-import { useState } from 'react'
 import { useAccount, saveAccount, clearAccount } from '../account-store'
-import { useAuth, clearAuthSession } from '../auth-store.js'
-import { logout } from '../api/auth.js'
 import ThemePicker from '../components/ThemePicker'
 import Icon from '../components/Icon'
 import { SectionHeader, VerifiedBadge } from '../components/WorkspaceUI'
-
+import { useState, useEffect } from 'react'
+import { useAuth, clearAuthSession, setAuthSession } from '../auth-store.js'
+import { logout, getProfile, updateProfile } from '../api/auth.js'
 export default function AccountSettings({ onLogout }) {
   const account = useAccount()
   const auth = useAuth()
@@ -23,6 +22,23 @@ export default function AccountSettings({ onLogout }) {
     name: initialName,
     email: initialEmail,
   })
+    useEffect(() => {
+    let active = true
+    getProfile()
+      .then((p) => {
+        if (!active) return
+        setDraft((prev) => ({
+          ...prev,
+          name: p.name,
+          email: p.email,
+          phone: p.phone,
+          address: p.address,
+          bio: p.bio,
+        }))
+      })
+      .catch(() => {})
+    return () => { active = false }
+  }, [])
   const authEmail = (auth.user?.email || '').trim().toLowerCase()
   const isDraftEmailVerified =
     isEmailVerified &&
@@ -41,12 +57,29 @@ export default function AccountSettings({ onLogout }) {
     }
   }
 
-  function handleSubmit(e) {
+   async function handleSubmit(e) {
     e.preventDefault()
     setSaving(true)
-    const err = saveAccount(draft)
-    setNotice(err || 'Profile saved successfully.')
-    setSaving(false)
+    setNotice('')
+    try {
+      const p = await updateProfile({
+        name: draft.name,
+        phone: draft.phone || '',
+        address: draft.address || '',
+        bio: draft.bio || '',
+      })
+      const err = saveAccount({ ...draft, name: p.name, email: p.email })
+      if (err) {
+        setNotice(err)
+      } else {
+        setAuthSession({ ...auth.user, name: p.name }, auth.workspace)
+        setNotice('Profile saved successfully.')
+      }
+    } catch (error) {
+      setNotice(error?.message || 'Unable to save profile.')
+    } finally {
+      setSaving(false)
+    }
   }
 
   const initials = (draft.name || auth.user?.name || 'A')
@@ -152,11 +185,17 @@ export default function AccountSettings({ onLogout }) {
                 Email Address
                 {isDraftEmailVerified && <VerifiedBadge size={14} label="Email verified" />}
               </span>
-              <input
+                            <input
                 type="email"
                 value={draft.email || ''}
+                readOnly={isEmailVerified}
+                title={isEmailVerified ? 'Verified email cannot be changed' : undefined}
+                style={isEmailVerified ? { opacity: 0.7, cursor: 'not-allowed' } : undefined}
                 onChange={e => setDraft(prev => ({ ...prev, email: e.target.value }))}
               />
+              {isEmailVerified && (
+                <small style={{ color: '#68758b' }}>Verified email cannot be changed.</small>
+              )}
             </label>
             <label>
               Phone Number
