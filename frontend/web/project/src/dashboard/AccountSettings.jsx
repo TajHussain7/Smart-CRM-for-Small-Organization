@@ -1,4 +1,5 @@
 import { useAccount, saveAccount, clearAccount } from '../account-store'
+import ThemePicker from '../components/ThemePicker'
 import Icon from '../components/Icon'
 import { SectionHeader, VerifiedBadge } from '../components/WorkspaceUI'
 import { useState, useEffect } from 'react'
@@ -155,6 +156,14 @@ export default function AccountSettings({ onLogout }) {
           )}
         </div>
       </div>
+
+      <section className="g-panel profile-theme" aria-labelledby="theme-title">
+        <div>
+          <h2 id="theme-title">Color theme</h2>
+          <p>Changes apply immediately and are saved in this browser.</p>
+        </div>
+        <ThemePicker />
+      </section>
 
       <section className="g-panel">
         <div className="g-panel-head">

@@ -1,37 +1,421 @@
-import AccountButton from './account-button';
-import { Text, TextInput } from '@/components/responsive-text';
-import BarberAppointments from './barber-appointments';
-import BarberClientProfile from './barber-client-profile';
-import BarberClientList from './barber-client-list';
-import { useState, type ReactNode } from 'react';
+import { listStudents, type StudentRecord } from '@/api/students';
 import { router } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useWorkspace } from './workspace-store';
-import { useBarber, services, addClient, totals, recordService, money } from './barber-store';
+import { useState } from 'react';
+import { Pressable, Switch, View } from 'react-native';
+import {
+  clients,
+  services,
+  bookings,
+  staff,
+  save,
+  type Client,
+  type Named,
+} from '@/api/workspace';
+import { useLive } from './live-data';
+import { Text, TextInput } from './responsive-text';
+import { StatusActions } from './status-actions';
+import { Select, WorkspacePage, ui } from './workspace-ui';
 
-const blue = '#0450cf';
-const go = (screen: string) => screen==='dashboard'?router.replace('/school-dashboard'):router.push({ pathname: '/barber/[screen]', params: { screen } });
-function Panel({ title, children }: { title: string; children: ReactNode }) { return <View style={s.panel}><Text style={s.title}>{title}</Text>{children}</View>; }
-function Button({ title, onPress, disabled = false, secondary = false }: { title: string; onPress: () => void; disabled?: boolean; secondary?: boolean }) { return <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={[s.button, secondary && s.secondary, disabled && { opacity: 0.45 }]}><Text style={[s.buttonText, secondary && { color: blue }]}>{title}</Text></Pressable>; }
-function ClientForm() {
-  const [name,setName] = useState(''), [phone,setPhone] = useState(''), [email,setEmail] = useState(''), [service,setService] = useState(''), [loyalty,setLoyalty] = useState(false), [notes,setNotes] = useState(''), [notice,setNotice] = useState(''), [open,setOpen] = useState(false);
-  return <><Panel title="Client Information"><TextInput style={s.input} accessibilityLabel="Full Name" placeholder="Full Name" value={name} onChangeText={setName}/><TextInput style={s.input} accessibilityLabel="Phone Number" placeholder="Phone Number" keyboardType="phone-pad" value={phone} onChangeText={setPhone}/><TextInput style={s.input} accessibilityLabel="Email Address" placeholder="Email Address" keyboardType="email-address" autoCapitalize="none" value={email} onChangeText={setEmail}/></Panel><Panel title="Service Preferences"><Text style={s.muted}>Primary Service</Text><Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={()=>setOpen(!open)} style={s.input}><Text>{services.find(item=>item.id===service)?.name || 'Select a service'} ⌄</Text></Pressable>{open && services.map(item=><Pressable key={item.id} accessibilityRole="radio" accessibilityState={{ checked: item.id===service }} onPress={()=>{setService(item.id);setOpen(false);}} style={s.row}><Text>{item.name}</Text></Pressable>)}<View style={s.row}><View style={s.flex}><Text>Loyalty Member</Text><Text style={s.small}>Enable automated rewards and tracking</Text></View><Switch accessibilityLabel="Loyalty Member" value={loyalty} onValueChange={setLoyalty} trackColor={{true:blue}}/></View></Panel><Panel title="Style Notes"><TextInput accessibilityLabel="Detailed Preferences and Style Notes" placeholder="Detailed Preferences & Style Notes" multiline textAlignVertical="top" style={[s.input,{minHeight:125}]} value={notes} onChangeText={setNotes}/></Panel>{!!notice && <Text accessibilityRole="alert" style={s.notice}>{notice}</Text>}<Button title="♧  Save Client Profile" onPress={()=>{const error=addClient({name,phone,email,service,loyalty,notes});if(error)setNotice(error);else router.replace({pathname:'/barber/[screen]',params:{screen:'clients'}});}}/></>;
+function go(screen: string, clientId?: string) {
+  router.push({ pathname: '/barber/[screen]', params: { screen, clientId } });
 }
-function Payment() {
-  const {clients}=useBarber();
-  const [search,setSearch]=useState(''), [clientId,setClient]=useState('james'), [selected,setSelected]=useState(['haircut','shave']), [redeem,setRedeem]=useState(false), [method,setMethod]=useState('Cash'), [notice,setNotice]=useState(''), [done,setDone]=useState(false), [showServices,setShowServices]=useState(false), [receiptAmount,setReceiptAmount]=useState<ReturnType<typeof totals> | null>(null);
-  const client=clients.find(c=>c.id===clientId), amount=done && receiptAmount ? receiptAmount : totals(selected,client,redeem);
-  return <><Panel title="CLIENT SELECTION"><TextInput style={s.input} accessibilityLabel="Search clients" placeholder="Search by name or phone…" value={search} onChangeText={setSearch}/>{clients.filter(c=> search ? `${c.name} ${c.phone}`.toLowerCase().includes(search.toLowerCase()) : c.id===clientId).map(c=><Pressable accessibilityRole="radio" accessibilityState={{checked:c.id===clientId,disabled:done}} disabled={done} key={c.id} style={[s.row,s.client,c.id===clientId && s.selected]} onPress={()=>{setClient(c.id);setSearch('');setRedeem(false);}}><View style={s.avatar}><Text style={s.buttonText}>{c.name.split(' ').map(n=>n[0]).join('')}</Text></View><View style={s.flex}><Text>{c.name}</Text><Text style={s.small}>{c.phone}</Text></View><Ionicons name="checkmark-circle-outline" size={20} color={blue}/></Pressable>)}</Panel><Panel title="SERVICES RENDERED"><Pressable accessibilityRole="button" onPress={()=>setShowServices(!showServices)}><Text style={s.link}>{showServices ? 'Done selecting' : '⊕ ADD SERVICE / EDIT'}</Text></Pressable>{services.filter(item=>showServices || selected.includes(item.id)).map(item=><Pressable accessibilityRole="checkbox" accessibilityState={{checked:selected.includes(item.id),disabled:done}} disabled={done} key={item.id} style={s.row} onPress={()=>setSelected(old=>old.includes(item.id)?old.filter(id=>id!==item.id):[...old,item.id])}><Ionicons name={selected.includes(item.id)?'checkmark-circle':'ellipse-outline'} size={22} color={blue}/><View style={s.flex}><Text>{item.name}</Text><Text style={s.small}>{item.minutes} mins</Text></View><Text style={s.link}>{money(item.cents)}</Text></Pressable>)}</Panel><Panel title="LOYALTY PROGRAM"><View style={s.row}><View style={[s.balance,s.teal]}><Text style={s.small}>CURRENT BALANCE</Text><Text style={s.balanceText}>{client?.points || 0} pts</Text></View><View style={s.balance}><Text style={s.small}>EARNING TODAY</Text><Text style={s.balanceText}>+{amount.earned} pts</Text></View></View><View style={s.redeem}><View style={s.flex}><Text style={{color:'#007787'}}>Redeem 500 points</Text><Text style={s.small}>Get $10.00 discount</Text></View><Switch accessibilityLabel="Redeem 500 loyalty points" value={redeem} disabled={done || !client?.loyalty || client.points<500} onValueChange={setRedeem}/></View></Panel><Panel title="PAYMENT METHOD"><View style={s.row}>{(['Cash','Card','Digital'] as const).map((value,i)=><Pressable key={value} accessibilityRole="radio" accessibilityState={{checked:method===value,disabled:done}} disabled={done} onPress={()=>setMethod(value)} style={[s.method,method===value && s.selected]}><Ionicons name={(['cash-outline','card-outline','qr-code-outline'] as const)[i]} size={22} color={method===value?blue:'#757d90'}/><Text style={s.small}>{value.toUpperCase()}</Text></Pressable>)}</View></Panel>{[['Subtotal',amount.subtotal],['Tax (8%)',amount.tax],['Loyalty Discount',-amount.discount]].map(([label,value])=><View style={s.summary} key={label}><Text style={s.muted}>{label}</Text><Text style={s.muted}>{money(Number(value))}</Text></View>)}<View style={[s.summary,{borderTopWidth:1,borderColor:'#dce2ed',paddingTop:18}]}><Text style={s.title}>Total Amount</Text><Text style={s.total}>{money(amount.total)}</Text></View><Text style={s.small}>Demo only · No money is charged. Tax applies after discount.</Text><Button disabled={done || !selected.length} title={done?'Demo Payment Recorded':'✓ Complete & Process Demo Payment'} onPress={()=>{const error=recordService(clientId,selected,redeem,method);setNotice(error || 'Demo payment recorded. No charge was made.');if(!error){setReceiptAmount(amount);setDone(true);}}}/>{!!notice && <Text accessibilityLiveRegion="polite" style={s.notice}>{notice}</Text>}{done && <Button secondary title="New Service" onPress={()=>{setDone(false);setSelected([]);setRedeem(false);setNotice('');}}/>}</>;
+function options(items: Named[]) {
+  return items.map((item) => ({ value: item._id, label: item.name }));
 }
-export default function BarberScreen({page,clientId}:{page:string;clientId?:string}) {
-  const workspace=useWorkspace();
-  const feature=page==='add-client'||page==='profile'?'clients':page;
-  const enabled=workspace.barber && (page==='dashboard' || workspace.barberFeatures.includes(feature as 'clients'|'payments'|'appointments'));
-  const title=page==='appointments'?'Book Appointments':page==='profile'?'Client Profile':page==='add-client'?'Add Client':page==='payments'?'Record Service':page==='clients'?'Client List':'Barber Management';
-  return <SafeAreaView style={s.safe}><KeyboardAvoidingView style={s.safe} behavior={Platform.OS==='ios'?'padding':'height'}><View style={s.header}><Pressable accessibilityRole="button" accessibilityLabel={page==='profile'?'Back to Client List':page==='clients'?'Back to Barber overview':'Back to School workspace'} onPress={()=>page==='profile'?go('clients'):page==='clients'?go('dashboard'):router.replace('/school-dashboard')} hitSlop={12}><Ionicons name="arrow-back" size={22} color={blue}/></Pressable><Text style={s.headerTitle}>{title}</Text>{page==='clients' && enabled ? <Pressable accessibilityRole="button" accessibilityLabel="Add Client" onPress={()=>go('add-client')}><Ionicons name="add" size={26} color={blue}/></Pressable> : <AccountButton/>}</View><ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">{!enabled ? <Panel title="Feature not enabled"><Text>Select this Barber feature during School workspace setup.</Text><Button title="School workspace" onPress={()=>router.replace('/school-dashboard')}/></Panel> : <><Text style={s.small}>School workspace · Session demo</Text>{page==='appointments'?<BarberAppointments/>:page==='profile'?<BarberClientProfile clientId={clientId}/>:page==='add-client'?<ClientForm/>:page==='payments'?<Payment/>:page==='clients'?<BarberClientList/>:<>{[['calendar-outline','Appointments Today','12'],['cash-outline','Daily Total','$850'],['happy-outline','Returning Clients','85%']].map(([icon,label,value])=><View key={label} style={s.metric}><Ionicons name={icon as 'calendar-outline'} size={24} color={blue}/><Text style={s.small}>{label}</Text><Text style={s.metricValue}>{value}</Text></View>)}<View style={s.popular}><Text style={s.whiteSmall}>POPULAR SERVICE</Text><Text style={s.whiteTitle}>Fade & Beard Trim</Text><Text style={s.whiteSmall}>+12% from last week</Text></View><Panel title="Revenue Trend"><Text style={s.small}>Last 7 Days · Sample</Text><View style={s.chart}>{[42,64,48,87,76,104,59].map((height,i)=><View key={i} style={s.barColumn}><View style={{height:height*1.5,backgroundColor:i===5?blue:'#b8c7ff',width:'100%'}}/><Text style={s.day}>{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i]}</Text></View>)}</View></Panel><Text style={s.title}>Quick Actions</Text>{workspace.barberFeatures.includes('clients') && <Button secondary title="♧ Clients →" onPress={()=>go('clients')}/>}{workspace.barberFeatures.includes('appointments') && <Button secondary title="▣ Book Appointments →" onPress={()=>go('appointments')}/>} {workspace.barberFeatures.includes('payments') && <Button secondary title="▤ Record Service →" onPress={()=>go('payments')}/>}<Panel title="Service Popularity">{services.map(item=><View key={item.id} style={s.row}><Ionicons name="cut-outline" size={24} color={blue}/><View style={s.flex}><Text>{item.name}</Text><Text style={s.small}>{item.minutes} min · {money(item.cents)}</Text></View><View><Text style={s.link}>{item.bookings} Bookings</Text><Text style={s.small}>{item.bookings>=40?'High Demand':'Stable'}</Text></View></View>)}</Panel></>}</>}</ScrollView>{enabled && <View style={s.nav}>{[{id:'dashboard',label:'Dashboard',icon:'grid-outline'},{id:'alerts',label:'Alerts',icon:'notifications-outline'},{id:'clients',label:'Clients',icon:'people-outline'},{id:'appointments',label:'Book',icon:'calendar-outline'}].filter(item=>item.id==='dashboard'||item.id==='alerts'||workspace.barberFeatures.includes(item.id as 'clients'|'payments'|'appointments')).map(item=><Pressable key={item.id} accessibilityRole="tab" accessibilityState={{selected:feature===item.id}} style={[s.navItem,feature===item.id && s.selected]} onPress={()=>item.id==='alerts'?router.push({pathname:'/alerts',params:{module:'barber'}}):go(item.id)}><Ionicons name={item.icon as 'grid-outline'} size={21} color={feature===item.id?blue:'#777f92'}/><Text style={s.small}>{item.label}</Text></Pressable>)}</View>}</KeyboardAvoidingView></SafeAreaView>;
+async function directory() {
+  const [people, visits] = await Promise.all([clients(), bookings()]);
+  return { people, visits };
 }
-const s=StyleSheet.create({
-  safe:{flex:1,backgroundColor:'#f7f9fb'},header:{flexDirection:'row',alignItems:'center',gap:18,padding:16,borderBottomWidth:1,borderColor:'#dce2ed'},headerTitle:{flex:1,color:blue,fontSize:17,fontWeight:'600'},avatar:{width:36,height:36,borderRadius:18,backgroundColor:blue,alignItems:'center',justifyContent:'center'},content:{padding:16,gap:13,paddingBottom:30},panel:{backgroundColor:'white',borderWidth:1,borderColor:'#d6dceb',borderRadius:10,padding:15,gap:12},title:{fontSize:16,fontWeight:'600',color:'#20272f'},muted:{fontSize:13,color:'#677086'},small:{fontSize:11,color:'#677086',lineHeight:16},input:{borderWidth:1,borderColor:'#c4cbe0',borderRadius:6,padding:13,backgroundColor:'#f9fafc',color:'#20272f',minHeight:46},row:{flexDirection:'row',alignItems:'center',gap:10,paddingVertical:12,borderBottomWidth:1,borderColor:'#edf0f7'},flex:{flex:1,gap:4},button:{backgroundColor:blue,padding:15,borderRadius:8,alignItems:'center',minHeight:48,justifyContent:'center'},buttonText:{color:'white',fontSize:14,fontWeight:'600'},secondary:{backgroundColor:'white',borderWidth:1,borderColor:'#e1e6f0'},notice:{padding:12,color:'#24518a',backgroundColor:'#e7efff',borderRadius:8},link:{color:blue,fontSize:12,fontWeight:'600'},client:{padding:10,borderRadius:8},selected:{backgroundColor:'#d8e5ff',borderColor:blue},balance:{flex:1,backgroundColor:'#d6e3ff',borderRadius:6,padding:12,alignItems:'center',gap:5},teal:{backgroundColor:'#e2f3f4'},balanceText:{fontSize:22,fontWeight:'700',color:'#006b81'},redeem:{flexDirection:'row',alignItems:'center',borderWidth:1,borderStyle:'dashed',borderColor:'#32bcd3',padding:10,borderRadius:5},method:{flex:1,borderWidth:1,borderColor:'#d3daea',borderRadius:7,padding:12,alignItems:'center',gap:6},summary:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',paddingHorizontal:4},total:{fontSize:26,fontWeight:'700',color:blue},metric:{backgroundColor:'white',borderWidth:1,borderColor:'#e0e6ef',borderRadius:10,padding:17,gap:8},metricValue:{fontSize:26,fontWeight:'700',color:blue},popular:{backgroundColor:'#2460ed',padding:18,borderRadius:10,gap:8},whiteSmall:{color:'#e0eaff',fontSize:11},whiteTitle:{color:'white',fontSize:19},chart:{height:210,flexDirection:'row',gap:10,alignItems:'flex-end',paddingTop:20},barColumn:{flex:1,alignItems:'center',gap:10},day:{fontSize:9,color:'#647086'},nav:{flexDirection:'row',justifyContent:'space-around',paddingHorizontal:4,paddingVertical:10,borderTopWidth:1,borderColor:'#dce2ed',backgroundColor:'white'},navItem:{flex:1,minWidth:0,alignItems:'center',borderRadius:20,paddingHorizontal:6,paddingVertical:5,gap:2},
-});
+async function calendar() {
+  const [people, visits, team, catalog] = await Promise.all([
+    clients(),
+    bookings(),
+    staff(),
+    services(),
+  ]);
+  return { people, visits, team, catalog };
+}
+async function noStudents(): Promise<StudentRecord[]> {
+  return [];
+}
+
+function ClientForm({
+  person,
+  people,
+  submit,
+  disabled,
+}: {
+  person?: Client;
+  people: Client[];
+  submit: (fn: () => Promise<unknown>, message: string) => Promise<boolean>;
+  disabled: boolean;
+}) {
+  const [query, setQuery] = useState('');
+  const [studentId, setStudentId] = useState('');
+  const { data: students, feedback } = useLive(person ? noStudents : listStudents);
+  const matches = (students ?? []).filter((row) =>
+    `${row.name} ${row.studentId}`.toLowerCase().includes(query.trim().toLowerCase()),
+  );
+  const student = matches.find((row) => row._id === studentId);
+  const duplicate = student && people.some((row) =>
+    row.phone === student.guardianPhone ||
+    (student.guardianEmail && row.email?.toLowerCase() === student.guardianEmail.toLowerCase()),
+  );
+  const [notes, setNotes] = useState(person?.notes ?? '');
+  const [loyaltyMember, setLoyalty] = useState(person?.loyaltyMember ?? false);
+  async function saveClient() {
+    if (!person && (!student || duplicate)) return;
+    const body = {
+      ...(student && !person
+        ? {
+            name: student.name,
+            phone: student.guardianPhone,
+            email: student.guardianEmail || undefined,
+          }
+        : {}),
+      style: 'Cutting',
+      preferences: ['Cutting'],
+      notes,
+      loyaltyMember,
+    };
+    const ok = await submit(
+      () =>
+        person
+          ? save('/barber/clients/' + person._id, body, 'PATCH')
+          : save('/barber/clients', body),
+      'Client saved.',
+    );
+    if (ok && !person) router.replace('/barber/clients');
+  }
+  return (
+    <View style={ui.card}>
+      {person ? (
+        <Text style={ui.title}>{person.name} · {person.phone}</Text>
+      ) : (
+        <>
+          {feedback}
+          <TextInput
+            style={ui.input}
+            accessibilityLabel="Search students"
+            placeholder="Search name or student ID"
+            value={query}
+            onChangeText={(text) => {
+              setQuery(text);
+              setStudentId('');
+            }}
+          />
+          <Select
+            label="Registered student"
+            required
+            options={matches.map((row) => ({
+              value: row._id,
+              label: `${row.name} · ${row.studentId} · ${row.grade} ${row.section}`,
+            }))}
+            value={studentId}
+            onChange={setStudentId}
+          />
+          {students && !matches.length && <Text>No matching students.</Text>}
+          {student && (
+            <Text>Guardian contact: {student.guardianPhone} {student.guardianEmail}</Text>
+          )}
+          {duplicate && (
+            <Text accessibilityRole="alert">
+              This guardian phone or email is already in use. Each client needs unique contact details.
+            </Text>
+          )}
+        </>
+      )}
+      <Text>Service preference: Cutting</Text>
+      <TextInput
+        style={ui.input}
+        placeholder="Notes"
+        value={notes}
+        onChangeText={setNotes}
+      />
+      <Text>Loyalty member</Text>
+      <Switch value={loyaltyMember} onValueChange={setLoyalty} />
+      <Pressable style={ui.button} disabled={disabled || (!person && (!student || duplicate))} onPress={saveClient}>
+        <Text style={ui.white}>{person ? 'Save Changes' : 'Add Client'}</Text>
+      </Pressable>
+    </View>
+  );
+}
+function Directory({ page, clientId }: { page: string; clientId?: string }) {
+  const live = useLive(directory);
+  const [search, setSearch] = useState('');
+  const [editing, setEditing] = useState(false);
+  const { data, control, feedback, submit, saving, loading } = live;
+  const person = data?.people.find((c) => c._id === clientId);
+  const rows = data?.people.filter((c) =>
+    [c.name, c.phone, c.email, c.style]
+      .join(' ')
+      .toLowerCase()
+      .includes(search.trim().toLowerCase()),
+  );
+  const title =
+    page === 'profile'
+      ? 'Client Profile'
+      : page === 'add-client'
+        ? 'Add Client'
+        : 'Client List';
+  return (
+    <WorkspacePage title={title} control={control}>
+      {feedback}
+      {page === 'clients' ? (
+        <>
+          <Pressable style={ui.button} onPress={() => go('add-client')}>
+            <Text style={ui.white}>Add Client</Text>
+          </Pressable>
+          <TextInput
+            style={ui.input}
+            placeholder="Search clients"
+            value={search}
+            onChangeText={setSearch}
+          />
+          {rows?.length === 0 && <Text>No matching clients.</Text>}
+          {rows?.map((c) => (
+            <Pressable
+              key={c._id}
+              style={ui.card}
+              onPress={() => go('profile', c._id)}
+            >
+              <Text style={{ fontWeight: '700' }}>{c.name}</Text>
+              <Text>
+                {c.phone} · {c.loyaltyPoints} points
+              </Text>
+            </Pressable>
+          ))}
+        </>
+      ) : (
+        <>
+          <Pressable onPress={() => router.replace('/barber/clients')}>
+            <Text>View all clients</Text>
+          </Pressable>
+          {page === 'add-client' || (editing && person) ? (
+            <ClientForm
+              people={data?.people ?? []}
+              person={person}
+              submit={submit}
+              disabled={saving || loading}
+            />
+          ) : person ? (
+            <View style={ui.card}>
+              <Text style={ui.title}>{person.name}</Text>
+              <Text>
+                {person.phone} {person.email}
+              </Text>
+              <Text>
+                {person.style || person.preferences?.join(', ')}
+              </Text>
+              <Text>{person.notes}</Text>
+              <Text>{person.loyaltyPoints} loyalty points</Text>
+              <Pressable style={ui.button} onPress={() => setEditing(true)}>
+                <Text style={ui.white}>Edit Client</Text>
+              </Pressable>
+              <Pressable
+                style={ui.input}
+                onPress={() => go('appointments', person._id)}
+              >
+                <Text>Book Appointment</Text>
+              </Pressable>
+              {data?.visits
+                .filter((b) => b.clientId?._id === clientId)
+                .map((b) => (
+                  <Text key={b._id}>
+                    {b.date} · {b.serviceId?.name} · {b.status}
+                  </Text>
+                ))}
+            </View>
+          ) : (
+            data && <Text>Client not found.</Text>
+          )}
+        </>
+      )}
+    </WorkspacePage>
+  );
+}
+function Appointments({
+  record,
+  initial,
+}: {
+  record: boolean;
+  initial?: string;
+}) {
+  const { data, control, feedback, submit, saving, loading } =
+    useLive(calendar);
+  const [clientId, setClient] = useState(initial ?? '');
+  const [barberId, setBarber] = useState('');
+  const [chosenService, setService] = useState('');
+  const cutting = data?.catalog.find((item) => item.name.trim().toLowerCase() === 'cutting');
+  const serviceId = data?.catalog.find((item) => item._id === chosenService)?._id
+    ?? cutting?._id ?? '';
+  const [date, setDate] = useState('');
+  const [time, setTime] = useState('');
+  const [notes, setNotes] = useState('');
+  const [error, setError] = useState('');
+  async function addCutting() {
+    setError('');
+    await submit(async () => {
+      const created = await save<Named>('/barber/services', {
+        name: 'Cutting',
+        durationMinutes: 30,
+        priceInPaisas: 50000,
+      });
+      setService(created._id);
+    }, 'Cutting added.');
+  }
+
+  async function book() {
+    const stamp = new Date(date + 'T' + time + ':00Z');
+    if (
+      !clientId ||
+      !barberId ||
+      !serviceId ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+      !/^([01]\d|2[0-3]):[0-5]\d$/.test(time) ||
+      isNaN(stamp.getTime()) ||
+      stamp.toISOString().slice(0, 10) !== date
+    ) {
+      setError('Choose a client, barber, service and valid date and time.');
+      return;
+    }
+    setError('');
+    const ok = await submit(
+      () =>
+        save('/barber/appointments', {
+          clientId,
+          barberId,
+          serviceId,
+          date,
+          time,
+          notes,
+        }),
+      'Appointment booked.',
+    );
+    if (ok) {
+      setTime('');
+      setNotes('');
+    }
+  }
+  return (
+    <WorkspacePage
+      title={record ? 'Record Service' : 'Book Appointments'}
+      control={control}
+    >
+      {feedback}
+      {!record && data && (
+        <View style={ui.card}>
+          <Select
+            label="Client"
+            required
+            options={options(data.people)}
+            value={clientId}
+            onChange={setClient}
+          />
+          <Select
+            label="Barber"
+            required
+            options={options(data.team)}
+            value={barberId}
+            onChange={setBarber}
+          />
+          <Select
+            label="Service"
+            required
+            options={data.catalog.map((s) => ({
+              label: `${s.name} · Rs. ${s.priceInPaisas / 100} · ${s.durationMinutes} min`,
+              value: s._id,
+            }))}
+            value={serviceId}
+            onChange={setService}
+          />
+          {!cutting && (
+            <Pressable
+              accessibilityRole="button"
+              style={ui.button}
+              disabled={loading || saving}
+              onPress={addCutting}
+            >
+              <Text style={ui.white}>Add Cutting · Rs. 500 · 30 min</Text>
+            </Pressable>
+          )}
+          <TextInput
+            style={ui.input}
+            placeholder="Date (YYYY-MM-DD)"
+            value={date}
+            onChangeText={setDate}
+          />
+          <TextInput
+            style={ui.input}
+            placeholder="Time (HH:MM, 24-hour)"
+            value={time}
+            onChangeText={setTime}
+          />
+          <TextInput
+            style={ui.input}
+            placeholder="Notes"
+            value={notes}
+            onChangeText={setNotes}
+          />
+          {!!error && <Text accessibilityRole="alert">{error}</Text>}
+          <Pressable
+            style={ui.button}
+            disabled={saving || loading}
+            onPress={book}
+          >
+            <Text style={ui.white}>Book Appointment</Text>
+          </Pressable>
+        </View>
+      )}
+      {record && (
+        <Text style={ui.note}>
+          Completing a service updates appointment status only. Payments are not
+          recorded here.
+        </Text>
+      )}
+      <Text style={ui.title}>Appointments</Text>
+      {data?.visits.length === 0 && <Text>No appointments yet.</Text>}
+      {data?.visits.map((b) => (
+        <View key={b._id} style={ui.card}>
+          <Text style={{ fontWeight: '700' }}>
+            {b.clientId?.name} · {b.serviceId?.name}
+          </Text>
+          <Text>
+            {b.barberId?.name} · {b.date} {b.time}
+          </Text>
+          <Text>
+            {b.status}
+            {b.serviceId ? ' · Rs. ' + b.serviceId.priceInPaisas / 100 : ''}
+          </Text>
+          <StatusActions
+            barber
+            status={b.status}
+            disabled={saving || loading}
+            change={(status) =>
+              submit(
+                () =>
+                  save(
+                    '/barber/appointments/' + b._id + '/status',
+                    { status },
+                    'PATCH',
+                  ),
+                'Appointment updated.',
+              )
+            }
+          />
+        </View>
+      ))}
+    </WorkspacePage>
+  );
+}
+export default function BarberScreen({
+  page,
+  clientId,
+}: {
+  page: string;
+  clientId?: string;
+}) {
+  if (page === 'appointments' || page === 'payments')
+    return <Appointments record={page === 'payments'} initial={clientId} />;
+  return <Directory page={page} clientId={clientId} />;
+}

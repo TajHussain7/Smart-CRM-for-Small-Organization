@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import './App.css'
 import './auth/auth.css'
+import Landing from './Landing'
 import SchoolWorkspace from './dashboard/SchoolWorkspace'
 import { saveWorkspace } from './workspace-store'
 import { saveAccount } from './account-store'
@@ -151,7 +152,7 @@ function Spinner() {
 // ─── Main App ─────────────────────────────────────────────────────────────────
 export default function App() {
   const { isAuthenticated, isLoading, error } = useAuth()
-  const [route, setRoute] = useState(location.hash || '#login')
+  const [route, setRoute] = useState(location.hash)
   const [notice, setNotice] = useState('')
   const [passwordValue, setPasswordValue] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -182,7 +183,7 @@ export default function App() {
   // Update route on hash change
   useEffect(() => {
     const update = () => {
-      setRoute(location.hash || '#login')
+      setRoute(location.hash)
       setPasswordValue('')
       setShowPassword(false)
       setNotice('')
@@ -632,11 +633,13 @@ export default function App() {
     )
   }
 
+  if (!route && !isAuthenticated) return <Landing />
+
   // ─── Auth Shell ───────────────────────────────────────────────────────────
   return (
     <main className={`auth-shell ${isWorkspacePage ? 'auth-setup' : 'auth-login'}`}>
       <aside className="auth-story">
-        <a href="#login" className="auth-logo">
+        <a href="#" className="auth-logo">
           <img src="/crm-logo.png" alt="" width="44" height="44" />Smart CRM
         </a>
         <div className="auth-story-content">
@@ -669,7 +672,7 @@ export default function App() {
 
       <div className="auth-form-pane">
         <header className="auth-topline">
-          <a href="#login" className="auth-mobile-brand"><img src="/crm-logo.png" alt="" width="34" height="34" />Smart CRM</a>
+          <a href="#" className="auth-mobile-brand"><img src="/crm-logo.png" alt="" width="34" height="34" />Smart CRM</a>
           <span>{isWorkspacePage ? 'Already have a workspace?' : 'New to Smart CRM?'}</span>
           <a href={isWorkspacePage ? '#login' : '#create-workspace'}>
             {isWorkspacePage ? 'Sign in' : 'Create a workspace'} →

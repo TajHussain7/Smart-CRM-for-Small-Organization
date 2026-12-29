@@ -322,15 +322,15 @@ export default function SchoolDashboard() {
                     <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
                       <defs>
                         <linearGradient id="revenue-fill" x1="0" y1="0" x2="0" y2="1">
-                          <stop stopColor="#064bcb" stopOpacity=".16" />
-                          <stop offset="1" stopColor="#064bcb" stopOpacity=".01" />
+                          <stop stopColor="var(--color-primary)" stopOpacity=".16" />
+                          <stop offset="1" stopColor="var(--color-primary)" stopOpacity=".01" />
                         </linearGradient>
                       </defs>
                       <polygon points={`0,100 ${line} 100,100`} fill="url(#revenue-fill)" />
                       <polyline
                         points={line}
                         fill="none"
-                        stroke="#064bcb"
+                        stroke="var(--color-primary)"
                         strokeWidth="2.5"
                         strokeLinejoin="round"
                         vectorEffect="non-scaling-stroke"

@@ -1,3 +1,4 @@
+import { getStudents } from '../api/school.js'
 import Alerts from '../dashboard/Alerts'
 import BarberAppointments from './BarberAppointments'
 import ClientProfile from './ClientProfile'
@@ -33,39 +34,52 @@ function ClientForm() {
   const [notice, setNotice] = useState(null)
   const [loading, setLoading] = useState(false)
 
+  const [students, setStudents] = useState(null)
+  const [studentId, setStudentId] = useState('')
+  const [search, setSearch] = useState('')
+  const [clients, setClients] = useState([])
+
+  useEffect(() => {
+    let active = true
+    Promise.all([getStudents(), getClients()]).then(([result, existing]) => {
+      if (!active) return
+      setClients(Array.isArray(existing) ? existing : existing?.data || [])
+      setStudents(Array.isArray(result) ? result : result?.data || [])
+    }).catch(error => {
+      if (active) setNotice({ tone: 'error', text: error.message || 'Could not load students.' })
+    })
+    return () => { active = false }
+  }, [])
+
+  const matches = (students || []).filter(student =>
+    `${student.name} ${student.studentId}`.toLowerCase().includes(search.trim().toLowerCase())
+  )
+  const selected = matches.find(student => student._id === studentId)
+  const duplicate = selected && clients.some(client =>
+    client.phone === selected.guardianPhone ||
+    (selected.guardianEmail && client.email?.toLowerCase() === selected.guardianEmail.toLowerCase())
+  )
+
   async function submit(event) {
     event.preventDefault()
+    if (!selected || duplicate || loading) return
     setNotice(null)
     setLoading(true)
-
     const data = new FormData(event.currentTarget)
-    const name = data.get('name')?.trim()
-    const phone = data.get('phone')?.trim()
-    const email = data.get('email')?.trim()
-    const serviceId = data.get('service')?.trim()
-    const selectedService = services.find(s => s.id === serviceId)
     const loyaltyMember = data.get('loyalty') === 'on'
     const notes = data.get('notes')?.trim()
 
-    if (!name || name.length < 2 || !phone || phone.length < 7) {
-      setLoading(false)
-      setNotice({
-        tone: 'warning',
-        text: 'Please enter a client name (at least 2 characters) and a valid phone number.',
-      })
-      return
-    }
-
     try {
       await createClient({
-        name,
-        phone,
-        email: email || undefined,
+        name: selected.name,
+        phone: selected.guardianPhone,
+        email: selected.guardianEmail || undefined,
         loyaltyMember,
-        style: selectedService?.name || undefined,
+        style: 'Cutting',
+        preferences: ['Cutting'],
         notes: notes || undefined,
       })
-      location.hash = '#barber-clients'
+      window.location.assign('#barber-clients')
     } catch (err) {
       setLoading(false)
       setNotice({
@@ -79,32 +93,36 @@ function ClientForm() {
     <form className="b-form" onSubmit={submit}>
       <div>
         <section className="g-panel">
-          <h2>Client Information</h2>
-          {[
-            ['name', 'Full Name', 'text', true],
-            ['phone', 'Phone Number', 'tel', true],
-            ['email', 'Email Address (optional)', 'email', false],
-          ].map(([name, label, type, isRequired]) => (
-            <label key={name}>
-              <span>
-                {label}
-                {isRequired && <span className="required-mark" aria-hidden="true">*</span>}
-              </span>
-              <input name={name} type={type} required={isRequired} placeholder={label.replace(' (optional)', '')} />
-            </label>
-          ))}
-        </section>
-        <section className="g-panel">
-          <h2>Service Preferences</h2>
+          <h2>Registered student</h2>
           <label>
-            Primary Service
-            <select name="service" defaultValue="">
-              <option value="">Select a preferred service</option>
-              {services.map(s => (
-                <option key={s.id} value={s.id}>{s.name}</option>
+            Search by name or student ID
+            <input type="search" value={search} onChange={event => {
+              setSearch(event.target.value)
+              setStudentId('')
+              setNotice(null)
+            }} />
+          </label>
+          <label>
+            <span>Student<span className="required-mark" aria-hidden="true">*</span></span>
+            <select required disabled={!students} value={studentId} onChange={event => {
+              setStudentId(event.target.value)
+              setNotice(null)
+            }}>
+              <option value="">{students ? 'Select student' : 'Loading students…'}</option>
+              {matches.map(student => (
+                <option key={student._id} value={student._id}>
+                  {student.name} · {student.studentId} · {student.grade} {student.section}
+                </option>
               ))}
             </select>
           </label>
+          {students && !matches.length && <p role="status">No matching students. <a href="#school-admission">Add a student</a></p>}
+          {selected && <p className="g-caption">Guardian contact: {selected.guardianPhone} {selected.guardianEmail}</p>}
+          {duplicate && <p role="alert">This guardian phone or email is already in use. Each barber client needs unique contact details.</p>}
+        </section>
+        <section className="g-panel">
+          <h2>Service preference</h2>
+          <p>Cutting</p>
           <label className="b-check">
             <input name="loyalty" type="checkbox" defaultChecked />
             Enroll in Loyalty Program
@@ -121,7 +139,7 @@ function ClientForm() {
         </section>
         <div className="g-form-footer" style={{ marginTop: 0, paddingTop: 0, borderTop: 0 }}>
           <a className="g-button secondary" href="#barber-clients">Cancel</a>
-          <button className="g-button" type="submit" disabled={loading}>
+          <button className="g-button" type="submit" disabled={loading || !selected || duplicate}>
             {loading ? 'Saving Client…' : 'Save Client Profile'}
           </button>
         </div>
@@ -383,7 +401,7 @@ export default function BarberApp({ page }) {
     },
     'add-client': {
       title: 'Add Barber Client',
-      subtitle: 'Create a client profile with preferred service and style notes.',
+      subtitle: 'Choose a registered student to create a cutting profile.',
       tab: '#barber-clients',
       actions: (
         <a href="#barber-clients" className="g-button secondary">

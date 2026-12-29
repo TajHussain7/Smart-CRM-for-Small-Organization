@@ -1,9 +1,41 @@
-import { clearSession } from '@/api/client';
 import { useState } from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
-import * as ImagePicker from 'expo-image-picker';
-import { Text, TextInput } from '@/components/responsive-text';
-import { useAccount, saveAccount, clearAccount } from '@/components/account-store';
+import { clearSession } from '@/api/client';
+import { useAccount } from '@/components/account-store';
+import { Text } from '@/components/responsive-text';
 import { WorkspacePage, ui } from '@/components/workspace-ui';
-export default function SettingsPage(){const account=useAccount();const [draft,setDraft]=useState(account),[notice,setNotice]=useState('');async function photo(){try{const result=await ImagePicker.launchImageLibraryAsync({mediaTypes:['images'],allowsEditing:true,aspect:[1,1],quality:.7});if(!result.canceled)setDraft({...draft,photo:result.assets[0].uri});}catch{setNotice('Unable to open photos. Please try again.');}}return <WorkspacePage title="Profile & Settings"><Text style={ui.note}>Edit your administrator profile. Settings are saved for this session; student records are saved to your workspace.</Text><View style={ui.card}>{draft.photo?<Image accessibilityLabel="Profile photo" source={{uri:draft.photo}} style={{width:90,height:90,borderRadius:45,alignSelf:'center'}}/>:<Text style={{textAlign:'center',fontSize:30}}>{draft.name.slice(0,1).toUpperCase()}</Text>}<Pressable style={ui.button} onPress={photo}><Text style={ui.white}>Change Profile Photo</Text></Pressable>{!!draft.photo&&<Pressable onPress={()=>setDraft({...draft,photo:''})}><Text>Remove photo</Text></Pressable>}{([['name','Full Name'],['email','Email'],['phone','Phone'],['address','Address'],['bio','Personal Details']] as const).map(([key,label])=><View key={key} style={{gap:8}}><Text>{label}</Text><TextInput accessibilityLabel={label} style={ui.input} value={draft[key]} onChangeText={value=>setDraft({...draft,[key]:value})} autoCapitalize={key==='email'?'none':'sentences'} keyboardType={key==='email'?'email-address':key==='phone'?'phone-pad':'default'} multiline={key==='bio'||key==='address'}/></View>)}</View><Pressable style={ui.button} onPress={()=>setNotice(saveAccount(draft)||'Profile saved for this session.')}><Text style={ui.white}>Save Changes</Text></Pressable>{!!notice&&<Text accessibilityLiveRegion="polite">{notice}</Text>}<Pressable style={[ui.button,{backgroundColor:'#bc3346'}]} onPress={async ()=>{try { await clearSession(); clearAccount(); router.dismissAll(); router.replace('/'); } catch { setNotice('Unable to clear saved login. Please try again.'); }}}><Text style={ui.white}>Log Out</Text></Pressable></WorkspacePage>;}
+
+export default function SettingsPage() {
+  const account = useAccount();
+  const [notice, setNotice] = useState('');
+
+  async function logout() {
+    try {
+      await clearSession();
+      router.dismissAll();
+      router.replace('/');
+    } catch {
+      setNotice('Unable to clear saved login. Please try again.');
+    }
+  }
+
+  return (
+    <WorkspacePage title="Account">
+      {account && (
+        <View style={ui.card}>
+          <Text style={ui.title}>{account.name}</Text>
+          <Text style={ui.note}>{account.email}</Text>
+        </View>
+      )}
+      {!!notice && <Text accessibilityRole="alert">{notice}</Text>}
+      <Pressable
+        accessibilityRole="button"
+        style={[ui.button, { backgroundColor: '#bc3346' }]}
+        onPress={logout}
+      >
+        <Text style={ui.white}>Log Out</Text>
+      </Pressable>
+    </WorkspacePage>
+  );
+}
