@@ -1,3 +1,4 @@
+import { listStudents, type StudentRecord } from '@/api/students';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Switch, View } from 'react-native';
@@ -34,36 +35,48 @@ async function calendar() {
   ]);
   return { people, visits, team, catalog };
 }
+async function noStudents(): Promise<StudentRecord[]> {
+  return [];
+}
+
 function ClientForm({
   person,
+  people,
   submit,
   disabled,
 }: {
   person?: Client;
+  people: Client[];
   submit: (fn: () => Promise<unknown>, message: string) => Promise<boolean>;
   disabled: boolean;
 }) {
-  const [name, setName] = useState(person?.name ?? '');
-  const [phone, setPhone] = useState(person?.phone ?? '');
-  const [email, setEmail] = useState(person?.email ?? '');
-  const [style, setStyle] = useState(person?.style ?? '');
-  const [preferences, setPreferences] = useState(
-    person?.preferences?.join(', ') ?? '',
+  const [query, setQuery] = useState('');
+  const [studentId, setStudentId] = useState('');
+  const { data: students, feedback } = useLive(person ? noStudents : listStudents);
+  const matches = (students ?? []).filter((row) =>
+    `${row.name} ${row.studentId}`.toLowerCase().includes(query.trim().toLowerCase()),
+  );
+  const student = matches.find((row) => row._id === studentId);
+  const duplicate = student && people.some((row) =>
+    row.phone === student.guardianPhone ||
+    (student.guardianEmail && row.email?.toLowerCase() === student.guardianEmail.toLowerCase()),
   );
   const [notes, setNotes] = useState(person?.notes ?? '');
   const [loyaltyMember, setLoyalty] = useState(person?.loyaltyMember ?? false);
   async function saveClient() {
+    if (!person && (!student || duplicate)) return;
     const body = {
-      name: name.trim(),
-      phone: phone.trim(),
-      email: email.trim() || undefined,
-      style,
+      ...(student && !person
+        ? {
+            name: student.name,
+            phone: student.guardianPhone,
+            email: student.guardianEmail || undefined,
+          }
+        : {}),
+      style: 'Cutting',
+      preferences: ['Cutting'],
       notes,
       loyaltyMember,
-      preferences: preferences
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean),
     };
     const ok = await submit(
       () =>
@@ -76,40 +89,43 @@ function ClientForm({
   }
   return (
     <View style={ui.card}>
-      <Text style={ui.title}>Client Information</Text>
-      <TextInput
-        style={ui.input}
-        placeholder="Full Name *"
-        value={name}
-        onChangeText={setName}
-      />
-      <TextInput
-        style={ui.input}
-        placeholder="Phone *"
-        keyboardType="phone-pad"
-        value={phone}
-        onChangeText={setPhone}
-      />
-      <TextInput
-        style={ui.input}
-        placeholder="Email"
-        autoCapitalize="none"
-        keyboardType="email-address"
-        value={email}
-        onChangeText={setEmail}
-      />
-      <TextInput
-        style={ui.input}
-        placeholder="Preferred style"
-        value={style}
-        onChangeText={setStyle}
-      />
-      <TextInput
-        style={ui.input}
-        placeholder="Preferences, separated by commas"
-        value={preferences}
-        onChangeText={setPreferences}
-      />
+      {person ? (
+        <Text style={ui.title}>{person.name} · {person.phone}</Text>
+      ) : (
+        <>
+          {feedback}
+          <TextInput
+            style={ui.input}
+            accessibilityLabel="Search students"
+            placeholder="Search name or student ID"
+            value={query}
+            onChangeText={(text) => {
+              setQuery(text);
+              setStudentId('');
+            }}
+          />
+          <Select
+            label="Registered student"
+            required
+            options={matches.map((row) => ({
+              value: row._id,
+              label: `${row.name} · ${row.studentId} · ${row.grade} ${row.section}`,
+            }))}
+            value={studentId}
+            onChange={setStudentId}
+          />
+          {students && !matches.length && <Text>No matching students.</Text>}
+          {student && (
+            <Text>Guardian contact: {student.guardianPhone} {student.guardianEmail}</Text>
+          )}
+          {duplicate && (
+            <Text accessibilityRole="alert">
+              This guardian phone or email is already in use. Each client needs unique contact details.
+            </Text>
+          )}
+        </>
+      )}
+      <Text>Service preference: Cutting</Text>
       <TextInput
         style={ui.input}
         placeholder="Notes"
@@ -118,7 +134,7 @@ function ClientForm({
       />
       <Text>Loyalty member</Text>
       <Switch value={loyaltyMember} onValueChange={setLoyalty} />
-      <Pressable style={ui.button} disabled={disabled} onPress={saveClient}>
+      <Pressable style={ui.button} disabled={disabled || (!person && (!student || duplicate))} onPress={saveClient}>
         <Text style={ui.white}>{person ? 'Save Changes' : 'Add Client'}</Text>
       </Pressable>
     </View>
@@ -177,6 +193,7 @@ function Directory({ page, clientId }: { page: string; clientId?: string }) {
           </Pressable>
           {page === 'add-client' || (editing && person) ? (
             <ClientForm
+              people={data?.people ?? []}
               person={person}
               submit={submit}
               disabled={saving || loading}
@@ -188,7 +205,7 @@ function Directory({ page, clientId }: { page: string; clientId?: string }) {
                 {person.phone} {person.email}
               </Text>
               <Text>
-                {person.style} {person.preferences?.join(', ')}
+                {person.style || person.preferences?.join(', ')}
               </Text>
               <Text>{person.notes}</Text>
               <Text>{person.loyaltyPoints} loyalty points</Text>

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { useBarber, setClientsFromAPI, services, clientStyle, filterClients } from './barber-store'
+import { useBarber, setClientsFromAPI, clientStyle, filterClients } from './barber-store'
 import { getClients } from '../api/barber.js'
 import Icon from '../components/Icon'
 import { LoadingState, ErrorState, EmptyState } from '../components/WorkspaceUI'
@@ -64,9 +64,7 @@ export default function ClientList() {
           onChange={e => setService(e.target.value)}
         >
           <option value="all">All services</option>
-          {services.map(s => (
-            <option key={s.id} value={s.id}>{s.name}</option>
-          ))}
+          <option value="Cutting">Cutting</option>
         </select>
       </div>
 

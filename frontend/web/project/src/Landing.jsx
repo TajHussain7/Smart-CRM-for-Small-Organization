@@ -1,10 +1,11 @@
-import Campus from './components/Campus'
+import { useState } from 'react'
+import { monthlyTuition, studentGrades } from './dashboard/student-fields'
 import './landing.css'
 
 const modules = [
   ['School', 'Keep guardian details with each student’s record. Mark attendance, plan classes and check which invoices still need payment.', 'M2 9 12 4l10 5-10 5L2 9Zm4 2v6q6 5 12 0v-6m4-2v8'],
   ['Gym', 'Choose a student, trainer and time for each session. Track completed sessions and check when memberships need renewal.', 'M2 10v4m3-7v10m3-7v4m0-2h8m0-2v4m3-7v10m3-7v4'],
-  ['Barber', 'Check a returning client’s preferences before booking. Choose a service and barber, then mark the appointment complete after the visit.', 'M8 8l12 12M8 16 20 4M9 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0Zm0 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z'],
+  ['Barber', 'Find a student by name or ID, set up their cutting profile and book a time with the barber.', 'M8 8l12 12M8 16 20 4M9 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0Zm0 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z'],
 ]
 
 const questions = [
@@ -13,6 +14,39 @@ const questions = [
   ['How do I plan a teacher’s week?', 'Open Teacher Management and use the timetable to schedule classes. Check the teacher’s existing lessons before adding a new time slot.'],
   ['Do I need separate logins for the gym and barber?', 'No. Use Gym Management to schedule training and Barber Management to book appointments from the same school workspace.'],
 ]
+
+function rupees(amount) {
+  return 'Rs. ' + Number(amount).toLocaleString('en-PK')
+}
+
+function FeeExample() {
+  const [grade, setGrade] = useState('1st')
+  const [kinship, setKinship] = useState(false)
+  const { baseTuition, discountAmount, fixedFee } = monthlyTuition(grade, kinship)
+
+  return (
+    <section className="fee-sheet" aria-labelledby="fee-heading">
+      <h2 id="fee-heading">Monthly fee calculator</h2>
+      <p>Choose a class to see what a family would pay.</p>
+      <label className="fee-grade">
+        Class
+        <select value={grade} onChange={event => setGrade(event.target.value)}>
+          {studentGrades.map(name => <option key={name}>{name}</option>)}
+        </select>
+      </label>
+      <label className="fee-kinship">
+        <input type="checkbox" checked={kinship} onChange={event => setKinship(event.target.checked)} />
+        Sibling discount (10%)
+      </label>
+      <dl aria-live="polite">
+        <div><dt>Tuition</dt><dd>{rupees(baseTuition)}</dd></div>
+        <div><dt>Discount</dt><dd>{discountAmount > 0 && '− '}{rupees(discountAmount)}</dd></div>
+        <div><dt>Monthly total</dt><dd>{rupees(fixedFee)}</dd></div>
+      </dl>
+      <small>Tuition only. Admission and term fees are separate.</small>
+    </section>
+  )
+}
 
 export default function Landing() {
   return (
@@ -34,25 +68,23 @@ export default function Landing() {
       </header>
       <section className="home-hero">
         <div>
-          <div className="home-kicker">School management</div>
-          <h1>One campus.<br /><em>One workspace.</em></h1>
-          <p>Manage student records, fees, gym sessions and barber appointments in one place with Smart CRM.</p>
+          <div className="home-kicker">For school administrators</div>
+          <h1>Keep track of the<br /><em>school day.</em></h1>
+          <p>When a parent asks about a fee, find the invoice while they’re still at the desk. Smart CRM keeps student records, payments and class schedules together.</p>
           <a className="home-cta" href="#create-workspace">
-            Sign up
+            Set up your school
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <path d="M3 12h17m-7-7 7 7-7 7" />
             </svg>
           </a>
         </div>
-        <Campus />
+        <FeeExample />
       </section>
       <section id="about" aria-labelledby="about-heading">
         <h2 id="about-heading">About Smart CRM</h2>
         <p className="home-intro">
-          Smart CRM helps small schools coordinate the front office and on-campus services.
-          Start the day with the teacher timetable, check upcoming bookings and use reports
-          to review fee collections and completed sessions. Workspace owners can also
-          set reminder timings for fees, memberships and appointments.
+          Start with a student’s admission. Their class sets the tuition amount,
+          and their details are ready when you need to arrange a gym session or a haircut.
         </p>
         <div className="home-modules">
           {modules.map(([title, description, path]) => (
@@ -80,7 +112,7 @@ export default function Landing() {
           </li>
           <li>
             <h3>Add your first student</h3>
-            <p>Choose <strong>Add Student</strong> on the dashboard. Enter the student’s class, guardian details and monthly fee, then save the record.</p>
+            <p>Choose <strong>Add Student</strong> on the dashboard. Choose a class to see the monthly tuition. Enter the guardian’s details and tick the sibling discount if it applies.</p>
           </li>
           <li>
             <h3>Generate the invoice</h3>

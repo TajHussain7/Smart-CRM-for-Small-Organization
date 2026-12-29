@@ -1,6 +1,7 @@
+import { tuitionFor } from '@/components/school/tuition';
 import { studentGrades } from '@/api/students';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, Switch, View } from 'react-native';
 import { router } from 'expo-router';
 import { Text, TextInput } from '@/components/responsive-text';
 import { WorkspacePage, Select, ui } from '@/components/workspace-ui';
@@ -10,7 +11,7 @@ import {
 } from '@/components/school/admission-store';
 
 const empty: Admission = {
-  monthlyFee: '',
+  kinship: false,
   name: '',
   grade: '',
   section: '',
@@ -26,6 +27,7 @@ const sections = [
 
 export default function AdmissionPage() {
   const [draft, setDraft] = useState<Admission>(empty);
+  const fee = tuitionFor(draft.grade, draft.kinship);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -106,17 +108,31 @@ export default function AdmissionPage() {
         </View>
         <View style={{ gap: 8 }}>
           <Text>
-            Monthly Fee
+            Monthly Tuition Fee
             <Text style={{ color: '#dc2626', fontWeight: '700' }}> *</Text>
           </Text>
           <TextInput
-            accessibilityLabel="Monthly Fee"
-            style={ui.input}
-            value={draft.monthlyFee}
-            onChangeText={(monthlyFee) => setDraft({ ...draft, monthlyFee })}
-            keyboardType="decimal-pad"
-            placeholder="Enter monthly fee"
+            accessibilityLabel="Monthly Tuition Fee"
+            style={[ui.input, { backgroundColor: '#eef3fa' }]}
+            value={fee ? String(fee.monthlyFee) : ''}
+            editable={false}
+            placeholder="Select a class to calculate fee"
           />
+          {fee && (
+            <Text style={ui.note}>
+              {draft.kinship
+                ? `Base: Rs. ${fee.tuition.toLocaleString()} · Discount (10%): -Rs. ${fee.discount.toLocaleString()} · Final: Rs. ${fee.monthlyFee.toLocaleString()}`
+                : `Tuition: Rs. ${fee.tuition.toLocaleString()} · Admission: Rs. ${fee.admission.toLocaleString()} · Term: Rs. ${fee.term.toLocaleString()} · Annual package: Rs. ${fee.total.toLocaleString()}`}
+            </Text>
+          )}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Text style={{ flex: 1 }}>Kinship / sibling discount (10% off)</Text>
+            <Switch
+              accessibilityLabel="Kinship / sibling discount"
+              value={draft.kinship}
+              onValueChange={(kinship) => setDraft({ ...draft, kinship })}
+            />
+          </View>
         </View>
       </View>
       {!!error && (

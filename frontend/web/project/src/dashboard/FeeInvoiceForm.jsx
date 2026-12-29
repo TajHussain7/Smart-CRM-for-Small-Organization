@@ -250,7 +250,7 @@ export default function FeeInvoiceForm() {
           </div>
           <form className="invoice-form" onSubmit={handleGenerate}>
             <label>
-              Billing Month<span className="required-mark" aria-hidden="true">*</span>
+              <span>Billing Month<span className="required-mark" aria-hidden="true">*</span></span>
               <select value={month} onChange={e => setMonth(Number(e.target.value))} required>
                 {MONTHS.map(([num, name]) => (
                   <option key={num} value={num}>{name}</option>
@@ -258,7 +258,7 @@ export default function FeeInvoiceForm() {
               </select>
             </label>
             <label>
-              Billing Year<span className="required-mark" aria-hidden="true">*</span>
+              <span>Billing Year<span className="required-mark" aria-hidden="true">*</span></span>
               <input
                 type="number"
                 min="2024"
@@ -303,7 +303,7 @@ export default function FeeInvoiceForm() {
           </div>
           <form className="invoice-form" onSubmit={handlePayment}>
             <label style={{ gridColumn: '1 / -1' }}>
-              Select Invoice<span className="required-mark" aria-hidden="true">*</span>
+              <span>Select Invoice<span className="required-mark" aria-hidden="true">*</span></span>
               <select
                 value={selectedInvoice}
                 onChange={e => {
@@ -323,7 +323,7 @@ export default function FeeInvoiceForm() {
               </select>
             </label>
             <label>
-              Payment Amount (PKR)<span className="required-mark" aria-hidden="true">*</span>
+              <span>Payment Amount (PKR)<span className="required-mark" aria-hidden="true">*</span></span>
               <input
                 type="number"
                 min="1"
@@ -333,7 +333,7 @@ export default function FeeInvoiceForm() {
               />
             </label>
             <label>
-              Payment Method<span className="required-mark" aria-hidden="true">*</span>
+              <span>Payment Method<span className="required-mark" aria-hidden="true">*</span></span>
               <select value={payMethod} onChange={e => setPayMethod(e.target.value)} required>
                 <option value="CASH">Cash</option>
                 <option value="CARD">Debit / Credit Card</option>

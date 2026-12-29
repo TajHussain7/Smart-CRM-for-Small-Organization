@@ -3,7 +3,7 @@ import Icon from '../components/Icon'
 import { SectionHeader } from '../components/WorkspaceUI'
 import { createStudent } from '../api/school.js'
 import { addStudent } from './students-store'
-import { studentGrades, studentClassLevel, classFeeStructure } from './student-fields'
+import { studentGrades, studentClassLevel, monthlyTuition } from './student-fields'
 
 export default function Admission() {
   const [error, setError] = useState('')
@@ -11,10 +11,7 @@ export default function Admission() {
   const [selectedGrade, setSelectedGrade] = useState('')
   const [kinship, setKinship] = useState(false)
 
-  const feeDetails = selectedGrade ? classFeeStructure[selectedGrade] : null
-  const baseTuition = feeDetails ? feeDetails.tuition : 0
-  const discountAmount = kinship && feeDetails ? Math.round(baseTuition * 0.10) : 0
-  const fixedFee = feeDetails ? String(baseTuition - discountAmount) : ''
+  const { feeDetails, baseTuition, discountAmount, fixedFee } = monthlyTuition(selectedGrade, kinship)
 
   async function handleSubmit(e) {
     e.preventDefault()

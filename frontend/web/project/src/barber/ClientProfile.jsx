@@ -89,15 +89,11 @@ export default function ClientProfile({ clientId }) {
     setSaving(true)
     setNotice('')
     const data = new FormData(event.currentTarget)
-    const prefs = (data.get('preferences') || '').split(',').map(p => p.trim()).filter(Boolean)
-
     try {
       const updated = await apiUpdateClient(client._id || client.id, {
-        name: data.get('name'),
-        phone: data.get('phone'),
-        email: data.get('email'),
         notes: data.get('notes'),
-        preferences: prefs,
+        style: 'Cutting',
+        preferences: ['Cutting'],
       })
       setClient(updated)
       setNotice('Client profile updated successfully.')
@@ -143,24 +139,12 @@ export default function ClientProfile({ clientId }) {
       {editing ? (
         <form className="g-panel bp-edit" onSubmit={save}>
           <h2>Edit {client.name}</h2>
-          {[
-            ['name', 'Full Name', 'text', true],
-            ['email', 'Email (optional)', 'email', false],
-            ['phone', 'Phone', 'tel', true],
-          ].map(([key, label, type, isRequired]) => (
-            <label key={key}>
-              <span>{label}{isRequired && <span className="required-mark" aria-hidden="true">*</span>}</span>
-              <input required={isRequired} name={key} type={type} defaultValue={client[key] || ''} />
-            </label>
-          ))}
+          <p>{client.phone} {client.email}</p>
           <label>
             Staff Notes
             <textarea name="notes" rows={4} defaultValue={client.notes || ''} />
           </label>
-          <label>
-            Preferences (comma separated)
-            <input name="preferences" defaultValue={client.preferences?.join(', ') || ''} />
-          </label>
+          <p>Service preference: Cutting</p>
           <button className="g-button" type="submit" disabled={saving}>
             {saving ? 'Saving…' : 'Save Changes'}
           </button>
