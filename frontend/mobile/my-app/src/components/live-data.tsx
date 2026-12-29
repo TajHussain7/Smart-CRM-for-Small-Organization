@@ -66,6 +66,14 @@ export function useLive<T>(load: () => Promise<T>) {
       setSaving(false);
     }
   }
+  // A successful write can return the whole record. Ignore older refreshes.
+  function replaceData(record: T) {
+    version.current++;
+    setData(record);
+    setLoading(false);
+    setError('');
+  }
+
   const control = <RefreshControl refreshing={loading} onRefresh={refresh} />;
   const feedback =
     notice || error || saving ? (
@@ -83,5 +91,5 @@ export function useLive<T>(load: () => Promise<T>) {
         )}
       </View>
     ) : null;
-  return { data, control, feedback, refresh, submit, saving, loading, error };
+  return { data, control, feedback, refresh, replaceData, submit, saving, loading, error };
 }
