@@ -1,3 +1,4 @@
+import { PdfButton } from '../api-actions';
 import { TopBar } from '../mobile-ui';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -220,6 +221,7 @@ export default function FeeManagementScreen() {
               {i.number} · Due {i.due} · {i.status || 'PENDING'}
             </Text>
             <Text>Balance: Rs. {i.balance}</Text>
+            <PdfButton id={i.id} />
           </View>
         ))}
         {!visible.length && (

@@ -8,7 +8,10 @@ import { useLive } from '@/components/live-data';
 import { Text, TextInput } from '@/components/responsive-text';
 import { Select, WorkspacePage, ui } from '@/components/workspace-ui';
 
-type Member = Named & {
+export type Member = Named & {
+  email?: string;
+  classes?: string[];
+  notes?: string;
   phone: string;
   membershipId: string;
   plan: string;
@@ -130,6 +133,11 @@ export default function Members() {
             ['calendar-outline', 'Expires ' + displayDate(new Date(m.expiryDate))],
           ]}
         >
+          <Pressable style={ui.input} onPress={() =>
+            router.push({ pathname: '/gym-member/[id]', params: { id: m._id } })
+          }>
+            <Text>View profile</Text>
+          </Pressable>
           {selected === m._id ? (
             <>
               <Select

@@ -31,8 +31,8 @@ export function RecordCard({
   children: ReactNode;
 }) {
   const [color, backgroundColor] =
-    ['ACTIVE', 'COMPLETED'].includes(status) ? ['#116544', '#def7ec'] :
-    ['CANCELLED', 'EXPIRED', 'NO_SHOW'].includes(status) ? ['#a33136', '#fff0ef'] :
+    ['ACTIVE', 'COMPLETED'].includes(status.toUpperCase()) ? ['#116544', '#def7ec'] :
+    ['CANCELLED', 'EXPIRED', 'NO_SHOW'].includes(status.toUpperCase()) ? ['#a33136', '#fff0ef'] :
     status === 'IN_PROGRESS' ? ['#895000', '#fff3d6'] : ['#124fa8', '#eaf2ff'];
 
   return (

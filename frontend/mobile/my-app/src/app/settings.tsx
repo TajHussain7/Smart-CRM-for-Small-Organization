@@ -1,8 +1,9 @@
+import { Action } from '@/components/api-actions';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Keyboard, Pressable, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { clearSession } from '@/api/client';
+import { clearSession, request } from '@/api/client';
 import { getProfile, updateProfile, type Profile, type ProfileFields } from '@/api/auth';
 import { saveAccount } from '@/components/account-store';
 import { useLive } from '@/components/live-data';
@@ -15,6 +16,19 @@ const fields = [
   { key: 'address', label: 'Address', limit: 200 },
   { key: 'bio', label: 'Personal Details', limit: 300 },
 ] as const;
+
+function WorkspaceInfo() {
+  const [workspaceId, setWorkspaceId] = useState('');
+  return (
+    <View>
+      <Action label="View current workspace ID" run={async () => {
+        const context = await request<{ workspaceId: string }>('/auth/me');
+        setWorkspaceId(context.workspaceId);
+      }} />
+      {!!workspaceId && <Text selectable>{workspaceId}</Text>}
+    </View>
+  );
+}
 
 function ProfileForm({
   profile,
@@ -146,6 +160,7 @@ export default function SettingsPage() {
           onSaved={replaceData}
         />
       )}
+      {data && <WorkspaceInfo key={data.id} />}
       {!!notice && <Text accessibilityRole="alert">{notice}</Text>}
       <Pressable
         accessibilityRole="button"

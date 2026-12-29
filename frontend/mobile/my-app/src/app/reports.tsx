@@ -1,3 +1,4 @@
+import { Advice, PdfButton } from '@/components/api-actions';
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -99,6 +100,13 @@ function ReportBody({ data, section }: { data: Data; section: Module }) {
   const ids = new Set(matches.map((r) => r.id));
   return (
     <>
+      <Advice
+        key={[section, rows.length, completed, balance, payments, data.summary.totalStudents, data.summary.fees.monthlyCollection].join("-")}
+        moduleName={section}
+        stats={school
+          ? { students: data.summary.totalStudents, outstanding: balance, monthlyCollection: data.summary.fees.monthlyCollection }
+          : { total: rows.length, completed }}
+      />
       <View style={s.hero}>
         <Text style={s.light}>{heading}</Text>
         <Text style={s.total}>
@@ -226,6 +234,10 @@ function ReportBody({ data, section }: { data: Data; section: Module }) {
                   </View>
                 </View>
                 <Text style={u.note}>{r.when}</Text>
+                {school && <PdfButton id={r.id} receipt={payments} />}
+                {!payments && !done && (
+                  <Advice key={r.tag} moduleName={section} status={r.tag} />
+                )}
                 {!!r.detail && <Text style={{ color: ink }}>{r.detail}</Text>}
               </View>
             );

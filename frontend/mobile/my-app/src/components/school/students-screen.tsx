@@ -149,6 +149,14 @@ export default function StudentsScreen() {
               <Text style={u.link}>Teacher Timetable</Text>
               <Ionicons name="chevron-forward" color={blue} size={15} />
             </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              style={[u.row, { minHeight: 48, justifyContent: 'center' }]}
+              onPress={() => router.push('/bulk-attendance')}
+            >
+              <Ionicons name="checkbox-outline" color={blue} size={17} />
+              <Text style={u.link}>Class attendance</Text>
+            </Pressable>
             <Search
               placeholder="Search by name or student ID"
               value={query}

@@ -32,6 +32,7 @@ export type Client = Named & {
   loyaltyMember: boolean;
 };
 export type Service = Named & {
+  isActive?: boolean;
   priceInPaisas: number;
   durationMinutes: number;
 };
@@ -66,7 +67,8 @@ export const payments = () => request<Payment[]>('/school/invoices/payments');
 export const sessions = () => request<Session[]>('/school/gym/sessions');
 export const bookings = () => request<Booking[]>('/barber/appointments');
 export const clients = () => request<Client[]>('/barber/clients');
-export const services = () => request<Service[]>('/barber/services');
+export const services = (activeOnly = true) =>
+  request<Service[]>('/barber/services?activeOnly=' + activeOnly);
 export const staff = () => request<Named[]>('/users');
 export const save = <T = unknown>(
   path: string,
