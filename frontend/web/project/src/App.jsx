@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react'
 import './App.css'
 import './auth/auth.css'
 import Landing from './Landing'
-import ThemePicker from './components/ThemePicker'
 import SchoolWorkspace from './dashboard/SchoolWorkspace'
 import { saveWorkspace } from './workspace-store'
 import { saveAccount } from './account-store'
@@ -673,7 +672,6 @@ export default function App() {
 
       <div className="auth-form-pane">
         <header className="auth-topline">
-          <ThemePicker />
           <a href="#" className="auth-mobile-brand"><img src="/crm-logo.png" alt="" width="34" height="34" />Smart CRM</a>
           <span>{isWorkspacePage ? 'Already have a workspace?' : 'New to Smart CRM?'}</span>
           <a href={isWorkspacePage ? '#login' : '#create-workspace'}>

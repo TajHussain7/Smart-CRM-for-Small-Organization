@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback } from 'react'
-import ThemePicker from '../components/ThemePicker'
 import Alerts from './Alerts'
 import FeeInvoiceForm from './FeeInvoiceForm'
 import BarberApp from '../barber/BarberApp'
@@ -499,7 +498,6 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
             <strong>{workspaceName}</strong>
           </div>
 
-          <ThemePicker />
           <a className="g-admin" href="#school-settings" aria-label="Open profile settings">
             {account.photo ? (
               <img

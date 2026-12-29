@@ -1,4 +1,3 @@
-import ThemePicker from './components/ThemePicker'
 import Campus from './components/Campus'
 import './landing.css'
 
@@ -29,7 +28,6 @@ export default function Landing() {
           <button type="button" onClick={() => document.getElementById('faq').scrollIntoView()}>FAQs</button>
         </nav>
         <div className="home-actions">
-          <ThemePicker />
           <a href="#login">Sign in</a>
           <a className="home-cta" href="#create-workspace">Sign up</a>
         </div>
