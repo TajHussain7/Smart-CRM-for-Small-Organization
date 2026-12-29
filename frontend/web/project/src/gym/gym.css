@@ -1057,8 +1057,35 @@
   color: #1e3a8a;
 }
 
-.g-menu {
+.g-menu,
+.sidebar-toggle {
   display: none;
+}
+
+@media screen and (width > 900px) {
+  .school-web.sidebar-hidden .g-sidebar {
+    display: none;
+  }
+
+  .school-web.sidebar-hidden .g-main {
+    margin-left: 0;
+  }
+
+  .sidebar-toggle {
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 40px;
+    height: 40px;
+    border: 1px solid var(--g-border);
+    border-radius: 10px;
+    background: var(--g-surface);
+    color: var(--g-ink);
+    cursor: pointer;
+  }
+
+  .sidebar-toggle:hover {
+    border-color: currentColor;
+  }
 }
 
 /* ─── Responsive Breakpoints (1200 / 900 / 640) ──────────────────────────── */

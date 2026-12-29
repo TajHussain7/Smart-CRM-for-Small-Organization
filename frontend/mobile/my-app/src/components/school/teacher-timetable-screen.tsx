@@ -1,3 +1,4 @@
+import { Calendar } from '../date-picker';
 import { RefreshButton } from '../mobile-ui';
 import {
   getTeachers,
@@ -10,7 +11,6 @@ import { classLevels, studentGrades, studentClassLevel } from '@/api/students';
 import { Select } from '@/components/workspace-ui';
 import AccountButton from '@/components/account-button';
 import {
-  SchoolMenuButton,
   SchoolBottomNav,
 } from '@/components/school/school-navigation';
 import { Text, TextInput } from '@/components/responsive-text';
@@ -33,7 +33,6 @@ import {
   setTeachersFromAPI,
   setScheduleFromAPI,
   localDate,
-  validDate,
   weekDates,
   timeLabel,
   minutes,
@@ -63,7 +62,6 @@ export default function TeacherTimetableScreen({
   const { teachers, lessons } = useTeachers();
   const [selected, setSelected] = useState(teacherId || teachers[0]?.id || '');
   const [date, setDate] = useState(localDate());
-  const [dateDraft, setDateDraft] = useState(date);
   const [now, setNow] = useState(() => new Date());
   const [modal, setModal] = useState<'teacher' | 'date' | 'schedule' | null>(
     null,
@@ -179,7 +177,6 @@ export default function TeacherTimetableScreen({
   return (
     <SafeAreaView style={s.safe}>
       <View style={s.header}>
-        <SchoolMenuButton />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Back to School"
@@ -347,7 +344,6 @@ export default function TeacherTimetableScreen({
             accessibilityLabel="Choose timetable date"
             style={s.iconButton}
             onPress={() => {
-              setDateDraft(date);
               setError('');
               setModal('date');
             }}
@@ -549,32 +545,14 @@ export default function TeacherTimetableScreen({
                   </Pressable>
                 ))
               ) : modal === 'date' ? (
-                <>
-                  <Text style={s.label}>Date (YYYY-MM-DD)</Text>
-                  <TextInput
-                    accessibilityLabel="Timetable date YYYY-MM-DD"
-                    style={s.input}
-                    value={dateDraft}
-                    onChangeText={setDateDraft}
-                    maxLength={10}
-                    keyboardType="numbers-and-punctuation"
-                  />
-                  <Pressable
-                    accessibilityRole="button"
-                    style={s.button}
-                    onPress={() => {
-                      if (!validDate(dateDraft)) {
-                        setError('Enter a valid date (YYYY-MM-DD).');
-                        return;
-                      }
-                      setDate(dateDraft);
-                      setNotice('');
-                      setModal(null);
-                    }}
-                  >
-                    <Text style={s.buttonText}>View Date</Text>
-                  </Pressable>
-                </>
+                <Calendar
+                  selected={new Date(date + 'T00:00:00')}
+                  onSelect={(day) => {
+                    setDate(localDate(day));
+                    setNotice('');
+                    setModal(null);
+                  }}
+                />
               ) : (
                 <>
                   <Text style={s.caption}>

@@ -157,8 +157,7 @@ export function revenue(rows: Payment[], period: 'monthly' | 'weekly') {
   };
 }
 
-export function localDay() {
-  const now = new Date();
+export function localDay(now = new Date()) {
   return [
     now.getFullYear(),
     String(now.getMonth() + 1).padStart(2, '0'),

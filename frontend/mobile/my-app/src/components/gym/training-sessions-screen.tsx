@@ -1,3 +1,5 @@
+import { RecordCard, displayDate } from '@/components/record-card';
+import { Calendar } from '@/components/date-picker';
 import { RefreshButton } from '../mobile-ui';
 import { Text, TextInput } from '@/components/responsive-text';
 import { listStudents } from '@/api/students';
@@ -51,84 +53,6 @@ const times = [
   '05:00 PM',
   '06:00 PM',
 ];
-
-function monthDays(year: number, month: number) {
-  const first = new Date(year, month, 1).getDay();
-  const count = new Date(year, month + 1, 0).getDate();
-  return Array.from({ length: first + count }, (_, i) =>
-    i < first ? null : new Date(year, month, i - first + 1),
-  );
-}
-
-function SessionCalendar({
-  selected,
-  onSelect,
-}: {
-  selected: Date | null;
-  onSelect: (day: Date) => void;
-}) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const [cursor, setCursor] = useState(() => selected ?? today);
-  const year = cursor.getFullYear();
-  const month = cursor.getMonth();
-  const canGoBack = new Date(year, month, 1) > today;
-  const changeMonth = (offset: number) => setCursor(new Date(year, month + offset, 1));
-
-  return (
-    <View style={s.calendar}>
-      <View style={s.monthRow}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Previous month"
-          disabled={!canGoBack}
-          style={s.monthButton}
-          onPress={() => changeMonth(-1)}
-        >
-          <Ionicons name="chevron-back" size={21} color={canGoBack ? '#0754d5' : '#c3ccda'} />
-        </Pressable>
-        <Text style={s.trainerName}>
-          {cursor.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Next month"
-          style={s.monthButton}
-          onPress={() => changeMonth(1)}
-        >
-          <Ionicons name="chevron-forward" size={21} color="#0754d5" />
-        </Pressable>
-      </View>
-      <View style={s.days}>
-        {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((name) => (
-          <View key={name} style={s.day}>
-            <Text style={s.trainerRole}>{name}</Text>
-          </View>
-        ))}
-        {monthDays(year, month).map((day, index) => {
-          if (!day) return <View key={index} style={s.day} />;
-          const active = selected?.getTime() === day.getTime();
-          const past = day < today;
-          return (
-            <Pressable
-              key={index}
-              accessibilityRole="button"
-              accessibilityLabel={day.toDateString()}
-              accessibilityState={{ selected: active, disabled: past }}
-              disabled={past}
-              style={[s.day, active && s.chosenDay]}
-              onPress={() => onSelect(day)}
-            >
-              <Text style={{ color: active ? 'white' : past ? '#99a5ba' : '#16355e' }}>
-                {day.getDate()}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-    </View>
-  );
-}
 
 export default function TrainingSessionsScreen() {
   const { data, control, feedback, submit, saving, refresh, loading } =
@@ -334,7 +258,8 @@ export default function TrainingSessionsScreen() {
               <Ionicons name="calendar-outline" size={21} color="#0754d5" />
             </Pressable>
             {calendarOpen && (
-              <SessionCalendar
+              <Calendar
+                futureOnly
                 selected={date}
                 onSelect={(day) => {
                   setDate(day);
@@ -421,14 +346,20 @@ export default function TrainingSessionsScreen() {
           <Text style={s.section}>TRAINING SESSIONS</Text>
           {data?.items.length === 0 && <Text>No sessions yet.</Text>}
           {data?.items.map((item) => (
-            <View key={item._id} style={s.card}>
-              <Text style={s.trainerName}>
-                {item.studentId?.name} · {item.staffName}
-              </Text>
-              <Text>{new Date(item.scheduledAt).toLocaleString()}</Text>
-              <Text>
-                {item.notes} · {item.status}
-              </Text>
+            <RecordCard
+              key={item._id}
+              title={item.studentId?.name || 'Student unavailable'}
+              subtitle={item.notes || 'Personal training'}
+              status={item.status}
+              details={[
+                ['calendar-outline', displayDate(new Date(item.scheduledAt))],
+                ['time-outline', new Date(item.scheduledAt).toLocaleTimeString('en-US', {
+                  hour: 'numeric',
+                  minute: '2-digit',
+                })],
+                ['person-outline', 'Trainer: ' + (item.staffName || 'Unassigned')],
+              ]}
+            >
               <StatusActions
                 status={item.status}
                 disabled={saving}
@@ -444,7 +375,7 @@ export default function TrainingSessionsScreen() {
                   )
                 }
               />
-            </View>
+            </RecordCard>
           ))}
         </ScrollView>
         <SchoolBottomNav />
@@ -517,12 +448,6 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  calendar: { marginBottom: 14, backgroundColor: '#f5f8fe', borderRadius: 14, padding: 4 },
-  monthRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  monthButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  days: { flexDirection: 'row', flexWrap: 'wrap' },
-  day: { width: '14.28%', minHeight: 40, alignItems: 'center', justifyContent: 'center' },
-  chosenDay: { backgroundColor: '#0754d5', borderRadius: 12 },
   headerTitle: { fontSize: 19, fontWeight: '600', color: '#0754d5' },
   content: {
     padding: 16,

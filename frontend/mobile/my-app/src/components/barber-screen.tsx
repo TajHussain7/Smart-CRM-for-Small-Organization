@@ -1,3 +1,5 @@
+import { RecordCard, displayDate } from '@/components/record-card';
+import { DateField } from './date-picker';
 import { listStudents, type StudentRecord } from '@/api/students';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -339,21 +341,24 @@ function Appointments({
               <Text style={ui.white}>Add Cutting · Rs. 500 · 30 min</Text>
             </Pressable>
           )}
+          <Text style={ui.note}>Appointment date *</Text>
+          <DateField label="Appointment date" value={date} onChange={setDate} />
           <TextInput
             style={ui.input}
-            placeholder="Date (YYYY-MM-DD)"
-            value={date}
-            onChangeText={setDate}
-          />
-          <TextInput
-            style={ui.input}
-            placeholder="Time (HH:MM, 24-hour)"
+            accessibilityLabel="Appointment time"
+            placeholder="Time (24-hour, e.g. 14:30)"
+            keyboardType="number-pad"
+            maxLength={5}
             value={time}
-            onChangeText={setTime}
+            onChangeText={(input) => {
+              const digits = input.replace(/\D/g, '').slice(0, 4);
+              setTime(digits.length > 2 ? digits.slice(0, 2) + ':' + digits.slice(2) : digits);
+            }}
           />
           <TextInput
             style={ui.input}
-            placeholder="Notes"
+            accessibilityLabel="Appointment notes"
+            placeholder="Notes (optional)"
             value={notes}
             onChangeText={setNotes}
           />
@@ -376,17 +381,19 @@ function Appointments({
       <Text style={ui.title}>Appointments</Text>
       {data?.visits.length === 0 && <Text>No appointments yet.</Text>}
       {data?.visits.map((b) => (
-        <View key={b._id} style={ui.card}>
-          <Text style={{ fontWeight: '700' }}>
-            {b.clientId?.name} · {b.serviceId?.name}
-          </Text>
-          <Text>
-            {b.barberId?.name} · {b.date} {b.time}
-          </Text>
-          <Text>
-            {b.status}
-            {b.serviceId ? ' · Rs. ' + b.serviceId.priceInPaisas / 100 : ''}
-          </Text>
+        <RecordCard
+          key={b._id}
+          title={b.clientId?.name || 'Client unavailable'}
+          subtitle={b.serviceId
+            ? `${b.serviceId.name} · Rs. ${b.serviceId.priceInPaisas / 100}`
+            : 'Service unavailable'}
+          status={b.status}
+          details={[
+            ['calendar-outline', displayDate(new Date(b.date + 'T00:00:00'))],
+            ['time-outline', b.time],
+            ['person-outline', 'Barber: ' + (b.barberId?.name || 'Unassigned')],
+          ]}
+        >
           <StatusActions
             barber
             status={b.status}
@@ -403,7 +410,7 @@ function Appointments({
               )
             }
           />
-        </View>
+        </RecordCard>
       ))}
     </WorkspacePage>
   );

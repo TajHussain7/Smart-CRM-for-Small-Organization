@@ -385,6 +385,7 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
   const config = useWorkspace()
   const account = useAccount()
   const auth = useAuth()
+  const [sidebarHidden, setSidebarHidden] = useState(false)
   const [menu, setMenu] = useState(false)
 
   // Preload students for shared selectors (Fee Management, Gym Training)
@@ -439,14 +440,14 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
   const isStudentProfile = route.startsWith('#student/')
 
   return (
-    <div className="gym-app school-web">
+    <div className={`gym-app school-web${sidebarHidden ? " sidebar-hidden" : ""}`}>
       <div
         className={`ws-sidebar-backdrop${menu ? ' open' : ''}`}
         aria-hidden="true"
         onClick={closeMenu}
       />
 
-      <aside className={`g-sidebar${menu ? ' open' : ''}`} aria-label="Primary sidebar">
+      <aside id="workspace-sidebar" className={`g-sidebar${menu ? ' open' : ''}`} aria-label="Primary sidebar">
         <a className="g-brand" href="#school-dashboard" onClick={closeMenu}>
           <img className="g-brand-mark" src="/crm-logo.png" alt="" />
           <span>Smart CRM</span>
@@ -494,6 +495,17 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
             <Icon name={menu ? 'close' : 'menu'} size={18} />
           </button>
 
+          <button
+            type="button"
+            className="sidebar-toggle"
+            aria-controls="workspace-sidebar"
+            aria-expanded={!sidebarHidden}
+            aria-label={sidebarHidden ? 'Show sidebar' : 'Hide sidebar'}
+            title={sidebarHidden ? 'Show sidebar' : 'Hide sidebar'}
+            onClick={() => setSidebarHidden(hidden => !hidden)}
+          >
+            <Icon name="menu" size={18} />
+          </button>
           <div className="g-topbar-workspace">
             <strong>{workspaceName}</strong>
           </div>

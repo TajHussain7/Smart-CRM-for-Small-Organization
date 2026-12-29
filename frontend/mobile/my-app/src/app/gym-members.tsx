@@ -1,3 +1,4 @@
+import { RecordCard, displayDate, readable } from '@/components/record-card';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
@@ -58,7 +59,9 @@ export default function Members() {
   return (
     <WorkspacePage title="Gym Memberships" control={control}>
       <Pressable onPress={() => router.replace('/gym-training')}>
-        <Text>Return to Gym Training</Text>
+        <Text style={{ color: '#0755d7', fontWeight: '600', paddingVertical: 12 }}>
+          ← Back to Gym Training
+        </Text>
       </Pressable>
       {feedback}
       <Text style={ui.note}>
@@ -67,30 +70,25 @@ export default function Members() {
       <Pressable
         style={ui.button}
         onPress={() => {
-          setSelected('new');
+          setSelected(selected === 'new' ? '' : 'new');
           setPlan('');
         }}
       >
-        <Text style={ui.white}>Register Member</Text>
+        <Text style={ui.white}>{selected === 'new' ? 'Close registration' : 'Register Member'}</Text>
       </Pressable>
-      <TextInput
-        style={ui.input}
-        placeholder="Search members"
-        value={query}
-        onChangeText={setQuery}
-      />
-      {rows?.length === 0 && <Text>No matching members.</Text>}
       {selected === 'new' && (
         <View style={ui.card}>
           <TextInput
             style={ui.input}
-            placeholder="Name"
+            accessibilityLabel="Member name"
+            placeholder="Full name"
             value={name}
             onChangeText={setName}
           />
           <TextInput
             style={ui.input}
-            placeholder="Phone"
+            accessibilityLabel="Phone number"
+            placeholder="Phone number"
             keyboardType="phone-pad"
             value={phone}
             onChangeText={setPhone}
@@ -112,15 +110,26 @@ export default function Members() {
           </Pressable>
         </View>
       )}
+      <Text style={ui.title}>Members{rows ? ' (' + rows.length + ')' : ''}</Text>
+      <TextInput
+        style={ui.input}
+        accessibilityLabel="Search members"
+        placeholder="Search by name, phone or ID"
+        value={query}
+        onChangeText={setQuery}
+      />
+      {rows?.length === 0 && <Text>No matching members.</Text>}
       {rows?.map((m) => (
-        <View style={ui.card} key={m._id}>
-          <Text style={{ fontWeight: '700' }}>
-            {m.name} · {m.membershipId}
-          </Text>
-          <Text>
-            {m.phone} · {m.plan} · {m.status}
-          </Text>
-          <Text>Expires {new Date(m.expiryDate).toLocaleDateString()}</Text>
+        <RecordCard
+          key={m._id}
+          title={m.name}
+          subtitle={readable(m.plan) + ' · ' + m.membershipId}
+          status={m.status}
+          details={[
+            ['call-outline', m.phone],
+            ['calendar-outline', 'Expires ' + displayDate(new Date(m.expiryDate))],
+          ]}
+        >
           {selected === m._id ? (
             <>
               <Select
@@ -136,19 +145,27 @@ export default function Members() {
               >
                 <Text style={ui.white}>Confirm Renewal</Text>
               </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                style={[ui.input, { alignItems: 'center' }]}
+                disabled={saving}
+                onPress={() => setSelected('')}
+              >
+                <Text>Cancel renewal</Text>
+              </Pressable>
             </>
           ) : (
             <Pressable
-              style={ui.input}
+              style={ui.button}
               onPress={() => {
                 setSelected(m._id);
                 setPlan(m.plan);
               }}
             >
-              <Text>Renew Membership</Text>
+              <Text style={ui.white}>Renew Membership</Text>
             </Pressable>
           )}
-        </View>
+        </RecordCard>
       ))}
     </WorkspacePage>
   );
