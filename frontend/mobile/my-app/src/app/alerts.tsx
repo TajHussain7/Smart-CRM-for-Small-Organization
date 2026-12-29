@@ -1,3 +1,4 @@
+import { request } from '@/api/client';
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { View, Pressable, ScrollView } from 'react-native';
@@ -17,15 +18,24 @@ import {
   muted,
 } from '@/components/mobile-ui';
 
+async function loadAlerts() {
+  const [items, unread] = await Promise.all([
+    alerts(),
+    request<{ count: number }>('/alerts/unread-count').catch(() => null),
+  ]);
+  return { items, count: unread?.count ?? items.filter(item => !item.read).length };
+}
+
 export default function AlertsScreen() {
-  const { data, feedback, control, submit, saving, loading, refresh } =
-    useLive(alerts);
+  const { data: result, feedback, control, submit, saving, loading, refresh } =
+    useLive(loadAlerts);
+  const data = result?.items;
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('All');
   const [settings, setSettings] = useState(false);
   const [type, setType] = useState('All');
   const [unreadOnly, setUnreadOnly] = useState(false);
-  const unread = data?.filter((a) => !a.read).length ?? 0;
+  const unread = result?.count ?? 0;
   const rows = data?.filter(
     (a) =>
       (!unreadOnly || !a.read) &&

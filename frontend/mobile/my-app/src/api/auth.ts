@@ -123,3 +123,42 @@ export async function authenticate(
   }
   return login({ email: input.email, password: input.password }, remember);
 }
+
+export type ProfileFields = {
+  name: string;
+  phone: string;
+  address: string;
+  bio: string;
+};
+
+export type Profile = ProfileFields & {
+  id: string;
+  email: string;
+  isEmailVerified: boolean;
+};
+
+export function getProfile() {
+  return request<Profile>('/auth/profile');
+}
+
+export function updateProfile(fields: ProfileFields) {
+  const name = fields.name.trim();
+  const phone = fields.phone.trim();
+  const address = fields.address.trim();
+  const bio = fields.bio.trim();
+
+  if (name.length < 2 || name.length > 80) {
+    throw new Error('Full name must be between 2 and 80 characters.');
+  }
+  if (phone && !/^\+?\d[\d\s-]{6,18}$/.test(phone)) {
+    throw new Error('Enter a valid phone number or leave it blank.');
+  }
+  if (address.length > 200 || bio.length > 300) {
+    throw new Error('Use up to 200 characters for address and 300 for personal details.');
+  }
+
+  return request<Profile>('/auth/profile', {
+    method: 'PATCH',
+    body: JSON.stringify({ name, phone, address, bio }),
+  });
+}

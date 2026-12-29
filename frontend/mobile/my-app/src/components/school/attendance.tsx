@@ -1,9 +1,10 @@
+import { DateField } from '../date-picker';
 import { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { request } from '@/api/client';
 import { save, localDay } from '@/api/workspace';
 import { useLive } from '../live-data';
-import { Text, TextInput } from '../responsive-text';
+import { Text } from '../responsive-text';
 import { Select, ui } from '../workspace-ui';
 
 type Entry = { _id: string; status: string; date: string };
@@ -26,12 +27,10 @@ export function Attendance({ id }: { id: string }) {
     <View style={ui.card}>
       <Text style={{ fontWeight: '700' }}>Attendance Overview</Text>
       {feedback}
-      <TextInput
-        accessibilityLabel="Attendance date"
-        placeholder="YYYY-MM-DD"
-        style={ui.input}
+      <DateField
+        label="Attendance date"
         value={day}
-        onChangeText={(v) => {
+        onChange={(v) => {
           setDay(v);
           setStatus('');
         }}

@@ -175,11 +175,11 @@ async function refresh() {
     });
   return refreshing;
 }
-export async function request<T>(
+async function fetchResponse(
   path: string,
   options: RequestInit = {},
   authenticated = true,
-): Promise<T> {
+): Promise<Response> {
   if (authenticated && !accessToken) await refresh();
   const version = generation;
   const token = accessToken;
@@ -196,5 +196,22 @@ export async function request<T>(
   }
   if (authenticated && version !== generation)
     throw new ApiError(401, 'Session changed. Please log in again.');
-  return parse<T>(response);
+  return response;
+}
+
+export async function request<T>(
+  path: string,
+  options: RequestInit = {},
+  authenticated = true,
+): Promise<T> {
+  return parse<T>(await fetchResponse(path, options, authenticated));
+}
+
+export async function requestPdf(path: string) {
+  const response = await fetchResponse(path, { headers: { Accept: 'application/pdf' } });
+  if (!response.ok) await parse(response);
+  if (!response.headers.get('content-type')?.includes('application/pdf')) {
+    throw new Error('The server did not return a PDF.');
+  }
+  return response.arrayBuffer();
 }

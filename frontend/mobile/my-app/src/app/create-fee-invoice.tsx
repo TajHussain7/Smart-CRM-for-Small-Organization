@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { save } from '@/api/workspace';
-import { Text, TextInput } from '@/components/responsive-text';
+import { Text } from '@/components/responsive-text';
 import { WorkspacePage, Select, ui } from '@/components/workspace-ui';
 
 export default function CreateFeeInvoice() {
@@ -66,14 +66,15 @@ export default function CreateFeeInvoice() {
             }),
           }))}
         />
-        <Text>Year *</Text>
-        <TextInput
-          style={ui.input}
-          keyboardType="numeric"
-          placeholder="YYYY"
-          maxLength={4}
+        <Select
+          required
+          label="Year"
           value={year}
-          onChangeText={setYear}
+          onChange={setYear}
+          options={Array.from({ length: 81 }, (_, index) => ({
+            label: String(2020 + index),
+            value: String(2020 + index),
+          }))}
         />
         <Pressable style={ui.button} disabled={busy} onPress={generate}>
           <Text style={ui.white}>
