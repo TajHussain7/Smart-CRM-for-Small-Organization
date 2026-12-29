@@ -22,7 +22,9 @@ export function setBookingsFromAPI(list = []) {
         serviceName: b.serviceId?.name || '',
         date: b.date,
         time: b.time || '10:00',
-        barber: b.barberId?.name || barbers[0],
+        barberId: b.barberId?._id || b.barberId?.id || b.barberId || '',
+        durationMinutes: b.serviceId?.durationMinutes,
+        barber: b.barberId?.name || '',
         status: b.status === 'CONFIRMED' ? 'Confirmed' : b.status === 'CANCELLED' ? 'Cancelled' : b.status === 'COMPLETED' ? 'Completed' : b.status || 'Confirmed',
     }));
     listeners.forEach(l => l());

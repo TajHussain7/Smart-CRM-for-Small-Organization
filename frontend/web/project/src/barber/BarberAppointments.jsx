@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { useBarber, setClientsFromAPI, setServicesFromAPI, services, visitLabel } from './barber-store'
+import { useBarber, setClientsFromAPI, setServicesFromAPI, services as workspaceServices, visitLabel } from './barber-store'
 import {
   useBookings,
   setBookingsFromAPI,
@@ -7,7 +7,6 @@ import {
   monthDays,
   timeSlots,
   timeLabel,
-  slotAvailable,
   cancelBooking,
 } from './barber-bookings-store'
 import {
@@ -16,6 +15,7 @@ import {
   updateAppointmentStatus,
   getClients,
   getServices,
+  createCuttingService,
   getBarbers,
 } from '../api/barber.js'
 import Icon from '../components/Icon'
@@ -27,13 +27,41 @@ const BARBER_TABS = [
   { id: '#barber-payments', href: '#barber-payments', label: 'Record Service', icon: 'wallet' },
 ]
 
+// Booking dates are calendar dates in Pakistan, independent of the browser timezone.
+function pakistanDate(now, nextOpen = false) {
+  const local = new Date(now + 5 * 60 * 60 * 1000)
+  const afterHours = local.getUTCHours() >= Number(timeSlots.at(-1).slice(0, 2))
+  const day = local.getUTCDate() + (nextOpen && afterHours ? 1 : 0)
+  return new Date(local.getUTCFullYear(), local.getUTCMonth(), day)
+}
+
+function slotOpen(date, slot, barberId, duration, bookings, now = Date.now()) {
+  const start = Date.parse(date + 'T' + slot + ':00+05:00')
+  if (!barberId || !Number.isFinite(start) || start <= now) return false
+  const end = start + duration * 60000
+  return !bookings.some(booking => {
+    if (booking.barberId !== barberId || booking.date !== date) return false
+    if (!['Confirmed', 'IN_PROGRESS'].includes(booking.status)) return false
+    const otherStart = Date.parse(date + 'T' + booking.time + ':00+05:00')
+    const otherEnd = otherStart + (booking.durationMinutes || 60) * 60000
+    return start < otherEnd && end > otherStart
+  })
+}
+
 export default function BarberAppointments() {
   const { clients } = useBarber()
   const bookings = useBookings()
   const [clientId, setClient] = useState('')
+  const [services, setServices] = useState([])
   const [serviceId, setService] = useState('')
-  const [date, setDate] = useState(dateKey())
-  const [month, setMonth] = useState(new Date())
+  const [now, setNow] = useState(Date.now)
+  const [date, setDate] = useState(() => dateKey(pakistanDate(now, true)))
+  const [month, setMonth] = useState(() => pakistanDate(now, true))
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30000)
+    return () => clearInterval(timer)
+  }, [])
   const [time, setTime] = useState('')
   const [notice, setNotice] = useState('')
   const [isError, setIsError] = useState(false)
@@ -53,7 +81,13 @@ export default function BarberAppointments() {
 
         setClientsFromAPI(cList)
         setServicesFromAPI(sList)
-        setService(current => (services.some(service => service.id === current) ? current : ''))
+        const catalog = workspaceServices
+        setServices(catalog)
+        const cutting = catalog.find(item => item.name.trim().toLowerCase() === 'cutting')
+        setService(current => {
+          if (catalog.some(service => service.id === current)) return current
+          return cutting?.id || ''
+        })
         setBookingsFromAPI(aList)
         setLoadError('')
         const staff = uList.filter(user => ['ADMIN', 'STAFF'].includes(user.role))
@@ -76,8 +110,31 @@ export default function BarberAppointments() {
 
   const daily = bookings.filter(b => b.date === date)
 
+  // Before a service is chosen, only check the start time. Then validate its full duration.
+  const duration = services.find(item => item.id === serviceId)?.minutes || 1
+  const available = timeSlots.filter(slot => slotOpen(date, slot, barber, duration, daily, now))
+  const selectedTime = available.includes(time) ? time : ''
+
   function move(delta) {
     setMonth(new Date(month.getFullYear(), month.getMonth() + delta, 1))
+  }
+
+  async function addCutting() {
+    if (loading) return
+    setLoading(true)
+    setNotice('')
+    try {
+      const created = await createCuttingService()
+      setService(created._id)
+      await loadData()
+      setIsError(false)
+      setNotice('Cutting added.')
+    } catch (error) {
+      setIsError(true)
+      setNotice(error.message || 'Could not add Cutting.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   async function handleBook() {
@@ -87,7 +144,7 @@ export default function BarberAppointments() {
       loadError ||
       !clientId ||
       !serviceId ||
-      !time ||
+      !selectedTime ||
       !barbers.some(user => (user._id || user.id) === barber)
     ) {
       return
@@ -103,6 +160,13 @@ export default function BarberAppointments() {
       if (!selectedService || !/^[a-f0-9]{24}$/i.test(selectedService._id || '')) {
         setIsError(true)
         setNotice('Select an available service from the list.')
+        return
+      }
+
+      if (!slotOpen(date, time, barber, duration, daily)) {
+        setTime('')
+        setIsError(true)
+        setNotice('That time is no longer available. Choose another slot.')
         return
       }
 
@@ -141,7 +205,7 @@ export default function BarberAppointments() {
   const canBook =
     Boolean(clientId) &&
     services.some(service => service.id === serviceId) &&
-    Boolean(time) &&
+    Boolean(selectedTime) &&
     Boolean(barber) &&
     !loading &&
     !fetching &&
@@ -227,17 +291,23 @@ export default function BarberAppointments() {
                   required
                   disabled={!services.length}
                   value={serviceId}
-                  onChange={e => { setService(e.target.value); setTime('') }}
+                  onChange={e => setService(e.target.value)}
                 >
                   <option value="">Choose service</option>
                   {services.map(s => (
                     <option value={s.id || s._id} key={s.id || s._id}>
-                      {s.name} · {s.minutes} min
+                      {s.name} · Rs. {s.cents / 100} · {s.minutes} min
                     </option>
                   ))}
                 </select>
-                {!services.length && <p className="g-caption">No services available in this workspace yet.</p>}
               </label>
+              {!services.some(item => item.name.trim().toLowerCase() === 'cutting') && (
+                <div className="cutting-setup">
+                  <button type="button" className="g-button" onClick={addCutting} disabled={loading}>
+                    Add Cutting · Rs. 500 · 30 min
+                  </button>
+                </div>
+              )}
             </section>
 
             <section className="g-panel">
@@ -264,7 +334,7 @@ export default function BarberAppointments() {
                 <button type="button" aria-label="Previous month" onClick={() => move(-1)}>
                   <Icon name="chevronLeft" size={16} />
                 </button>
-                <button type="button" onClick={() => { setMonth(new Date()); setDate(dateKey()); setTime('') }}>
+                <button type="button" onClick={() => { setMonth(pakistanDate(now)); setDate(dateKey(pakistanDate(now))); setTime('') }}>
                   Today
                 </button>
                 <button type="button" aria-label="Next month" onClick={() => move(1)}>
@@ -307,9 +377,9 @@ export default function BarberAppointments() {
                 <button
                   type="button"
                   key={slot}
-                  className={time === slot ? 'selected' : ''}
-                  disabled={!slotAvailable(date, slot, serviceId)}
-                  aria-pressed={time === slot}
+                  className={selectedTime === slot ? 'selected' : ''}
+                  disabled={loading || !available.includes(slot)}
+                  aria-pressed={selectedTime === slot}
                   onClick={() => setTime(slot)}
                 >
                   {timeLabel(slot)}
@@ -317,7 +387,13 @@ export default function BarberAppointments() {
               ))}
             </div>
             <p className="g-caption" style={{ marginBottom: 20 }}>
-              {!serviceId ? 'Choose a service to inspect available times.' : 'Times are in Pakistan Standard Time (PKT).'}
+              {!barber ? 'Select a barber to see available times.'
+                : !available.length ? 'No open times for this date. Choose another day.'
+                : time && !selectedTime ? 'This time is unavailable. Choose another slot.'
+                : !serviceId ? 'Choose a service before confirming your booking.'
+                : selectedTime ? 'Selected time: ' + timeLabel(selectedTime)
+                : 'Choose an available time.'}
+              {' All times are in PKT.'}
             </p>
 
             <h3>Appointments on {visitLabel(date)}</h3>

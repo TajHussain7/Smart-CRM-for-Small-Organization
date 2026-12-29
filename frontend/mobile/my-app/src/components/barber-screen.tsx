@@ -245,11 +245,26 @@ function Appointments({
     useLive(calendar);
   const [clientId, setClient] = useState(initial ?? '');
   const [barberId, setBarber] = useState('');
-  const [serviceId, setService] = useState('');
+  const [chosenService, setService] = useState('');
+  const cutting = data?.catalog.find((item) => item.name.trim().toLowerCase() === 'cutting');
+  const serviceId = data?.catalog.find((item) => item._id === chosenService)?._id
+    ?? cutting?._id ?? '';
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
   const [notes, setNotes] = useState('');
   const [error, setError] = useState('');
+  async function addCutting() {
+    setError('');
+    await submit(async () => {
+      const created = await save<Named>('/barber/services', {
+        name: 'Cutting',
+        durationMinutes: 30,
+        priceInPaisas: 50000,
+      });
+      setService(created._id);
+    }, 'Cutting added.');
+  }
+
   async function book() {
     const stamp = new Date(date + 'T' + time + ':00Z');
     if (
@@ -308,14 +323,21 @@ function Appointments({
             label="Service"
             required
             options={data.catalog.map((s) => ({
-              label: s.name + ' · Rs. ' + s.priceInPaisas / 100,
+              label: `${s.name} · Rs. ${s.priceInPaisas / 100} · ${s.durationMinutes} min`,
               value: s._id,
             }))}
             value={serviceId}
             onChange={setService}
           />
-          {!data.catalog.length && (
-            <Text>No active services in this workspace.</Text>
+          {!cutting && (
+            <Pressable
+              accessibilityRole="button"
+              style={ui.button}
+              disabled={loading || saving}
+              onPress={addCutting}
+            >
+              <Text style={ui.white}>Add Cutting · Rs. 500 · 30 min</Text>
+            </Pressable>
           )}
           <TextInput
             style={ui.input}

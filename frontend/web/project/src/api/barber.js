@@ -51,6 +51,13 @@ export async function updateClient(id, data) {
 }
 
 // ─── Services ──────────────────────────────────────────────────────────────
+export function createCuttingService() {
+  return request('/barber/services', {
+    method: 'POST',
+    body: JSON.stringify({ name: 'Cutting', durationMinutes: 30, priceInPaisas: 50000 }),
+  })
+}
+
 export async function getServices() {
   return request('/barber/services');
 }
