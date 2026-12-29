@@ -1,5 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
-import { studentGrades, classFeeStructure } from '@/api/students';
+import { studentGrades } from '@/api/students';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
@@ -15,32 +14,20 @@ const empty: Admission = {
   name: '',
   grade: '',
   section: '',
-  birthDate: '',
-  gender: '',
-  emergencyPhone: '',
-  bloodGroup: '',
   guardian: '',
   email: '',
   phone: '',
-  address: '',
 };
 
-const classes = studentGrades;
-const sections = ['Section A (Boys)', 'Section B (Girls)'];
-const bloodGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
-const genders = ['Male', 'Female', 'Other'];
+const sections = [
+  { value: 'A', label: 'Section A (Boys)' },
+  { value: 'B', label: 'Section B (Girls)' },
+];
 
 export default function AdmissionPage() {
   const [draft, setDraft] = useState<Admission>(empty);
-  const [kinship, setKinship] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-
-  const calcFee = (grade: string, hasKinship: boolean) => {
-    const base = classFeeStructure[grade]?.tuition;
-    if (base === undefined) return '';
-    return String(hasKinship ? Math.round(base * 0.9) : base);
-  };
 
   return (
     <WorkspacePage title="Student Admission">
@@ -67,39 +54,15 @@ export default function AdmissionPage() {
           label="Class"
           required
           value={draft.grade}
-          options={classes.map((value) => ({ value, label: value }))}
-          onChange={(grade) => {
-            setDraft({ ...draft, grade, monthlyFee: calcFee(grade, kinship) });
-          }}
+          options={studentGrades.map((value) => ({ value, label: value }))}
+          onChange={(grade) => setDraft({ ...draft, grade })}
         />
         <Select
           label="Section"
           required
-          value={draft.section || ''}
-          options={sections.map((value) => ({ value, label: value }))}
+          value={draft.section}
+          options={sections}
           onChange={(section) => setDraft({ ...draft, section })}
-        />
-        <View style={{ gap: 8 }}>
-          <Text>Date of Birth</Text>
-          <TextInput
-            accessibilityLabel="Date of Birth"
-            style={ui.input}
-            value={draft.birthDate}
-            onChangeText={(value) => setDraft({ ...draft, birthDate: value })}
-            placeholder="YYYY-MM-DD"
-          />
-        </View>
-        <Select
-          label="Gender"
-          value={draft.gender}
-          options={genders.map((value) => ({ value, label: value }))}
-          onChange={(gender) => setDraft({ ...draft, gender })}
-        />
-        <Select
-          label="Blood Group"
-          value={draft.bloodGroup}
-          options={bloodGroups.map((value) => ({ value, label: value }))}
-          onChange={(bloodGroup) => setDraft({ ...draft, bloodGroup })}
         />
         <View style={{ gap: 8 }}>
           <Text>
@@ -130,19 +93,6 @@ export default function AdmissionPage() {
           />
         </View>
         <View style={{ gap: 8 }}>
-          <Text>Emergency Number</Text>
-          <TextInput
-            accessibilityLabel="Emergency Number"
-            style={ui.input}
-            value={draft.emergencyPhone}
-            onChangeText={(value) =>
-              setDraft({ ...draft, emergencyPhone: value })
-            }
-            placeholder="Emergency Contact Number"
-            keyboardType="phone-pad"
-          />
-        </View>
-        <View style={{ gap: 8 }}>
           <Text>Guardian Email</Text>
           <TextInput
             accessibilityLabel="Guardian Email"
@@ -155,66 +105,18 @@ export default function AdmissionPage() {
           />
         </View>
         <View style={{ gap: 8 }}>
-          <Text>Address</Text>
-          <TextInput
-            accessibilityLabel="Address"
-            style={ui.input}
-            value={draft.address}
-            onChangeText={(value) => setDraft({ ...draft, address: value })}
-            placeholder="Residential Address"
-            autoCapitalize="words"
-          />
-        </View>
-        <Pressable
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: kinship }}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 10,
-            paddingVertical: 6,
-          }}
-          onPress={() => {
-            const next = !kinship;
-            setKinship(next);
-            setDraft({ ...draft, monthlyFee: calcFee(draft.grade, next) });
-          }}
-        >
-          <View
-            style={{
-              width: 22,
-              height: 22,
-              borderRadius: 5,
-              borderWidth: 2,
-              borderColor: '#0754d5',
-              backgroundColor: kinship ? '#0754d5' : 'white',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            {kinship && <Ionicons name="checkmark" size={17} color="white" />}
-          </View>
-          <Text>Kinship / Sibling Discount (10% off for year)</Text>
-        </Pressable>
-        <View style={{ gap: 8 }}>
           <Text>
-            Monthly Tuition Fee (Fixed by Class)
+            Monthly Fee
             <Text style={{ color: '#dc2626', fontWeight: '700' }}> *</Text>
           </Text>
           <TextInput
-            accessibilityLabel="Monthly Tuition Fee"
-            style={[ui.input, { backgroundColor: '#eef3fa', color: '#26354d' }]}
+            accessibilityLabel="Monthly Fee"
+            style={ui.input}
             value={draft.monthlyFee}
-            editable={false}
-            placeholder="Select a class to view fixed fee"
+            onChangeText={(monthlyFee) => setDraft({ ...draft, monthlyFee })}
+            keyboardType="decimal-pad"
+            placeholder="Enter monthly fee"
           />
-          {!!draft.grade && !!classFeeStructure[draft.grade] && (
-            <Text style={ui.note}>
-              {kinship
-                ? `Base Tuition: Rs. ${classFeeStructure[draft.grade].tuition.toLocaleString()} · Kinship (10% off): -Rs. ${Math.round(classFeeStructure[draft.grade].tuition * 0.1).toLocaleString()} · Final Tuition: Rs. ${Number(draft.monthlyFee || 0).toLocaleString()}`
-                : `Tuition: Rs. ${classFeeStructure[draft.grade].tuition.toLocaleString()} · Admission: Rs. ${classFeeStructure[draft.grade].admission.toLocaleString()} · Term: Rs. ${classFeeStructure[draft.grade].term.toLocaleString()} · Total Package: Rs. ${classFeeStructure[draft.grade].total.toLocaleString()}`}
-            </Text>
-          )}
         </View>
       </View>
       {!!error && (
