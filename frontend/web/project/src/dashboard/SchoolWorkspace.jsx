@@ -582,6 +582,8 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
             <SharedReports key={reportTab} initial={reportTab} />
           ) : route === '#school-settings' ? (
             <AccountSettings />
+          ) : route === '#school-settings/verify-email' ? (
+            <AccountSettings verifyEmailRoute />
           ) : (
             <EmptyState
               icon="alertCircle"

@@ -640,7 +640,7 @@ export default function App() {
     <main className={`auth-shell ${isWorkspacePage ? 'auth-setup' : 'auth-login'}`}>
       <aside className="auth-story">
         <a href="#" className="auth-logo">
-          <img src="/crm-logo.png" alt="" width="44" height="44" />Smart CRM
+          <img src="/logo.png" alt="Smart CRM" width="44" height="44" />Smart CRM
         </a>
         <div className="auth-story-content">
           <span className="auth-eyebrow">YOUR SCHOOL. ONE WORKSPACE.</span>
@@ -672,7 +672,7 @@ export default function App() {
 
       <div className="auth-form-pane">
         <header className="auth-topline">
-          <a href="#" className="auth-mobile-brand"><img src="/crm-logo.png" alt="" width="34" height="34" />Smart CRM</a>
+          <a href="#" className="auth-mobile-brand"><img src="/logo.png" alt="Smart CRM" width="34" height="34" />Smart CRM</a>
           <span>{isWorkspacePage ? 'Already have a workspace?' : 'New to Smart CRM?'}</span>
           <a href={isWorkspacePage ? '#login' : '#create-workspace'}>
             {isWorkspacePage ? 'Sign in' : 'Create a workspace'} →

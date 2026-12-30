@@ -15,7 +15,7 @@ const startServer = async () => {
   scheduleMembershipRemindersJob();
   scheduleAppointmentRemindersJob();
   app.listen(env.port, () => {
-    console.log(`Server running at http://localhost:${env.port}`);
+    console.log(`Server listening on port ${env.port} (${env.nodeEnv})`);
   });
 };
 

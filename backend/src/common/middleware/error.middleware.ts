@@ -24,7 +24,10 @@ export const errorHandler = (
   res: Response,
   _next: NextFunction
 ) => {
-  console.error(err?.stack || err);
+  const statusCode = err?.statusCode || 500;
+  if (statusCode >= 500) {
+    console.error(`[Error] ${err?.name || "Error"}: ${err?.message || "Unexpected error"}`);
+  }
 
   if (err?.code === 11000) {
     return res.status(409).json({
@@ -48,7 +51,6 @@ export const errorHandler = (
     });
   }
 
-  const statusCode = err?.statusCode || 500;
   const message =
     statusCode >= 500 && env.nodeEnv === "production"
       ? "Something went wrong on our side. Please try again in a moment."

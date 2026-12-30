@@ -41,7 +41,8 @@ Keep it under 3 sentences.`,
         data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
       if (text) return { recommendation: text, aiPowered: true };
     } catch (err) {
-      console.warn("[AI Service] Gemini call failed, falling back to rule engine:", err);
+      const reason = err instanceof Error ? err.name : "RequestError";
+      console.warn(`[AI Service] Gemini call failed (${reason}), using fallback.`);
     }
   }
 
@@ -89,7 +90,8 @@ ${JSON.stringify(stats, null, 2)}`,
         data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
       if (text) return { summary: text, aiPowered: true };
     } catch (err) {
-      console.warn("[AI Service] Gemini summary failed, using fallback:", err);
+      const reason = err instanceof Error ? err.name : "RequestError";
+      console.warn(`[AI Service] Gemini summary failed (${reason}), using fallback.`);
     }
   }
 

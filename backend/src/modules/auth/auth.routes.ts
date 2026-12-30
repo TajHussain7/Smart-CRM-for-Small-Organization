@@ -11,6 +11,9 @@ import {
   refresh,
   getMe,
   loginDemo,
+  initiateEmailChange,
+  confirmEmailChange,
+  abortEmailChange,
   getProfile,
   updateProfile,
 } from "./auth.controller";
@@ -23,6 +26,10 @@ import {
   forgotPasswordSchema,
   verifyResetOtpSchema,
   resetPasswordSchema,
+  requestEmailChangeSchema,
+  verifyEmailChangeSchema,
+  resendEmailChangeOtpSchema,
+  cancelEmailChangeSchema,
   updateProfileSchema,
 } from "./auth.validation";
 import {
@@ -80,4 +87,37 @@ router.post("/refresh", refresh);
 router.get("/me", authenticate, attachTenant, getMe);
 router.get("/profile", authenticate, attachTenant, getProfile);
 router.patch("/profile", authenticate, attachTenant, validate(updateProfileSchema), updateProfile);
+
+router.post(
+  "/change-email/request",
+  authenticate,
+  attachTenant,
+  otpGenerationRateLimiter,
+  validate(requestEmailChangeSchema),
+  initiateEmailChange
+);
+router.post(
+  "/change-email/resend",
+  authenticate,
+  attachTenant,
+  otpGenerationRateLimiter,
+  validate(resendEmailChangeOtpSchema),
+  initiateEmailChange
+);
+router.post(
+  "/change-email/verify",
+  authenticate,
+  attachTenant,
+  otpVerificationRateLimiter,
+  validate(verifyEmailChangeSchema),
+  confirmEmailChange
+);
+router.post(
+  "/change-email/cancel",
+  authenticate,
+  attachTenant,
+  validate(cancelEmailChangeSchema),
+  abortEmailChange
+);
+
 export default router;

@@ -6,6 +6,29 @@ const parsePositiveInt = (value: string | undefined, fallback: number): number =
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 };
 
+const DEFAULT_PRODUCTION_FRONTEND_URL = "https://www.smartcrmsolutions.tech";
+const DEFAULT_DEV_FRONTEND_URL = "http://localhost:5173";
+
+const nodeEnv = process.env.NODE_ENV || "development";
+const resolvedFrontendUrl = (
+  process.env.FRONTEND_URL ||
+  (nodeEnv === "production" ? DEFAULT_PRODUCTION_FRONTEND_URL : DEFAULT_DEV_FRONTEND_URL)
+)
+  .trim()
+  .replace(/\/+$/, "");
+
+const isLocalFrontend = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(resolvedFrontendUrl);
+const resolvedLogoUrl = (
+  process.env.COMPANY_LOGO_URL ||
+  `${isLocalFrontend ? DEFAULT_PRODUCTION_FRONTEND_URL : resolvedFrontendUrl}/logo.png`
+).trim();
+
+const resolvedCorsOrigin =
+  process.env.CORS_ORIGIN ||
+  (nodeEnv === "production"
+    ? DEFAULT_PRODUCTION_FRONTEND_URL
+    : `${DEFAULT_DEV_FRONTEND_URL},${DEFAULT_PRODUCTION_FRONTEND_URL}`);
+
 export const env = {
   port: parseInt(process.env.PORT || "5000", 10),
   mongoUri: (process.env.MONGO_URI || process.env.MONGODB_URI) as string,
@@ -13,10 +36,8 @@ export const env = {
   jwtRefreshSecret: (process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET) as string,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || "15m",
   jwtRefreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN || "30d",
-  nodeEnv: process.env.NODE_ENV || "development",
-  // CORS_ORIGIN can be a comma-separated list of allowed origins
-  // e.g. "http://localhost:5173,https://your-app.vercel.app"
-  corsOrigin: process.env.CORS_ORIGIN || "http://localhost:5173",
+  nodeEnv,
+  corsOrigin: resolvedCorsOrigin,
   notificationProvider: process.env.WHATSAPP_NOTIFICATION_PROVIDER || "mock",
   emailNotificationProvider: (process.env.EMAIL_NOTIFICATION_PROVIDER || "").trim().toLowerCase(),
   whatsappApiUrl: (process.env.WHATSAPP_API_URL || "https://graph.facebook.com/v21.0").trim().replace(/\/+$/, ""),
@@ -29,34 +50,32 @@ export const env = {
   aiEnabled: process.env.AI_ENABLED === "true",
   geminiApiKey: process.env.GEMINI_API_KEY,
 
-  // Email / Brevo Configuration (HTTPS REST API — works on Render free tier)
   brevoApiKey: (process.env.BREVO_API_KEY || "").trim(),
   brevoSenderEmail: (process.env.BREVO_SENDER_EMAIL || "").trim(),
   brevoSenderName: (process.env.BREVO_SENDER_NAME || process.env.APP_NAME || "Smart CRM").trim(),
 
-  // OTP Configuration
   otpExpiryMinutes: parsePositiveInt(process.env.OTP_EXPIRY_MINUTES, 10),
   otpResendCooldownSeconds: parsePositiveInt(process.env.OTP_RESEND_COOLDOWN_SECONDS, 60),
   otpMaxAttempts: parsePositiveInt(process.env.OTP_MAX_ATTEMPTS, 5),
   otpHashSecret: (process.env.OTP_HASH_SECRET || process.env.JWT_SECRET || "").trim(),
   resetTokenExpiryMinutes: parsePositiveInt(process.env.RESET_TOKEN_EXPIRY_MINUTES, 10),
 
-  // Branding
   appName: (process.env.APP_NAME || "Smart CRM").trim(),
-  companyLogoUrl: (process.env.COMPANY_LOGO_URL || "").trim(),
+  companyLogoUrl: resolvedLogoUrl,
   supportEmail: (process.env.SUPPORT_EMAIL || process.env.BREVO_SENDER_EMAIL || "hello@aauto.me").trim(),
-  frontendUrl: (process.env.FRONTEND_URL || "http://localhost:5173").trim().replace(/\/+$/, ""),
+  frontendUrl: resolvedFrontendUrl,
+  productionFrontendUrl: DEFAULT_PRODUCTION_FRONTEND_URL,
 };
 
 if (!env.mongoUri && process.env.NODE_ENV !== "test") {
-  console.warn("⚠️  Warning: MONGO_URI / MONGODB_URI is not set in environment.");
+  console.warn("Warning: MONGO_URI / MONGODB_URI is not set in environment.");
 }
 if (!env.jwtSecret && process.env.NODE_ENV !== "test") {
-  console.warn("⚠️  Warning: JWT_SECRET is not set in environment.");
+  console.warn("Warning: JWT_SECRET is not set in environment.");
 }
 if (!env.brevoApiKey && process.env.NODE_ENV !== "test") {
-  console.warn("⚠️  Warning: BREVO_API_KEY is not set in environment. Email delivery will fail until configured.");
+  console.warn("Warning: BREVO_API_KEY is not set in environment. Email delivery is disabled.");
 }
 if (!env.brevoSenderEmail && process.env.NODE_ENV !== "test") {
-  console.warn("⚠️  Warning: BREVO_SENDER_EMAIL is not set in environment. Email delivery will fail until configured.");
+  console.warn("Warning: BREVO_SENDER_EMAIL is not set in environment. Email delivery is disabled.");
 }

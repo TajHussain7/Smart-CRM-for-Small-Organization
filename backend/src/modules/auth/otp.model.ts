@@ -1,6 +1,6 @@
-import mongoose, { Schema, Document } from "mongoose";
+import mongoose, { Schema, Document, Types } from "mongoose";
 
-export type OtpPurpose = "email_verification" | "password_reset";
+export type OtpPurpose = "email_verification" | "password_reset" | "email_change";
 
 export interface IPendingRegistration {
   name: string;
@@ -13,6 +13,7 @@ export interface IPendingRegistration {
 
 export interface IEmailOtp extends Document {
   email: string;
+  adminId?: Types.ObjectId | null;
   purpose: OtpPurpose;
   otpHash: string;
   expiresAt: Date;
@@ -45,9 +46,10 @@ const pendingRegistrationSchema = new Schema<IPendingRegistration>(
 const emailOtpSchema = new Schema<IEmailOtp>(
   {
     email: { type: String, required: true, lowercase: true, trim: true, index: true },
+    adminId: { type: Schema.Types.ObjectId, ref: "Admin", default: null, index: true },
     purpose: {
       type: String,
-      enum: ["email_verification", "password_reset"],
+      enum: ["email_verification", "password_reset", "email_change"],
       required: true,
       index: true,
     },
@@ -73,5 +75,6 @@ emailOtpSchema.index({ email: 1, purpose: 1, createdAt: -1 });
 emailOtpSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 3600 });
 // Fast lookup of password reset tokens
 emailOtpSchema.index({ email: 1, purpose: 1, resetTokenHash: 1 });
+emailOtpSchema.index({ adminId: 1, purpose: 1, createdAt: -1 });
 
 export const EmailOtp = mongoose.model<IEmailOtp>("EmailOtp", emailOtpSchema);

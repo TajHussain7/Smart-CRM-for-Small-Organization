@@ -1,6 +1,6 @@
 import { customKinshipNote, kinshipNote } from './student-notes';
 import { tuitionFor } from './tuition';
-import { createStudent, studentClassLevel } from '@/api/students';
+import { createStudent, studentClassLevel, type GymPlan } from '@/api/students';
 import { addStudent } from './students-store';
 
 export type Admission = {
@@ -12,6 +12,8 @@ export type Admission = {
   email: string;
   kinship: boolean;
   customFee?: string;
+  enrollGym?: boolean;
+  gymPlan?: GymPlan;
 };
 
 export async function admitStudent(input: Admission) {
@@ -52,6 +54,9 @@ export async function admitStudent(input: Admission) {
     monthlyFee,
     ...(input.kinship
       ? { notes: monthlyFee === fee.monthlyFee ? kinshipNote : customKinshipNote }
+      : {}),
+    ...(input.enrollGym
+      ? { gymMembership: { enabled: true, plan: input.gymPlan || 'STANDARD' } }
       : {}),
   });
   addStudent(record);

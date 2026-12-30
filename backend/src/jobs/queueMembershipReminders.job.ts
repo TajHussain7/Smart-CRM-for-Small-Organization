@@ -133,15 +133,11 @@ export const queueMembershipRemindersJob = async (
     }
   }
 
-  console.log(`[Membership Reminders Job] Checked=${checked} Queued=${queued}`);
   return { checked, queued };
 };
 
 export const scheduleMembershipRemindersJob = () => {
   if (!env.cronEnabled) {
-    console.log(
-      "[Membership Reminders Job] Skipping schedule (CRON_ENABLED=false or test env)"
-    );
     return;
   }
 
@@ -151,13 +147,9 @@ export const scheduleMembershipRemindersJob = () => {
       try {
         await queueMembershipRemindersJob();
       } catch (error) {
-        console.error("[Membership Reminders Job] Failed:", error);
+        console.error("[Membership Reminders Job] Failed:", error instanceof Error ? error.message : error);
       }
     },
     { timezone: env.timezone }
-  );
-
-  console.log(
-    `Membership reminders job scheduled (daily at 09:15 ${env.timezone})`
   );
 };

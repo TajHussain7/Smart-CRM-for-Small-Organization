@@ -23,6 +23,22 @@ export async function getStudents(params = {}) {
   return request(`/school/students${qs ? `?${qs}` : ''}`);
 }
 
+export async function searchStudents(params = {}) {
+  const query = new URLSearchParams();
+  if (params.search) query.append('search', params.search);
+  if (params.grade) query.append('grade', params.grade);
+  if (params.classLevel) query.append('classLevel', params.classLevel);
+  if (params.section) query.append('section', params.section);
+  if (params.feeStatus) query.append('feeStatus', params.feeStatus);
+  if (params.page) query.append('page', String(params.page));
+  if (params.limit) query.append('limit', String(params.limit));
+  if (params.excludeGymMembers) query.append('excludeGymMembers', 'true');
+  if (params.gymMembersOnly) query.append('gymMembersOnly', 'true');
+
+  const qs = query.toString();
+  return request(`/school/students/search${qs ? `?${qs}` : ''}`);
+}
+
 export async function getStudentById(id) {
   return request(`/school/students/${encodeURIComponent(id)}`);
 }

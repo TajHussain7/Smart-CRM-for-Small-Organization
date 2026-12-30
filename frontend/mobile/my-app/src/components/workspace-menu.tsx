@@ -1,4 +1,5 @@
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, type Href } from 'expo-router';
 import { Text } from './responsive-text';
@@ -36,6 +37,12 @@ export default function WorkspaceMenu({
         />
         <SafeAreaView style={s.drawer} accessibilityViewIsModal>
           <View style={s.heading}>
+            <Image
+              source={require('../../assets/images/logo.png')}
+              style={s.logo}
+              contentFit="contain"
+              accessibilityLabel="Smart CRM logo"
+            />
             <View style={{ flex: 1 }}>
               <Text style={s.title}>{workspace.name}</Text>
               <Text style={s.note}>School · Gym · Barber</Text>
@@ -85,6 +92,7 @@ const s = StyleSheet.create({
     paddingVertical: 20,
     gap: 10,
   },
+  logo: { width: 40, height: 40, borderRadius: 10 },
   title: { fontSize: 20, fontWeight: '700', color: '#0755d7' },
   note: { fontSize: 12, color: '#708198', marginTop: 6 },
   close: {

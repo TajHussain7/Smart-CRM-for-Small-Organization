@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { Types } from "mongoose";
 import { env } from "../../config/env";
 import { AppError } from "../../common/errors";
 import { EmailOtp, IEmailOtp, IPendingRegistration, OtpPurpose } from "./otp.model";
@@ -70,11 +71,15 @@ export interface CooldownStatus {
 
 export const checkResendCooldown = async (
   email: string,
-  purpose: OtpPurpose
+  purpose: OtpPurpose,
+  adminId?: string | Types.ObjectId
 ): Promise<CooldownStatus> => {
   const normalized = normalizeEmail(email);
   const now = new Date();
-  const latest = await EmailOtp.findOne({ email: normalized, purpose })
+  const filter: Record<string, unknown> = adminId
+    ? { purpose, $or: [{ email: normalized }, { adminId }] }
+    : { email: normalized, purpose };
+  const latest = await EmailOtp.findOne(filter)
     .sort({ createdAt: -1 })
     .select("resendAvailableAt")
     .lean();
@@ -93,6 +98,7 @@ export const checkResendCooldown = async (
 export interface IssueOtpParams {
   email: string;
   purpose: OtpPurpose;
+  adminId?: string | Types.ObjectId | null;
   pendingRegistration?: IPendingRegistration | null;
   sendEmail: (otp: string, expiryMinutes: number) => Promise<void>;
   enforceCooldown?: boolean;
@@ -118,7 +124,7 @@ export const issueOtpChallenge = async (
   const config = getOtpConfig();
 
   if (params.enforceCooldown !== false) {
-    const cooldown = await checkResendCooldown(normalized, params.purpose);
+    const cooldown = await checkResendCooldown(normalized, params.purpose, params.adminId ?? undefined);
     if (!cooldown.allowed) {
       throw new AppError(
         `Please wait ${cooldown.retryAfterSeconds} second${cooldown.retryAfterSeconds === 1 ? "" : "s"} before requesting a new code.`,
@@ -136,11 +142,9 @@ export const issueOtpChallenge = async (
   const expiresAt = new Date(now + config.expirySeconds * 1000);
   const resendAvailableAt = new Date(now + config.resendCooldownSeconds * 1000);
 
-  // Create new OTP record as initially invalidated until email delivery succeeds?
-  // No — create directly so concurrent checks see resendAvailableAt immediately,
-  // and if email delivery fails, delete this record atomically.
   const record = await EmailOtp.create({
     email: normalized,
+    adminId: params.adminId ?? null,
     purpose: params.purpose,
     otpHash,
     expiresAt,
@@ -153,22 +157,27 @@ export const issueOtpChallenge = async (
   try {
     await params.sendEmail(otp, config.expiryMinutes);
   } catch (err) {
-    // Roll back failed challenge so the user can retry cleanly and any previous valid OTP stays intact.
     await EmailOtp.deleteOne({ _id: record._id }).catch(() => undefined);
     throw err;
   }
 
-  // Invalidate all previous active OTPs for this (email, purpose) now that the new one was delivered.
-  await EmailOtp.updateMany(
-    {
-      email: normalized,
-      purpose: params.purpose,
-      _id: { $ne: record._id },
-      consumedAt: null,
-      invalidatedAt: null,
-    },
-    { $set: { invalidatedAt: new Date() } }
-  );
+  const invalidateFilter: Record<string, unknown> = params.adminId
+    ? {
+        purpose: params.purpose,
+        _id: { $ne: record._id },
+        consumedAt: null,
+        invalidatedAt: null,
+        $or: [{ email: normalized }, { adminId: params.adminId }],
+      }
+    : {
+        email: normalized,
+        purpose: params.purpose,
+        _id: { $ne: record._id },
+        consumedAt: null,
+        invalidatedAt: null,
+      };
+
+  await EmailOtp.updateMany(invalidateFilter, { $set: { invalidatedAt: new Date() } });
 
   return {
     record,
@@ -192,14 +201,17 @@ export const verifyOtpChallenge = async (
   email: string,
   purpose: OtpPurpose,
   otp: string,
-  includePendingPasswordHash = false
+  includePendingPasswordHash = false,
+  adminId?: string | Types.ObjectId
 ): Promise<VerifyOtpResult> => {
   const normalized = normalizeEmail(email);
   const now = new Date();
+  const scopeFilter: Record<string, unknown> = adminId
+    ? { email: normalized, purpose, adminId }
+    : { email: normalized, purpose };
 
   const latestActive = await EmailOtp.findOne({
-    email: normalized,
-    purpose,
+    ...scopeFilter,
     consumedAt: null,
     invalidatedAt: null,
   })
@@ -208,7 +220,7 @@ export const verifyOtpChallenge = async (
     .lean();
 
   if (!latestActive) {
-    const mostRecent = await EmailOtp.findOne({ email: normalized, purpose })
+    const mostRecent = await EmailOtp.findOne(scopeFilter)
       .sort({ createdAt: -1 })
       .select("expiresAt consumedAt invalidatedAt attempts maxAttempts")
       .lean();
@@ -336,6 +348,21 @@ export const invalidateAllOtps = async (email: string, purpose: OtpPurpose): Pro
   await EmailOtp.updateMany(
     {
       email: normalizeEmail(email),
+      purpose,
+      consumedAt: null,
+      invalidatedAt: null,
+    },
+    { $set: { invalidatedAt: new Date() } }
+  );
+};
+
+export const invalidateAdminOtps = async (
+  adminId: string | Types.ObjectId,
+  purpose: OtpPurpose
+): Promise<void> => {
+  await EmailOtp.updateMany(
+    {
+      adminId,
       purpose,
       consumedAt: null,
       invalidatedAt: null,

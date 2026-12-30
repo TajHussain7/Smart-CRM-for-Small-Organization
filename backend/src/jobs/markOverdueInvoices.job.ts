@@ -3,14 +3,13 @@ import { Invoice } from "../modules/school/invoices/invoice.model";
 import { InvoiceStatus } from "../common/constants/invoiceStatus";
 
 export const markOverdueInvoicesJob = async () => {
-  const result = await Invoice.updateMany(
+  await Invoice.updateMany(
     {
       dueDate: { $lt: new Date() },
       status: { $in: [InvoiceStatus.PENDING, InvoiceStatus.PARTIAL] },
     },
     { $set: { status: InvoiceStatus.OVERDUE } }
   );
-  console.log(`[Overdue Job] Invoices marked overdue: ${result.modifiedCount}`);
 };
 
 export const scheduleOverdueInvoicesJob = () => {
@@ -18,8 +17,7 @@ export const scheduleOverdueInvoicesJob = () => {
     try {
       await markOverdueInvoicesJob();
     } catch (error) {
-      console.error("[Overdue Job] Failed:", error);
+      console.error("[Overdue Job] Failed:", error instanceof Error ? error.message : error);
     }
   });
-  console.log("Overdue job scheduled (runs daily at 00:05)");
 };

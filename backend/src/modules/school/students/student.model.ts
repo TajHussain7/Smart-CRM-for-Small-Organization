@@ -40,6 +40,7 @@ const studentSchema = new Schema<IStudent>(
 );
 
 studentSchema.index({ workspaceId: 1, studentId: 1 }, { unique: true });
+studentSchema.index({ workspaceId: 1, name: 1 });
 studentSchema.index({ workspaceId: 1, guardianPhone: 1 });
 studentSchema.index({ workspaceId: 1, classLevel: 1, section: 1 });
 studentSchema.index({ workspaceId: 1, feeStatus: 1 });

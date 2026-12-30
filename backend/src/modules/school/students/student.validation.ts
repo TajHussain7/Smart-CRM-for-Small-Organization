@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ClassLevel } from "../../../common/constants/classLevel";
 import { Section } from "../../../common/constants/section";
+import { MembershipPlan } from "../../../common/constants/membershipPlan";
 
 export const createStudentSchema = z.object({
   studentId: z.string().trim().optional(),
@@ -16,6 +17,13 @@ export const createStudentSchema = z.object({
   admissionDate: z.string().optional(),
   assignedTeacherId: z.string().optional(),
   notes: z.string().trim().optional(),
+  gymMembership: z
+    .object({
+      enabled: z.boolean(),
+      plan: z.nativeEnum(MembershipPlan).optional(),
+      notes: z.string().trim().optional(),
+    })
+    .optional(),
 });
 
 export const updateStudentSchema = z.object({

@@ -835,10 +835,10 @@ export default function AuthScreen({
           <View style={[s.card, workspace && s.workspaceCard]}>
             {!workspace && (
               <Image
-                source={require('../../assets/images/crm-logo.png')}
+                source={require('../../assets/images/logo.png')}
                 style={s.brand}
                 contentFit="contain"
-                accessibilityLabel="Smart Micro-CRM"
+                accessibilityLabel="Smart CRM"
               />
             )}
             <Text
@@ -1091,7 +1091,7 @@ const s = StyleSheet.create({
     paddingBottom: 24,
     borderColor: '#bec1d8',
   },
-  brand: { alignSelf: 'center', width: 126, height: 115, marginBottom: 16 },
+  brand: { alignSelf: 'center', width: 112, height: 112, marginBottom: 16 },
   title: {
     textAlign: 'center',
     fontSize: 30,

@@ -4,11 +4,20 @@ import { createStudent } from '../api/school.js'
 import { addStudent } from './students-store'
 import { studentGrades, studentClassLevel, monthlyTuition } from './student-fields'
 
+const GYM_PLANS = [
+  { value: 'STANDARD', label: 'Standard — Rs. 5,000' },
+  { value: 'PREMIUM', label: 'Premium — Rs. 8,000' },
+  { value: 'ANNUAL', label: 'Annual Pass — Rs. 60,000' },
+]
+
 export default function Admission() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [selectedGrade, setSelectedGrade] = useState('')
   const [kinship, setKinship] = useState(false)
+  const [enrollGym, setEnrollGym] = useState(false)
+  const [gymPlan, setGymPlan] = useState('STANDARD')
+  const [gymNotes, setGymNotes] = useState('')
 
   const [customFee, setCustomFee] = useState(null)
   const { feeDetails, baseTuition, discountAmount, fixedFee } = monthlyTuition(selectedGrade, kinship)
@@ -43,7 +52,7 @@ export default function Admission() {
     }
 
     try {
-      const created = await createStudent({
+      const payload = {
         name,
         grade,
         classLevel: studentClassLevel(grade),
@@ -52,8 +61,28 @@ export default function Admission() {
         guardianPhone: phone,
         guardianEmail: email || undefined,
         monthlyFee: fee,
-        notes: [address, kinship && overridden ? 'Kinship (custom monthly fee)' : kinship ? 'Kinship (10% annual sibling discount applied)' : ''].filter(Boolean).join(' · '),
-      })
+        notes: [
+          address,
+          kinship && overridden
+            ? 'Kinship (custom monthly fee)'
+            : kinship
+              ? 'Kinship (10% annual sibling discount applied)'
+              : '',
+        ]
+          .filter(Boolean)
+          .join(' · '),
+        ...(enrollGym
+          ? {
+              gymMembership: {
+                enabled: true,
+                plan: gymPlan,
+                notes: gymNotes.trim() || undefined,
+              },
+            }
+          : {}),
+      }
+
+      const created = await createStudent(payload)
 
       addStudent(created)
       const assignedId = created.studentId || created.id || created._id
@@ -68,7 +97,7 @@ export default function Admission() {
     <div className="ws-section">
       <SectionHeader
         title="Add Student"
-        subtitle="Register a new student with academic, guardian, and tuition fee details."
+        subtitle="Register a new student with academic, guardian, tuition fee, and optional gym membership details."
         tabs={[
           { id: '#students', href: '#students', label: 'Directory', icon: 'students' },
           { id: '#school-admission', href: '#school-admission', label: 'Add Student', icon: 'addPerson' },
@@ -156,6 +185,51 @@ export default function Admission() {
               />
               <span>Kinship / sibling discount (10% off)</span>
             </label>
+          </div>
+
+          <div
+            style={{
+              marginTop: 20,
+              padding: 16,
+              borderRadius: 10,
+              border: '1px solid var(--g-border, #d7dfec)',
+              background: '#f8fbff',
+              display: 'grid',
+              gap: 12,
+            }}
+          >
+            <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontWeight: 600 }}>
+              <input
+                type="checkbox"
+                checked={enrollGym}
+                onChange={e => setEnrollGym(e.target.checked)}
+              />
+              <span>Enroll student in Gym Membership</span>
+            </label>
+            <p className="g-caption" style={{ margin: 0 }}>
+              Gym membership is available exclusively to registered school students and will be linked directly to this student record.
+            </p>
+            {enrollGym && (
+              <div className="g-form-grid">
+                <label>
+                  Gym Membership Plan<span className="required-mark" aria-hidden="true">*</span>
+                  <select value={gymPlan} onChange={e => setGymPlan(e.target.value)} required={enrollGym}>
+                    {GYM_PLANS.map(p => (
+                      <option key={p.value} value={p.value}>{p.label}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Membership Notes (Optional)
+                  <input
+                    type="text"
+                    value={gymNotes}
+                    onChange={e => setGymNotes(e.target.value)}
+                    placeholder="Preferred slot or fitness notes"
+                  />
+                </label>
+              </div>
+            )}
           </div>
 
           {error && <p className="msg-banner msg-error" role="alert">{error}</p>}

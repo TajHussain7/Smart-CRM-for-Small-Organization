@@ -100,7 +100,7 @@ const sendWhatsAppNotification = async (
       const code = data.error?.code ? ` (code ${data.error.code})` : "";
       const errorMsg = `${data.error?.message ?? `HTTP ${response.status}`}${code}`;
       console.error(
-        `[WhatsApp] Delivery failed for ${normalizedTo} (${payload.type}): ${errorMsg}`
+        `[WhatsApp] Delivery failed (${payload.type}): ${errorMsg}`
       );
       return { success: false, error: errorMsg };
     }
@@ -116,7 +116,7 @@ const sendWhatsAppNotification = async (
           ? "WhatsApp API request timed out"
           : err.message
         : "Unknown error";
-    console.error(`[WhatsApp] Request error for ${normalizedTo}: ${message}`);
+    console.error(`[WhatsApp] Request error: ${message}`);
     return { success: false, error: message };
   } finally {
     clearTimeout(timeout);
@@ -156,7 +156,7 @@ const sendEmailNotification = async (
     };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Email delivery failed";
-    console.error(`[Email] Delivery failed for ${email} (${payload.type}): ${message}`);
+    console.error(`[Email] Delivery failed (${payload.type}): ${message}`);
     return { success: false, error: message };
   }
 };
