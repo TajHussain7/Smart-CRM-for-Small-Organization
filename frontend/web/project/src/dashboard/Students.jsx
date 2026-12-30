@@ -68,6 +68,7 @@ export default function Students() {
         tabs={[
           { id: '#students', href: '#students', label: 'Directory', icon: 'students' },
           { id: '#school-admission', href: '#school-admission', label: 'Add Student', icon: 'addPerson' },
+          { id: '#school-attendance', href: '#school-attendance', label: 'Attendance', icon: 'checkCircle' },
         ]}
         currentTab="#students"
         actions={

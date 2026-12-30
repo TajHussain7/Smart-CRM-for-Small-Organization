@@ -8,6 +8,7 @@ const destinations = [
   ['Overview', 'dashboard', '/school-dashboard'],
   ['Students', 'students', '/students'],
   ['Student Admission', 'addPerson', '/admission'],
+  ['Attendance Management', 'calendar', '/bulk-attendance'],
   ['Fee Management', 'fees', '/fee-management'],
   ['Timetable', 'calendar', '/teacher-timetable'],
   ['Gym Training', 'gym', '/gym-training'],

@@ -17,6 +17,7 @@ import Students from './Students'
 import StudentProfile from './StudentProfile'
 import Admission from './Admission'
 import AccountSettings from './AccountSettings'
+import Attendance from './Attendance'
 import NotificationSettings from './NotificationSettings'
 import Icon from '../components/Icon'
 import { SectionHeader, VerifiedBadge, LoadingState, ErrorState, EmptyState, StatusText } from '../components/WorkspaceUI'
@@ -41,6 +42,12 @@ const navGroups = [
         label: 'Student Management',
         icon: 'students',
         match: r => r === '#students' || r === '#school-admission' || r.startsWith('#student/'),
+      },
+      {
+        href: '#school-attendance',
+        label: 'Attendance Management',
+        icon: 'checkCircle',
+        match: r => r === '#school-attendance',
       },
       {
         href: '#school-teachers',
@@ -81,6 +88,7 @@ const navGroups = [
 
 function getPageTitle(route) {
   if (route === '#school-dashboard') return 'Workspace Overview'
+  if (route === '#school-attendance') return 'Attendance Management'
   if (route === '#students') return 'Student Management'
   if (route === '#school-admission') return 'Add Student'
   if (route.startsWith('#student/')) return 'Student Profile'
@@ -543,6 +551,8 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
         <main className="g-content">
           {route === '#school-dashboard' ? (
             <SchoolDashboard />
+          ) : route === '#school-attendance' ? (
+            <Attendance />
           ) : route === '#students' ? (
             <Students />
           ) : route === '#school-admission' ? (

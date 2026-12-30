@@ -155,7 +155,7 @@ export default function StudentsScreen() {
               onPress={() => router.push('/bulk-attendance')}
             >
               <Ionicons name="checkbox-outline" color={blue} size={17} />
-              <Text style={u.link}>Class attendance</Text>
+              <Text style={u.link}>Attendance Management</Text>
             </Pressable>
             <Search
               placeholder="Search by name or student ID"
