@@ -5,7 +5,6 @@ import { getStudent, studentGrades } from '@/api/students';
 import { addStudent } from './students-store';
 import { Select } from '@/components/workspace-ui';
 import {
-  SchoolMenuButton,
   SchoolBottomNav,
 } from '@/components/school/school-navigation';
 import { Text, TextInput } from '@/components/responsive-text';
@@ -149,7 +148,6 @@ export default function StudentProfileScreen({
   return (
     <SafeAreaView style={s.safe}>
       <View style={s.header}>
-        <SchoolMenuButton />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Back to Tasks"
