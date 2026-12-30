@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import AddTeacher from './AddTeacher'
 import Icon from '../components/Icon'
 import { SectionHeader, LoadingState, ErrorState, EmptyState } from '../components/WorkspaceUI'
-import { getTeachers, getSchedule, deleteTeacher } from '../api/school.js'
+import { getTeachers, getSchedule } from '../api/school.js'
 import { useTeachers, setTeachersFromAPI, setScheduleFromAPI } from './teachers-store'
 
 export default function Teachers() {
@@ -11,7 +11,6 @@ export default function Teachers() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-  const [deletingId, setDeletingId] = useState('')
   const [reload, setReload] = useState(0)
 
   useEffect(() => {
@@ -41,23 +40,6 @@ export default function Teachers() {
   )
 
   const subjectsCount = new Set(teachers.map(t => (t.subject || '').trim().toLowerCase()).filter(Boolean)).size
-
-  async function handleDelete(teacher) {
-    if (!window.confirm(`Delete ${teacher.name}? Existing schedule entries will remain unassigned.`)) return
-    setDeletingId(teacher._id)
-    setError('')
-    setNotice('')
-    try {
-      await deleteTeacher(teacher._id)
-      setNotice(`${teacher.name} was removed.`)
-      setLoading(true)
-      setReload(v => v + 1)
-    } catch (err) {
-      setError(err.message || 'Unable to delete teacher.')
-    } finally {
-      setDeletingId('')
-    }
-  }
 
   return (
     <div className="ws-section">
@@ -221,15 +203,6 @@ export default function Teachers() {
                               setReload(v => v + 1)
                             }}
                           />
-                          <button
-                            type="button"
-                            className="ws-text-btn danger"
-                            disabled={deletingId === teacher._id}
-                            onClick={() => handleDelete(teacher)}
-                          >
-                            <Icon name="trash" size={14} />
-                            <span>{deletingId === teacher._id ? 'Deleting…' : 'Delete'}</span>
-                          </button>
                         </div>
                       </td>
                     </tr>

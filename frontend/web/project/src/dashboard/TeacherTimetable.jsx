@@ -12,7 +12,7 @@ import {
   lessonStatus,
   timeLabel,
 } from './teachers-store'
-import { getTeachers, getSchedule, getScheduleByClass, createScheduleEntry, deleteTeacher } from '../api/school.js'
+import { getTeachers, getSchedule, getScheduleByClass, createScheduleEntry } from '../api/school.js'
 import AddTeacher from './AddTeacher'
 import './timetable.css'
 
@@ -222,32 +222,6 @@ export default function TeacherTimetable({ teacherId }) {
                   setReload(value => value + 1)
                 }}
               />
-              <button
-                type="button"
-                className="g-button danger"
-                disabled={saving}
-                onClick={async () => {
-                  if (!window.confirm(`Delete ${teacher.name}? Existing schedule entries will remain without this teacher.`)) return
-                  setSaving(true)
-                  setError('')
-                  setNotice('')
-                  try {
-                    await deleteTeacher(teacher._id)
-                    setSelected('')
-                    setLoading(true)
-                    setLoadError('')
-                    setReload(value => value + 1)
-                    setNotice('Teacher deleted.')
-                  } catch (err) {
-                    setError(err.message || 'Unable to delete teacher.')
-                  } finally {
-                    setSaving(false)
-                  }
-                }}
-              >
-                <Icon name="trash" size={14} />
-                <span>Delete</span>
-              </button>
             </div>
           )}
         </div>
