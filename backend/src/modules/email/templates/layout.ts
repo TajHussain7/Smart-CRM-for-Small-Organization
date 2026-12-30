@@ -44,14 +44,14 @@ export const renderEmailLayout = (options: EmailLayoutOptions): string => {
   const palette = badgePalette[options.badgeTone || "brand"];
 
   const logoBlock = options.companyLogoUrl
-    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="44" height="44" style="width:44px;height:44px;border-radius:10px;background:#ffffff;border:1px solid rgba(255,255,255,0.35);">
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="48" height="48" bgcolor="#ffffff" style="width:48px;height:48px;border-radius:10px;background-color:#ffffff;border:1px solid #d7dfec;border-collapse:separate;overflow:hidden;">
          <tr>
-           <td align="center" valign="middle" style="padding:3px;">
-             <img src="${escapeHtml(options.companyLogoUrl)}" alt="${safeAppName}" width="36" height="36" style="display:block;width:36px;height:36px;border:0;outline:none;text-decoration:none;object-fit:contain;" />
+           <td align="center" valign="middle" width="48" height="48" bgcolor="#ffffff" style="width:48px;height:48px;padding:4px;background-color:#ffffff;border-radius:10px;line-height:0;font-size:0;">
+             <img src="${escapeHtml(options.companyLogoUrl)}" alt="${safeAppName}" width="40" height="38" style="display:block;width:40px;height:38px;max-width:40px;max-height:38px;border:0;outline:none;text-decoration:none;border-radius:6px;" />
            </td>
          </tr>
        </table>`
-    : `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="44" height="44" style="width:44px;height:44px;border-radius:10px;background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.28);">
+    : `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="48" height="48" style="width:48px;height:48px;border-radius:10px;background-color:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.28);">
          <tr>
            <td align="center" valign="middle" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;font-weight:800;letter-spacing:-0.5px;color:#ffffff;line-height:1;">SC</td>
          </tr>

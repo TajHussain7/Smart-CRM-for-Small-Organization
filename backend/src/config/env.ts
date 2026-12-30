@@ -19,8 +19,8 @@ const resolvedFrontendUrl = (
 
 const isLocalFrontend = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(resolvedFrontendUrl);
 const resolvedLogoUrl = (
-  process.env.COMPANY_LOGO_URL ||
-  `${isLocalFrontend ? DEFAULT_PRODUCTION_FRONTEND_URL : resolvedFrontendUrl}/logo.png`
+  process.env.COMPANY_LOGO_URL?.trim() ||
+  `${isLocalFrontend ? DEFAULT_PRODUCTION_FRONTEND_URL : resolvedFrontendUrl}/crm-logo.png`
 ).trim();
 
 const resolvedCorsOrigin =
@@ -43,7 +43,7 @@ export const env = {
   whatsappApiUrl: (process.env.WHATSAPP_API_URL || "https://graph.facebook.com/v21.0").trim().replace(/\/+$/, ""),
   whatsappPhoneNumberId: (process.env.WHATSAPP_PHONE_NUMBER_ID || "").trim(),
   whatsappApiToken: (process.env.WHATSAPP_API_TOKEN || "").trim(),
-  whatsappTemplateLang: (process.env.WHATSAPP_TEMPLATE_LANG || "en_US").trim(),
+  whatsappTemplateLang: (process.env.WHATSAPP_TEMPLATE_LANG || "en").trim(),
   defaultCountryCode: (process.env.DEFAULT_COUNTRY_CODE || "92").replace(/\D/g, "") || "92",
   timezone: (process.env.APP_TIMEZONE || "Asia/Karachi").trim(),
   cronEnabled: process.env.CRON_ENABLED !== "false" && process.env.NODE_ENV !== "test",

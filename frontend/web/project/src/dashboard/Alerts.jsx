@@ -1,10 +1,12 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { loadAlerts, markAlertRead, markAllAlertsRead, retryAlert } from '../api/alerts.js'
 import Icon from '../components/Icon'
 import { SectionHeader, LoadingState, ErrorState, EmptyState, StatusText } from '../components/WorkspaceUI'
 import './alerts.css'
 
 const ALERT_TYPES = ['Fee Reminder', 'Appointment Reminder', 'Membership Reminder', 'Attendance Alert']
+const AUTO_REFRESH_INTERVAL_MS = 30_000
+const VISIBILITY_REFRESH_MIN_AGE_MS = 5_000
 
 function alertIconName(type) {
   if (type === 'Fee Reminder') return 'fees'
@@ -18,35 +20,99 @@ export default function Alerts({ module }) {
   const [status, setStatus] = useState('All')
   const [type, setType] = useState('All Types')
   const [search, setSearch] = useState('')
-  const [scope, setScope] = useState('')
-  const [channel, setChannel] = useState('')
-  const [unreadOnly, setUnreadOnly] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [busyId, setBusyId] = useState('')
   const [reload, setReload] = useState(0)
   const [limit, setLimit] = useState(30)
+  const [lastUpdated, setLastUpdated] = useState(null)
 
-  function refreshAlerts() {
-    setLoading(true)
-    setError('')
+  const inFlightRef = useRef(false)
+  const requestIdRef = useRef(0)
+  const hasResultRef = useRef(false)
+  const silentRef = useRef(false)
+  const busyIdRef = useRef('')
+  const lastUpdatedRef = useRef(0)
+  const prevModuleRef = useRef(module)
+
+  useEffect(() => {
+    busyIdRef.current = busyId
+  }, [busyId])
+
+  function refreshAlerts({ silent = false } = {}) {
+    silentRef.current = silent
+    if (!silent) {
+      setError('')
+      if (!hasResultRef.current) setLoading(true)
+    }
+    setRefreshing(true)
     setReload(n => n + 1)
   }
 
   useEffect(() => {
     let active = true
+    const isModuleSwitch = prevModuleRef.current !== module
+    prevModuleRef.current = module
+    const isSilent = silentRef.current && !isModuleSwitch && hasResultRef.current
+    silentRef.current = false
+
+    const reqId = ++requestIdRef.current
+    inFlightRef.current = true
+
     loadAlerts(module)
       .then(data => {
-        if (active) setResult(data)
+        if (!active || reqId !== requestIdRef.current) return
+        hasResultRef.current = true
+        lastUpdatedRef.current = Date.now()
+        setResult(data)
+        setError('')
+        setLastUpdated(new Date(lastUpdatedRef.current))
       })
       .catch(err => {
-        if (active) setError(err.message || 'Unable to load alerts.')
+        if (!active || reqId !== requestIdRef.current) return
+        if (!isSilent || !hasResultRef.current) {
+          setError(err.message || 'Unable to load alerts.')
+        }
       })
       .finally(() => {
-        if (active) setLoading(false)
+        if (reqId !== requestIdRef.current) return
+        inFlightRef.current = false
+        if (active) {
+          setLoading(false)
+          setRefreshing(false)
+        }
       })
-    return () => { active = false }
+
+    return () => {
+      active = false
+      inFlightRef.current = false
+    }
+  }, [module, reload])
+
+  useEffect(() => {
+    function triggerAutoRefresh() {
+      if (document.hidden || inFlightRef.current || busyIdRef.current) return
+      silentRef.current = true
+      setRefreshing(true)
+      setReload(n => n + 1)
+    }
+
+    const intervalId = window.setInterval(triggerAutoRefresh, AUTO_REFRESH_INTERVAL_MS)
+
+    function handleVisibilityChange() {
+      if (document.hidden) return
+      if (Date.now() - lastUpdatedRef.current >= VISIBILITY_REFRESH_MIN_AGE_MS) {
+        triggerAutoRefresh()
+      }
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    return () => {
+      window.clearInterval(intervalId)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
   }, [module, reload])
 
   async function perform(id, action) {
@@ -70,7 +136,7 @@ export default function Alerts({ module }) {
       setNotice(err.message || 'Unable to update alert.')
     } finally {
       setBusyId('')
-      refreshAlerts()
+      refreshAlerts({ silent: hasResultRef.current })
     }
   }
 
@@ -85,10 +151,10 @@ export default function Alerts({ module }) {
     const matchesType = type === 'All Types' || e.type === type
     const query = search.trim().toLowerCase()
     const matchesSearch = !query || `${e.recipient} ${e.message} ${e.contact} ${e.module} ${e.channel} ${e.type}`.toLowerCase().includes(query)
-    return matchesStatus && matchesType && matchesSearch &&
-      (!unreadOnly || !e.read) && (!scope || e.module === scope) &&
-      (!channel || e.channel === channel)
+    return matchesStatus && matchesType && matchesSearch
   })
+
+  const isBusyRefreshing = loading || refreshing
 
   return (
     <div className="ws-section alerts-page">
@@ -96,10 +162,22 @@ export default function Alerts({ module }) {
         title="Workspace Alerts"
         subtitle="Track notification status across your workspace. Sent does not confirm receipt."
         actions={
-          <button type="button" className="g-button secondary" disabled={loading || !!busyId} onClick={() => { setNotice(''); refreshAlerts() }}>
-            <Icon name="refresh" size={16} />
-            <span>{loading ? 'Refreshing…' : 'Refresh'}</span>
-          </button>
+          <div className="al-header-actions">
+            {lastUpdated && (
+              <span className="al-updated" title="Automatically refreshes every 30 seconds">
+                Auto-refresh 30s · Updated {lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+              </span>
+            )}
+            <button
+              type="button"
+              className="g-button secondary"
+              disabled={isBusyRefreshing || !!busyId}
+              onClick={() => { setNotice(''); refreshAlerts() }}
+            >
+              <Icon name="refresh" size={16} />
+              <span>{isBusyRefreshing ? 'Refreshing…' : 'Refresh'}</span>
+            </button>
+          </div>
         }
       />
 
@@ -128,24 +206,6 @@ export default function Alerts({ module }) {
       </div>
 
       <div className="al-controls">
-        <button className={'g-button' + (unreadOnly ? '' : ' secondary')}
-          aria-pressed={unreadOnly} onClick={() => setUnreadOnly(value => !value)}>
-          Unread ({result?.count ?? '—'})
-        </button>
-        {!module && (
-          <select aria-label="Module" value={scope} onChange={e => setScope(e.target.value)}>
-            <option value="">All modules</option>
-            <option value="school">School</option>
-            <option value="gym">Gym</option>
-            <option value="barber">Barber</option>
-          </select>
-        )}
-        <select aria-label="Channel" value={channel} onChange={e => setChannel(e.target.value)}>
-          <option value="">All channels</option>
-          <option value="EMAIL">Email</option>
-          <option value="WHATSAPP">WhatsApp</option>
-          <option value="SMS">SMS</option>
-        </select>
         {!module && (
           <button className="g-button secondary" disabled={!result?.count || !!busyId || loading || !!error}
             onClick={() => perform('all', 'all')}>Mark all workspace alerts as read</button>
@@ -197,7 +257,7 @@ export default function Alerts({ module }) {
       {loading ? (
         <LoadingState message="Loading alerts…" />
       ) : error ? (
-        <ErrorState message={error} onRetry={refreshAlerts} />
+        <ErrorState message={error} onRetry={() => refreshAlerts()} />
       ) : visible.length === 0 ? (
         <EmptyState
           icon="alerts"
