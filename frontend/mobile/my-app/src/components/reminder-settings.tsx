@@ -43,7 +43,7 @@ type Rule = {
 };
 type Settings = {
   settings: Record<Category, Rule>;
-  meta: { isOwner: boolean; organizationName: string; provider: string; timezone: string };
+  meta: { isOwner: boolean; organizationName: string; provider: string; timezone: string; defaultCountryCode: string };
 };
 const load = () => request<Settings>('/alerts/settings');
 const details: Record<
@@ -92,7 +92,7 @@ const details: Record<
   appointments: {
     title: 'Appointments',
     icon: 'calendar-outline',
-    caption: 'Hours before a booking',
+    caption: 'Hours before a barber appointment or training session',
     unit: 'hr',
     field: 'hoursBefore',
     min: 1,
@@ -339,13 +339,21 @@ export function ReminderSettings({
                                   (c) => data.settings[c][channel],
                                 ).length
                               }{' '}
-                              of 4 enabled
+                              of {categories.length} enabled
                             </Text>
                           </View>
                         ),
                       )}
                     </View>
                   </View>
+                  <Text style={u.note}>
+                    {data.meta.timezone} / +{data.meta.defaultCountryCode}
+                  </Text>
+                  <Text style={u.note}>
+                    {data.meta.provider === 'whatsapp'
+                      ? 'WhatsApp uses Meta Cloud API.'
+                      : 'WhatsApp is in test mode. No WhatsApp messages are sent.'}
+                  </Text>
                   <Text style={u.title}>Reminder schedules</Text>
                   {categories.map((category) => {
                     const item = data.settings[category];
