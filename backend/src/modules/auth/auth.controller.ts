@@ -10,7 +10,11 @@ import {
   loginAdmin,
   refreshAccessToken,
   loginDemoAdmin,
+  requestEmailChange,
+  verifyEmailChange,
+  cancelEmailChange,
 } from "./auth.service";
+import { Admin } from "./admin.model";
 import { sendSuccess } from "../../common/utils/apiResponse";
 import { BadRequestError } from "../../common/errors";
 
@@ -187,11 +191,76 @@ export const refresh = async (req: Request, res: Response, next: NextFunction) =
   }
 };
 
+export const initiateEmailChange = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const result = await requestEmailChange(
+      req.user!.userId,
+      req.user!.workspaceId,
+      req.body.newEmail
+    );
+    return sendSuccess(
+      res,
+      200,
+      "A 6-digit verification code has been sent to your new email address.",
+      result
+    );
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const confirmEmailChange = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { admin, workspace } = await verifyEmailChange(
+      req.user!.userId,
+      req.user!.workspaceId,
+      req.body.newEmail,
+      req.body.otp
+    );
+    return sendSuccess(res, 200, "Your email address has been updated successfully.", {
+      user: {
+        id: admin._id,
+        name: admin.name,
+        email: admin.email,
+        isEmailVerified: admin.isEmailVerified !== false,
+      },
+      workspace: {
+        id: workspace._id,
+        name: workspace.name,
+        schoolEnabled: workspace.schoolEnabled,
+        gymEnabled: workspace.gymEnabled,
+        barberEnabled: workspace.barberEnabled,
+        isDemo: workspace.isDemo,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const abortEmailChange = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    await cancelEmailChange(req.user!.userId);
+    return sendSuccess(res, 200, "Email change request cancelled. Your existing email remains unchanged.");
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const getMe = async (req: Request, res: Response, next: NextFunction) => {
   try {
+    const admin = await Admin.findOne({
+      _id: req.user?.userId,
+      workspaceId: req.user?.workspaceId,
+    })
+      .select("_id name email isEmailVerified")
+      .lean();
     return sendSuccess(res, 200, "Current user context", {
       userId: req.user?.userId,
       workspaceId: req.user?.workspaceId,
+      name: admin?.name,
+      email: admin?.email,
+      isEmailVerified: admin ? admin.isEmailVerified !== false : undefined,
     });
   } catch (error) {
     next(error);

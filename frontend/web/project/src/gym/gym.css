@@ -93,12 +93,21 @@
 .g-brand-mark {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  background: var(--g-blue);
-  color: #ffffff;
-  border-radius: 9px;
+  width: 38px;
+  height: 38px;
+  padding: 3px;
+  background: #ffffff;
+  border: 1px solid var(--g-border);
+  border-radius: 10px;
   flex-shrink: 0;
+  overflow: hidden;
+}
+
+.g-brand-logo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }
 
 .g-workspace {

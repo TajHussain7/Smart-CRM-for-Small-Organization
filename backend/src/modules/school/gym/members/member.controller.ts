@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import {
   createMember,
   getMembers,
+  getEligibleStudents,
   getMemberById,
   updateMember,
   renewMembership,
@@ -24,6 +25,30 @@ export const create = async (
   }
 };
 
+export const listEligibleStudents = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const workspaceId = req.user!.workspaceId;
+    const { search, grade, section, page, limit } = req.query as Record<
+      string,
+      string | undefined
+    >;
+    const result = await getEligibleStudents(workspaceId, {
+      search,
+      grade,
+      section,
+      page: page ? Number(page) : undefined,
+      limit: limit ? Number(limit) : undefined,
+    });
+    return sendSuccess(res, 200, "Eligible students fetched successfully", result);
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const list = async (
   req: Request,
   res: Response,
@@ -31,7 +56,7 @@ export const list = async (
 ) => {
   try {
     const workspaceId = req.user!.workspaceId;
-    const { plan, status, search } = req.query as Record<
+    const { plan, status, search, studentId } = req.query as Record<
       string,
       string | undefined
     >;
@@ -39,6 +64,7 @@ export const list = async (
       plan: plan as MembershipPlan | undefined,
       status: status as MembershipStatus | undefined,
       search,
+      studentId,
     });
     return sendSuccess(res, 200, "Members fetched successfully", members);
   } catch (error) {

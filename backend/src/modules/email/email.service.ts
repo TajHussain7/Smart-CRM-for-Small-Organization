@@ -5,6 +5,7 @@ import {
   buildVerificationOtpEmail,
   buildPasswordResetOtpEmail,
   buildWelcomeEmail,
+  buildEmailChangeOtpEmail,
 } from "./templates";
 
 const BREVO_SEND_EMAIL_URL = "https://api.brevo.com/v3/smtp/email";
@@ -167,12 +168,39 @@ export const sendPasswordResetOtpEmail = async (params: {
   });
 };
 
+export const sendEmailChangeOtpEmail = async (params: {
+  to: string;
+  name: string;
+  otp: string;
+  expiresInMinutes: number;
+}): Promise<EmailSendResult> => {
+  const template = buildEmailChangeOtpEmail({
+    name: params.name,
+    newEmail: params.to,
+    otp: params.otp,
+    expiresInMinutes: params.expiresInMinutes,
+    appName: env.appName,
+    companyLogoUrl: env.companyLogoUrl,
+    supportEmail: env.supportEmail,
+  });
+
+  return sendEmail({
+    to: params.to,
+    subject: template.subject,
+    html: template.html,
+    text: template.text,
+    category: template.category,
+  });
+};
+
 export const sendWelcomeEmail = async (params: {
   to: string;
   name: string;
   businessName: string;
 }): Promise<EmailSendResult> => {
-  const dashboardUrl = `${env.frontendUrl}/#school-dashboard`;
+  const isLocal = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(env.frontendUrl);
+  const publicBaseUrl = isLocal ? env.productionFrontendUrl : env.frontendUrl;
+  const dashboardUrl = `${publicBaseUrl}/#school-dashboard`;
   const template = buildWelcomeEmail({
     name: params.name,
     businessName: params.businessName,

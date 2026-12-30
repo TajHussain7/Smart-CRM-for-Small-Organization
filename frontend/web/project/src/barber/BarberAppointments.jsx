@@ -32,6 +32,7 @@ export default function BarberAppointments() {
   const { clients } = useBarber()
   const bookings = useBookings()
   const [clientId, setClient] = useState('')
+  const [clientQuery, setClientQuery] = useState('')
   const [serviceId, setService] = useState('')
   const [date, setDate] = useState(dateKey())
   const [month, setMonth] = useState(new Date())
@@ -74,6 +75,12 @@ export default function BarberAppointments() {
   useEffect(() => {
     loadData()
   }, [loadData])
+
+  const filteredClients = clients.filter(c => {
+    const q = clientQuery.trim().toLowerCase()
+    if (!q) return true
+    return `${c.name || ''} ${c.phone || ''} ${c.email || ''}`.toLowerCase().includes(q)
+  })
 
   const daily = bookings.filter(b => b.date === date)
 
@@ -198,10 +205,21 @@ export default function BarberAppointments() {
             <section className="g-panel">
               <h2>Booking Details</h2>
               <label>
+                <span>Search Client</span>
+                <input
+                  type="search"
+                  placeholder="Filter by client name, phone, or email…"
+                  value={clientQuery}
+                  onChange={e => setClientQuery(e.target.value)}
+                />
+              </label>
+              <label>
                 <span>Client Name<span className="required-mark" aria-hidden="true">*</span></span>
                 <select required value={clientId} onChange={e => setClient(e.target.value)}>
-                  <option value="">Select client</option>
-                  {clients.map(c => (
+                  <option value="">
+                    {filteredClients.length ? `Select client (${filteredClients.length} matching)` : 'No matching clients'}
+                  </option>
+                  {filteredClients.map(c => (
                     <option value={c.id || c._id} key={c.id || c._id}>
                       {c.name} ({c.phone})
                     </option>

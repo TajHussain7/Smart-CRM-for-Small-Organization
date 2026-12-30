@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { Member } from "./member.model";
+import { Student } from "../../students/student.model";
 import { Workspace } from "../../../workspaces/workspace.model";
 import {
   getEffectiveNotificationSettings,
@@ -28,18 +29,13 @@ import { ConflictError, NotFoundError } from "../../../../common/errors";
 
 interface CreateMemberInput {
   workspaceId: string;
-  name: string;
-  phone: string;
-  email?: string;
+  studentId: string;
   plan: MembershipPlan;
   classes?: string[];
   notes?: string;
 }
 
 interface UpdateMemberInput {
-  name?: string;
-  phone?: string;
-  email?: string;
   plan?: MembershipPlan;
   classes?: string[];
   notes?: string;
@@ -49,15 +45,42 @@ interface GetMembersFilters {
   plan?: MembershipPlan;
   status?: MembershipStatus;
   search?: string;
+  studentId?: string;
 }
 
+interface EligibleStudentsFilters {
+  search?: string;
+  grade?: string;
+  section?: string;
+  page?: number;
+  limit?: number;
+}
+
+const STUDENT_POPULATE_FIELDS =
+  "studentId name grade classLevel section guardianName guardianPhone guardianEmail feeStatus";
+
+const resolveWorkspaceStudent = async (workspaceId: string, idOrCode: string) => {
+  const trimmed = idOrCode.trim();
+  const query = mongoose.isValidObjectId(trimmed)
+    ? { workspaceId, $or: [{ _id: trimmed }, { studentId: trimmed }] }
+    : { workspaceId, studentId: trimmed };
+  return Student.findOne(query);
+};
+
 export const createMember = async (input: CreateMemberInput) => {
+  const student = await resolveWorkspaceStudent(input.workspaceId, input.studentId);
+  if (!student) {
+    throw new NotFoundError(
+      "Registered student not found. Only registered school students can become gym members."
+    );
+  }
+
   const existing = await Member.findOne({
     workspaceId: input.workspaceId,
-    phone: input.phone,
+    studentId: student._id,
   });
   if (existing) {
-    throw new ConflictError("A member with this phone number already exists");
+    throw new ConflictError("This student is already enrolled as a gym member.");
   }
 
   const membershipId = await generateUniqueMembershipId(
@@ -71,22 +94,98 @@ export const createMember = async (input: CreateMemberInput) => {
     startDate.getTime() + durationDays * 24 * 60 * 60 * 1000
   );
 
-  const member = await Member.create({
-    workspaceId: input.workspaceId,
-    membershipId,
-    name: input.name,
-    phone: input.phone,
-    email: input.email?.toLowerCase(),
-    plan: input.plan,
-    startDate,
-    expiryDate,
-    classes: input.classes ?? [],
-    notes: input.notes,
-  });
+  let member;
+  try {
+    member = await Member.create({
+      workspaceId: input.workspaceId,
+      studentId: student._id,
+      membershipId,
+      name: student.name,
+      phone: student.guardianPhone,
+      email: student.guardianEmail?.toLowerCase(),
+      plan: input.plan,
+      startDate,
+      expiryDate,
+      classes: input.classes ?? [],
+      notes: input.notes,
+    });
+  } catch (err: any) {
+    if (err?.code === 11000) {
+      if (err?.keyPattern?.studentId) {
+        throw new ConflictError("This student is already enrolled as a gym member.");
+      }
+      if (err?.keyPattern?.phone) {
+        throw new ConflictError(
+          "Another gym membership already uses this guardian phone number."
+        );
+      }
+      throw new ConflictError("Unable to create duplicate gym membership.");
+    }
+    throw err;
+  }
+
+  const populated = await Member.findById(member._id).populate(
+    "studentId",
+    STUDENT_POPULATE_FIELDS
+  );
 
   return {
-    ...member.toObject(),
+    ...(populated || member).toObject(),
     status: getMembershipStatus(member.expiryDate),
+  };
+};
+
+export const getEligibleStudents = async (
+  workspaceId: string,
+  filters: EligibleStudentsFilters = {}
+) => {
+  const page = Math.max(1, Number(filters.page) || 1);
+  const limit = Math.min(50, Math.max(1, Number(filters.limit) || 20));
+  const skip = (page - 1) * limit;
+
+  const existingMemberStudentIds = await Member.distinct("studentId", {
+    workspaceId,
+    studentId: { $type: "objectId" },
+  });
+
+  const query: Record<string, unknown> = {
+    workspaceId,
+    _id: { $nin: existingMemberStudentIds },
+  };
+
+  if (filters.grade) query.grade = filters.grade;
+  if (filters.section) query.section = filters.section;
+
+  if (filters.search) {
+    const safeSearch = escapeRegex(filters.search.trim());
+    if (safeSearch) {
+      query.$or = [
+        { name: { $regex: safeSearch, $options: "i" } },
+        { studentId: { $regex: safeSearch, $options: "i" } },
+        { guardianName: { $regex: safeSearch, $options: "i" } },
+        { guardianPhone: { $regex: safeSearch, $options: "i" } },
+      ];
+    }
+  }
+
+  const [items, total] = await Promise.all([
+    Student.find(query)
+      .select(STUDENT_POPULATE_FIELDS)
+      .sort({ name: 1, studentId: 1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+    Student.countDocuments(query),
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  return {
+    items,
+    total,
+    page,
+    limit,
+    totalPages,
+    hasMore: page < totalPages,
   };
 };
 
@@ -96,6 +195,9 @@ export const getMembers = async (
 ) => {
   const query: Record<string, unknown> = { workspaceId };
   if (filters.plan) query.plan = filters.plan;
+  if (filters.studentId && mongoose.isValidObjectId(filters.studentId)) {
+    query.studentId = filters.studentId;
+  }
   if (filters.search) {
     const safeSearch = escapeRegex(filters.search.trim());
     if (safeSearch) {
@@ -108,7 +210,9 @@ export const getMembers = async (
     }
   }
 
-  const members = await Member.find(query).sort({ createdAt: -1 });
+  const members = await Member.find(query)
+    .populate("studentId", STUDENT_POPULATE_FIELDS)
+    .sort({ createdAt: -1 });
 
   const mapped = members.map((member) => ({
     ...member.toObject(),
@@ -126,7 +230,10 @@ export const getMemberById = async (workspaceId: string, memberId: string) => {
   if (!mongoose.isValidObjectId(memberId)) {
     throw new NotFoundError("Member not found");
   }
-  const member = await Member.findOne({ _id: memberId, workspaceId });
+  const member = await Member.findOne({ _id: memberId, workspaceId }).populate(
+    "studentId",
+    STUDENT_POPULATE_FIELDS
+  );
   if (!member) {
     throw new NotFoundError("Member not found");
   }
@@ -144,27 +251,12 @@ export const updateMember = async (
   if (!mongoose.isValidObjectId(memberId)) {
     throw new NotFoundError("Member not found");
   }
-  if (updates.phone) {
-    const existing = await Member.findOne({
-      workspaceId,
-      phone: updates.phone,
-      _id: { $ne: memberId },
-    });
-    if (existing) {
-      throw new ConflictError("A member with this phone number already exists");
-    }
-  }
-
-  const cleanUpdates: UpdateMemberInput = { ...updates };
-  if (cleanUpdates.email) {
-    cleanUpdates.email = cleanUpdates.email.toLowerCase();
-  }
 
   const member = await Member.findOneAndUpdate(
     { _id: memberId, workspaceId },
-    cleanUpdates,
+    updates,
     { new: true, runValidators: true }
-  );
+  ).populate("studentId", STUDENT_POPULATE_FIELDS);
 
   if (!member) {
     throw new NotFoundError("Member not found");

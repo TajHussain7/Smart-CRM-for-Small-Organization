@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { getInvoices, generateInvoices, recordPayment } from '../api/school.js'
-import { useStudents } from './students-store'
+import { getInvoices, generateInvoices, recordPayment, searchStudents } from '../api/school.js'
 import { studentGrades } from './student-fields'
 import Icon from '../components/Icon'
 import { SectionHeader, LoadingState, ErrorState, EmptyState, StatusText } from '../components/WorkspaceUI'
@@ -13,7 +12,11 @@ const MONTHS = [
 ]
 
 export default function FeeInvoiceForm() {
-  const students = useStudents()
+  const [students, setStudents] = useState([])
+  const [studentsTotal, setStudentsTotal] = useState(0)
+  const [studentsLoading, setStudentsLoading] = useState(false)
+  const [studentsPage, setStudentsPage] = useState(1)
+  const [studentsTotalPages, setStudentsTotalPages] = useState(1)
   const [invoices, setInvoices] = useState([])
   const [fetching, setFetching] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -74,22 +77,55 @@ export default function FeeInvoiceForm() {
 
   const trimmed = query.trim().toLowerCase()
 
-  const filteredStudents = students.filter(s => {
-    if (filterGrade && s.grade !== filterGrade) return false
-    if (filterSection && s.section !== filterSection) return false
-    if (filterStatus && String(s.status || '').toUpperCase() !== filterStatus) return false
-    if (trimmed && !`${s.name} ${s.id}`.toLowerCase().includes(trimmed)) return false
-    return true
-  })
+  useEffect(() => {
+    if (activeTab !== 'students') return undefined
+    let active = true
+    const timer = setTimeout(() => {
+      setStudentsLoading(true)
+      searchStudents({
+        search: query.trim() || undefined,
+        grade: filterGrade || undefined,
+        section: filterSection || undefined,
+        feeStatus:
+          filterStatus === 'PAID'
+            ? 'Paid'
+            : filterStatus === 'PENDING'
+              ? 'Pending'
+              : filterStatus === 'OVERDUE'
+                ? 'Overdue'
+                : undefined,
+        page: studentsPage,
+        limit: 25,
+      })
+        .then(res => {
+          if (!active) return
+          const items = Array.isArray(res?.items) ? res.items : []
+          setStudents(items)
+          setStudentsTotal(Number(res?.total ?? items.length))
+          setStudentsTotalPages(Math.max(1, Number(res?.totalPages ?? 1)))
+        })
+        .catch(() => {
+          if (active) setStudents([])
+        })
+        .finally(() => {
+          if (active) setStudentsLoading(false)
+        })
+    }, 250)
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
+  }, [activeTab, filterGrade, filterSection, filterStatus, query, studentsPage])
+
+  const filteredStudents = students
 
   const filteredInvoices = invoices.filter(inv => {
-    const sid = inv.studentId?._id || inv.studentId
-    const student = students.find(s => s._id === sid || s.id === sid)
-    if (filterGrade && student?.grade !== filterGrade) return false
-    if (filterSection && student?.section !== filterSection) return false
+    const studentObj = inv.studentId && typeof inv.studentId === 'object' ? inv.studentId : null
+    if (filterGrade && studentObj?.grade && studentObj.grade !== filterGrade) return false
+    if (filterSection && studentObj?.section && studentObj.section !== filterSection) return false
     if (filterStatus && String(inv.status || '').toUpperCase() !== filterStatus) return false
     if (trimmed) {
-      const haystack = `${inv.invoiceNumber || ''} ${inv.studentId?.name || student?.name || ''} ${student?.id || ''}`.toLowerCase()
+      const haystack = `${inv.invoiceNumber || ''} ${studentObj?.name || ''} ${studentObj?.studentId || ''}`.toLowerCase()
       if (!haystack.includes(trimmed)) return false
     }
     return true
@@ -422,13 +458,15 @@ export default function FeeInvoiceForm() {
           <span>
             {activeTab === 'invoices'
               ? `${filteredInvoices.length} invoice${filteredInvoices.length === 1 ? '' : 's'}`
-              : `${filteredStudents.length} student${filteredStudents.length === 1 ? '' : 's'}`}
+              : studentsLoading
+                ? 'Searching students…'
+                : `${studentsTotal.toLocaleString()} student${studentsTotal === 1 ? '' : 's'} (Page ${studentsPage} of ${studentsTotalPages})`}
           </span>
           {hasFilter && (
             <button
               type="button"
               className="ws-text-btn"
-              onClick={() => { setFilterGrade(''); setFilterSection(''); setFilterStatus(''); setQuery('') }}
+              onClick={() => { setFilterGrade(''); setFilterSection(''); setFilterStatus(''); setQuery(''); setStudentsPage(1) }}
             >
               Clear filters
             </button>
@@ -505,6 +543,8 @@ export default function FeeInvoiceForm() {
               </table>
             </div>
           )
+        ) : studentsLoading ? (
+          <LoadingState compact message="Loading students…" />
         ) : filteredStudents.length === 0 ? (
           <EmptyState
             icon="students"
@@ -512,36 +552,61 @@ export default function FeeInvoiceForm() {
             description="Adjust the class, section, or status selection to see student records."
           />
         ) : (
-          <div className="g-table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Student</th>
-                  <th>ID</th>
-                  <th>Grade</th>
-                  <th>Section</th>
-                  <th>Status</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredStudents.map(student => (
-                  <tr key={student._id || student.id}>
-                    <td><strong>{student.name}</strong></td>
-                    <td>{student.id}</td>
-                    <td>{student.grade}</td>
-                    <td>{student.section || 'A'}</td>
-                    <td><StatusText status={student.status} /></td>
-                    <td>
-                      <a className="ws-text-btn" href={`#student/${encodeURIComponent(student._id || student.id)}`}>
-                        View profile →
-                      </a>
-                    </td>
+          <>
+            <div className="g-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Student</th>
+                    <th>ID</th>
+                    <th>Grade</th>
+                    <th>Section</th>
+                    <th>Status</th>
+                    <th>Action</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {filteredStudents.map(student => (
+                    <tr key={student._id || student.studentId}>
+                      <td><strong>{student.name}</strong></td>
+                      <td>{student.studentId || student.id}</td>
+                      <td>{student.grade}</td>
+                      <td>{student.section || 'A'}</td>
+                      <td><StatusText status={student.feeStatus || student.status || 'Pending'} /></td>
+                      <td>
+                        <a className="ws-text-btn" href={`#student/${encodeURIComponent(student._id || student.studentId)}`}>
+                          View profile →
+                        </a>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {studentsTotalPages > 1 && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 14, gap: 12 }}>
+                <span className="g-caption">Page {studentsPage} of {studentsTotalPages}</span>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button
+                    type="button"
+                    className="g-button secondary"
+                    disabled={studentsPage <= 1 || studentsLoading}
+                    onClick={() => setStudentsPage(p => Math.max(1, p - 1))}
+                  >
+                    ← Previous
+                  </button>
+                  <button
+                    type="button"
+                    className="g-button secondary"
+                    disabled={studentsPage >= studentsTotalPages || studentsLoading}
+                    onClick={() => setStudentsPage(p => Math.min(studentsTotalPages, p + 1))}
+                  >
+                    Next →
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
         )}
       </section>
     </div>

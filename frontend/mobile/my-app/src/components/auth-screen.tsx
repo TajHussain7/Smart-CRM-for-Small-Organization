@@ -55,9 +55,12 @@ function formatCountdown(totalSeconds: number) {
 }
 
 function Icon({ name, color = '#74798b', size = 24 }: { name: string; color?: string; size?: number }) {
-  const svg = name === 'brand'
-    ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 42 38"><path fill="#064bcb" d="M1 13 21 2l20 11-20 11L1 13Zm7 7 13 7 13-7v10l-13 7-13-7Zm30-4h3v12h-3Z"/></svg>'
-    : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + color + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + paths[name] + '"/></svg>';
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' +
+    color +
+    '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+    paths[name] +
+    '"/></svg>';
   return <Image source={{ uri: 'data:image/svg+xml;utf8,' + encodeURIComponent(svg) }} style={{ width: size, height: size }} accessibilityElementsHidden />;
 }
 
@@ -539,7 +542,16 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
             </Pressable>
           )}
           <View style={[s.card, workspace && s.workspaceCard]}>
-            {!workspace && <View style={s.brand}><Icon name="brand" size={42} /></View>}
+            {!workspace && (
+              <View style={s.brand}>
+                <Image
+                  source={require('../../assets/images/logo.png')}
+                  style={{ width: 58, height: 58 }}
+                  contentFit="contain"
+                  accessibilityLabel="Smart CRM logo"
+                />
+              </View>
+            )}
             <Text accessibilityRole="header" style={[s.title, workspace && s.workspaceTitle]}>
               {workspace ? 'Workspace Setup' : 'Welcome Back'}
             </Text>
@@ -672,7 +684,7 @@ const s = StyleSheet.create({
   workspacePage: { paddingTop: 12 },
   card: { width: '100%', maxWidth: 430, backgroundColor: 'white', borderWidth: 1, borderColor: '#d7dfec', borderRadius: 16, paddingHorizontal: 18, paddingTop: 28, paddingBottom: 24 },
   workspaceCard: { maxWidth: 518, paddingHorizontal: 18, paddingTop: 24, paddingBottom: 24, borderColor: '#bec1d8' },
-  brand: { alignSelf: 'center', alignItems: 'center', justifyContent: 'center', width: 72, height: 72, borderRadius: 22, backgroundColor: '#eef4ff', marginBottom: 20 },
+  brand: { alignSelf: 'center', alignItems: 'center', justifyContent: 'center', width: 76, height: 76, borderRadius: 20, backgroundColor: '#ffffff', borderWidth: 1, borderColor: '#dce6f7', marginBottom: 20, overflow: 'hidden' },
   title: { textAlign: 'center', fontSize: 30, fontWeight: '600', color: '#1d2021', letterSpacing: -0.7, marginBottom: 12 },
   workspaceTitle: { textAlign: 'left', fontWeight: '700' },
   subtitle: { textAlign: 'center', fontSize: 16, lineHeight: 23, color: '#484b60' },

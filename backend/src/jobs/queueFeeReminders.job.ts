@@ -150,13 +150,11 @@ export const queueFeeRemindersJob = async (
     }
   }
 
-  console.log(`[Fee Reminders Job] Checked=${checked} Queued=${queued}`);
   return { checked, queued };
 };
 
 export const scheduleFeeRemindersJob = () => {
   if (!env.cronEnabled) {
-    console.log("[Fee Reminders Job] Skipping schedule (CRON_ENABLED=false or test env)");
     return;
   }
 
@@ -166,11 +164,9 @@ export const scheduleFeeRemindersJob = () => {
       try {
         await queueFeeRemindersJob();
       } catch (error) {
-        console.error("[Fee Reminders Job] Failed:", error);
+        console.error("[Fee Reminders Job] Failed:", error instanceof Error ? error.message : error);
       }
     },
     { timezone: env.timezone }
   );
-
-  console.log(`Fee reminders job scheduled (daily at 09:00 ${env.timezone})`);
 };

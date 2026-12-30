@@ -2,6 +2,7 @@ import { Router } from "express";
 import {
   create,
   list,
+  search,
   getOne,
   update,
   remove,
@@ -19,6 +20,7 @@ const router = Router();
 router.use(authenticate, attachTenant);
 
 router.post("/", validate(createStudentSchema), create);
+router.get("/search", search);
 router.get("/", list);
 router.get("/:id", getOne);
 router.patch("/:id", validate(updateStudentSchema), update);

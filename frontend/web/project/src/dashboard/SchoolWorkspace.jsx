@@ -19,8 +19,7 @@ import AccountSettings from './AccountSettings'
 import NotificationSettings from './NotificationSettings'
 import Icon from '../components/Icon'
 import { SectionHeader, VerifiedBadge, LoadingState, ErrorState, EmptyState, StatusText } from '../components/WorkspaceUI'
-import { setStudents } from './students-store'
-import { getSchoolDashboard, getStudents, getPayments } from '../api/school.js'
+import { getSchoolDashboard, getPayments } from '../api/school.js'
 import '../gym/gym.css'
 import '../components/workspace-ui.css'
 import './school-workspace.css'
@@ -73,7 +72,7 @@ const navGroups = [
       { href: '#school-alerts', label: 'Alerts', icon: 'alerts', match: r => r === '#school-alerts' },
       { href: '#school-notification-settings', label: 'Notification Settings', icon: 'settings', match: r => r === '#school-notification-settings' },
       { href: '#school-reports', label: 'Reports', icon: 'reports', match: r => r === '#school-reports' },
-      { href: '#school-settings', label: 'Profile & Settings', icon: 'settings', match: r => r === '#school-settings' },
+      { href: '#school-settings', label: 'Profile & Settings', icon: 'settings', match: r => r === '#school-settings' || r.startsWith('#school-settings/') },
     ],
   },
 ]
@@ -104,6 +103,7 @@ function getPageTitle(route) {
   if (route === '#school-notification-settings') return 'Notification Settings'
   if (route === '#school-reports') return 'Workspace Reports'
   if (route === '#school-settings') return 'Profile & Settings'
+  if (route === '#school-settings/verify-email') return 'Verify New Email'
   return 'Workspace'
 }
 
@@ -387,18 +387,6 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
   const auth = useAuth()
   const [menu, setMenu] = useState(false)
 
-  // Preload students for shared selectors (Fee Management, Gym Training)
-  useEffect(() => {
-    getStudents()
-      .then(res => {
-        const list = Array.isArray(res) ? res : res.data || []
-        setStudents(list)
-      })
-      .catch(() => {
-        // Individual pages display their own explicit load error states.
-      })
-  }, [])
-
   let route = requested
   if (['#gym-dashboard', '#barber-dashboard'].includes(route)) route = '#school-dashboard'
   if (['#gym-alerts', '#barber-alerts'].includes(route)) route = '#school-alerts'
@@ -448,7 +436,7 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
       <aside className={`g-sidebar${menu ? ' open' : ''}`} aria-label="Primary sidebar">
         <a className="g-brand" href="#school-dashboard" onClick={closeMenu}>
           <span className="g-brand-mark">
-            <Icon name="store" size={18} />
+            <img src="/logo.png" alt="Smart CRM" className="g-brand-logo" />
           </span>
           <span>Smart CRM</span>
         </a>
@@ -547,6 +535,8 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
             <SharedReports />
           ) : route === '#school-settings' ? (
             <AccountSettings onLogout={onLogout} />
+          ) : route === '#school-settings/verify-email' ? (
+            <AccountSettings onLogout={onLogout} verifyEmailRoute />
           ) : (
             <EmptyState
               icon="alertCircle"

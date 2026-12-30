@@ -11,6 +11,9 @@ import {
   refresh,
   getMe,
   loginDemo,
+  initiateEmailChange,
+  confirmEmailChange,
+  abortEmailChange,
 } from "./auth.controller";
 import { validate } from "../../common/middleware/validate.middleware";
 import {
@@ -21,6 +24,10 @@ import {
   forgotPasswordSchema,
   verifyResetOtpSchema,
   resetPasswordSchema,
+  requestEmailChangeSchema,
+  verifyEmailChangeSchema,
+  resendEmailChangeOtpSchema,
+  cancelEmailChangeSchema,
 } from "./auth.validation";
 import {
   authRateLimiter,
@@ -75,5 +82,37 @@ router.post("/login", authRateLimiter, validate(loginSchema), login);
 router.post("/demo", demoLoginRateLimiter, loginDemo);
 router.post("/refresh", refresh);
 router.get("/me", authenticate, attachTenant, getMe);
+
+router.post(
+  "/change-email/request",
+  authenticate,
+  attachTenant,
+  otpGenerationRateLimiter,
+  validate(requestEmailChangeSchema),
+  initiateEmailChange
+);
+router.post(
+  "/change-email/resend",
+  authenticate,
+  attachTenant,
+  otpGenerationRateLimiter,
+  validate(resendEmailChangeOtpSchema),
+  initiateEmailChange
+);
+router.post(
+  "/change-email/verify",
+  authenticate,
+  attachTenant,
+  otpVerificationRateLimiter,
+  validate(verifyEmailChangeSchema),
+  confirmEmailChange
+);
+router.post(
+  "/change-email/cancel",
+  authenticate,
+  attachTenant,
+  validate(cancelEmailChangeSchema),
+  abortEmailChange
+);
 
 export default router;

@@ -3,11 +3,12 @@ import { EmailOtp } from "./otp.model";
 import { Workspace } from "../workspaces/workspace.model";
 import { hashPassword, comparePassword } from "../../common/utils/password";
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from "../../common/utils/jwt";
-import { AppError, ConflictError, UnauthorizedError } from "../../common/errors";
+import { AppError, BadRequestError, ConflictError, ForbiddenError, UnauthorizedError } from "../../common/errors";
 import {
   sendVerificationOtpEmail,
   sendPasswordResetOtpEmail,
   sendWelcomeEmail,
+  sendEmailChangeOtpEmail,
 } from "../email/email.service";
 import {
   normalizeEmail,
@@ -18,6 +19,7 @@ import {
   generateResetToken,
   hashResetToken,
   invalidateAllOtps,
+  invalidateAdminOtps,
 } from "./otp.service";
 
 interface RegisterInput {
@@ -607,4 +609,137 @@ export const loginDemoAdmin = async () => {
     workspace,
     ...tokens,
   };
+};
+
+export const requestEmailChange = async (
+  userId: string,
+  workspaceId: string,
+  rawNewEmail: string
+) => {
+  const newEmail = normalizeEmail(rawNewEmail);
+
+  const [admin, workspace] = await Promise.all([
+    Admin.findOne({ _id: userId, workspaceId }).select("_id name email"),
+    Workspace.findById(workspaceId).select("_id isDemo").lean(),
+  ]);
+
+  if (!admin || !workspace) {
+    throw new UnauthorizedError("Account not found. Please sign in again.");
+  }
+
+  if (workspace.isDemo) {
+    throw new ForbiddenError("Email changes are disabled for the shared demo workspace.");
+  }
+
+  if (normalizeEmail(admin.email) === newEmail) {
+    throw new BadRequestError("The new email address must be different from your current email.");
+  }
+
+  const existingOwner = await Admin.findOne({ email: newEmail, _id: { $ne: admin._id } })
+    .select("_id")
+    .lean();
+  if (existingOwner) {
+    throw new ConflictError("This email address is already registered to another account.");
+  }
+
+  const result = await issueOtpChallenge({
+    email: newEmail,
+    adminId: admin._id,
+    purpose: "email_change",
+    sendEmail: async (otp, expiryMinutes) => {
+      await sendEmailChangeOtpEmail({
+        to: newEmail,
+        name: admin.name,
+        otp,
+        expiresInMinutes: expiryMinutes,
+      });
+    },
+  });
+
+  return {
+    newEmail,
+    expiresInSeconds: result.expiresInSeconds,
+    resendCooldownSeconds: result.resendCooldownSeconds,
+  };
+};
+
+export const verifyEmailChange = async (
+  userId: string,
+  workspaceId: string,
+  rawNewEmail: string,
+  otp: string
+) => {
+  const newEmail = normalizeEmail(rawNewEmail);
+
+  const [admin, workspace] = await Promise.all([
+    Admin.findOne({ _id: userId, workspaceId }),
+    Workspace.findById(workspaceId),
+  ]);
+
+  if (!admin || !workspace) {
+    throw new UnauthorizedError("Account not found. Please sign in again.");
+  }
+
+  if (workspace.isDemo) {
+    throw new ForbiddenError("Email changes are disabled for the shared demo workspace.");
+  }
+
+  if (normalizeEmail(admin.email) === newEmail) {
+    await invalidateAdminOtps(admin._id, "email_change");
+    throw new BadRequestError("The new email address is already set as your current email.");
+  }
+
+  await verifyOtpChallenge(newEmail, "email_change", otp, false, admin._id);
+
+  const existingOwner = await Admin.findOne({ email: newEmail, _id: { $ne: admin._id } })
+    .select("_id")
+    .lean();
+  if (existingOwner) {
+    await invalidateAdminOtps(admin._id, "email_change");
+    throw new ConflictError("This email address is already registered to another account.");
+  }
+
+  const previousEmail = normalizeEmail(admin.email);
+  const now = new Date();
+
+  let updatedAdmin;
+  try {
+    updatedAdmin = await Admin.findOneAndUpdate(
+      { _id: admin._id, workspaceId },
+      {
+        $set: {
+          email: newEmail,
+          isEmailVerified: true,
+          emailVerifiedAt: now,
+        },
+      },
+      { new: true }
+    );
+  } catch (err: any) {
+    if (err?.code === 11000) {
+      throw new ConflictError("This email address is already registered to another account.");
+    }
+    throw err;
+  }
+
+  if (!updatedAdmin) {
+    throw new UnauthorizedError("Account not found. Please sign in again.");
+  }
+
+  if (workspace.ownerEmail && normalizeEmail(workspace.ownerEmail) === previousEmail) {
+    workspace.ownerEmail = newEmail;
+    await workspace.save();
+  }
+
+  await invalidateAdminOtps(admin._id, "email_change");
+
+  return {
+    admin: updatedAdmin,
+    workspace,
+  };
+};
+
+export const cancelEmailChange = async (userId: string) => {
+  await invalidateAdminOtps(userId, "email_change");
+  return { cancelled: true };
 };

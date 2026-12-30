@@ -57,3 +57,20 @@ export const resetPasswordSchema = z.object({
   resetToken: z.string().trim().min(32, "Invalid or missing password reset token"),
   newPassword: strongPasswordSchema,
 });
+
+export const requestEmailChangeSchema = z.object({
+  newEmail: emailSchema,
+});
+
+export const verifyEmailChangeSchema = z.object({
+  newEmail: emailSchema,
+  otp: otpSchema,
+});
+
+export const resendEmailChangeOtpSchema = z.object({
+  newEmail: emailSchema,
+});
+
+export const cancelEmailChangeSchema = z.object({
+  newEmail: emailSchema.optional(),
+});

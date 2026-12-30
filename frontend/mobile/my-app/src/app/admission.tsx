@@ -1,4 +1,4 @@
-import { studentGrades, classFeeStructure } from '@/api/students';
+import { studentGrades, classFeeStructure, type GymPlan } from '@/api/students';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
@@ -29,6 +29,8 @@ const genders = ['Male', 'Female', 'Other'];
 export default function AdmissionPage() {
   const [draft, setDraft] = useState<Admission>(empty);
   const [kinship, setKinship] = useState(false);
+  const [enrollGym, setEnrollGym] = useState(false);
+  const [gymPlan, setGymPlan] = useState<GymPlan>('STANDARD');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -190,6 +192,41 @@ export default function AdmissionPage() {
             </Text>
           )}
         </View>
+        <Pressable
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: enrollGym }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 }}
+          onPress={() => setEnrollGym(v => !v)}
+        >
+          <View
+            style={{
+              width: 22,
+              height: 22,
+              borderRadius: 5,
+              borderWidth: 2,
+              borderColor: '#0754d5',
+              backgroundColor: enrollGym ? '#0754d5' : 'white',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            {enrollGym && <Text style={{ color: 'white', fontSize: 13, fontWeight: '700' }}>✓</Text>}
+          </View>
+          <Text>Enroll student in Gym Membership</Text>
+        </Pressable>
+        {enrollGym && (
+          <Select
+            label="Gym Membership Plan"
+            required
+            value={gymPlan}
+            options={[
+              { value: 'STANDARD', label: 'Standard — Rs. 5,000' },
+              { value: 'PREMIUM', label: 'Premium — Rs. 8,000' },
+              { value: 'ANNUAL', label: 'Annual Pass — Rs. 60,000' },
+            ]}
+            onChange={value => setGymPlan(value as GymPlan)}
+          />
+        )}
       </View>
       {!!error && <Text accessibilityRole="alert" style={{ color: '#ba3442' }}>{error}</Text>}
       <Pressable
@@ -198,7 +235,10 @@ export default function AdmissionPage() {
         onPress={async () => {
           if (saving) return;
           setSaving(true); setError('');
-          try { const student = await admitStudent(draft); router.replace({ pathname: '/student/[id]', params: { id: student._id } }); }
+          try {
+            const student = await admitStudent({ ...draft, enrollGym, gymPlan });
+            router.replace({ pathname: '/student/[id]', params: { id: student._id } });
+          }
           catch (error) { setError(error instanceof Error ? error.message : 'Unable to admit student.'); }
           finally { setSaving(false); }
         }}

@@ -8,6 +8,7 @@ import {
   TabListProps,
 } from 'expo-router/ui';
 import { SymbolView } from 'expo-symbols';
+import { Image } from 'expo-image';
 import { Pressable, useColorScheme, View, StyleSheet } from 'react-native';
 
 import { Colors, MaxContentWidth, Spacing } from '@/constants/theme';
@@ -55,9 +56,17 @@ export function CustomTabList(props: TabListProps) {
   return (
     <View {...props} style={styles.tabListContainer}>
       <ThemedView type="backgroundElement" style={styles.innerContainer}>
-        <ThemedText type="smallBold" style={styles.brandText}>
-          Expo Starter
-        </ThemedText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginRight: 'auto' }}>
+          <Image
+            source={require('../../assets/images/logo.png')}
+            style={{ width: 24, height: 24 }}
+            contentFit="contain"
+            accessibilityLabel="Smart CRM logo"
+          />
+          <ThemedText type="smallBold" style={styles.brandText}>
+            Smart CRM
+          </ThemedText>
+        </View>
 
         {props.children}
 

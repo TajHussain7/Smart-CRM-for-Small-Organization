@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import {
   createStudent,
   getStudents,
+  searchStudents,
   getStudentById,
   updateStudent,
   deleteStudent,
@@ -19,6 +20,42 @@ export const create = async (
     const workspaceId = req.user!.workspaceId;
     const student = await createStudent({ workspaceId, ...req.body });
     return sendSuccess(res, 201, "Student registered successfully", student);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const search = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const workspaceId = req.user!.workspaceId;
+    const {
+      grade,
+      classLevel,
+      section,
+      feeStatus,
+      search: query,
+      page,
+      limit,
+      excludeGymMembers,
+      gymMembersOnly,
+    } = req.query as Record<string, string | undefined>;
+
+    const result = await searchStudents(workspaceId, {
+      grade,
+      classLevel: classLevel as ClassLevel | undefined,
+      section: section as Section | undefined,
+      feeStatus: feeStatus as "Paid" | "Pending" | "Overdue" | undefined,
+      search: query,
+      page: page ? Number(page) : undefined,
+      limit: limit ? Number(limit) : undefined,
+      excludeGymMembers: excludeGymMembers === "true",
+      gymMembersOnly: gymMembersOnly === "true",
+    });
+    return sendSuccess(res, 200, "Students searched successfully", result);
   } catch (error) {
     next(error);
   }

@@ -89,6 +89,36 @@ export async function resetPassword(input) {
   });
 }
 
+export async function requestEmailChange(newEmail) {
+  return request('/auth/change-email/request', {
+    method: 'POST',
+    body: JSON.stringify({ newEmail }),
+  });
+}
+
+export async function resendEmailChangeOtp(newEmail) {
+  return request('/auth/change-email/resend', {
+    method: 'POST',
+    body: JSON.stringify({ newEmail }),
+  });
+}
+
+export async function verifyEmailChange(input) {
+  const data = await request('/auth/change-email/verify', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+  persistSession(data.user, data.workspace);
+  return data;
+}
+
+export async function cancelEmailChange(newEmail) {
+  return request('/auth/change-email/cancel', {
+    method: 'POST',
+    body: JSON.stringify(newEmail ? { newEmail } : {}),
+  });
+}
+
 // ─── Login ───────────────────────────────────────────────────────────────────
 /**
  * @param {{ email: string, password: string }} credentials

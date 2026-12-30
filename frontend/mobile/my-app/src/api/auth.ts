@@ -107,6 +107,38 @@ export async function resetPassword(input: {
   );
 }
 
+export async function requestEmailChange(newEmail: string) {
+  return request<{ newEmail: string; expiresInSeconds: number; resendCooldownSeconds: number }>(
+    '/auth/change-email/request',
+    { method: 'POST', body: JSON.stringify({ newEmail }) },
+    true
+  );
+}
+
+export async function resendEmailChangeOtp(newEmail: string) {
+  return request<{ newEmail: string; expiresInSeconds: number; resendCooldownSeconds: number }>(
+    '/auth/change-email/resend',
+    { method: 'POST', body: JSON.stringify({ newEmail }) },
+    true
+  );
+}
+
+export async function verifyEmailChange(input: { newEmail: string; otp: string }) {
+  return request<{ user: { id: string; name: string; email: string; isEmailVerified: boolean }; workspace: { name: string } }>(
+    '/auth/change-email/verify',
+    { method: 'POST', body: JSON.stringify(input) },
+    true
+  );
+}
+
+export async function cancelEmailChange(newEmail?: string) {
+  return request<{ cancelled?: boolean }>(
+    '/auth/change-email/cancel',
+    { method: 'POST', body: JSON.stringify(newEmail ? { newEmail } : {}) },
+    true
+  );
+}
+
 // Legacy helper retained for compatibility with login callers
 export async function authenticate(
   input: { email: string; password: string; name?: string; businessName?: string },

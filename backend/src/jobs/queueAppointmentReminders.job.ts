@@ -310,15 +310,11 @@ export const queueAppointmentRemindersJob = async (
     }
   }
 
-  console.log(`[Appointment Reminders Job] Checked=${checked} Queued=${queued}`);
   return { checked, queued };
 };
 
 export const scheduleAppointmentRemindersJob = () => {
   if (!env.cronEnabled) {
-    console.log(
-      "[Appointment Reminders Job] Skipping schedule (CRON_ENABLED=false or test env)"
-    );
     return;
   }
 
@@ -326,9 +322,7 @@ export const scheduleAppointmentRemindersJob = () => {
     try {
       await queueAppointmentRemindersJob();
     } catch (error) {
-      console.error("[Appointment Reminders Job] Failed:", error);
+      console.error("[Appointment Reminders Job] Failed:", error instanceof Error ? error.message : error);
     }
   });
-
-  console.log("Appointment reminders job scheduled (runs every 15 minutes)");
 };

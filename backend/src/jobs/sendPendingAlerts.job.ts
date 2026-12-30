@@ -175,35 +175,25 @@ export const sendPendingAlertsJob = async (now: Date = new Date()): Promise<{
     }
   }
 
-  if (stats.processed > 0) {
-    console.log(
-      `[Alerts Job] Processed=${stats.processed} Sent=${stats.sent} Retried=${stats.retried} Failed=${stats.failed} Cancelled=${stats.cancelled}`
-    );
-  }
-
   return stats;
 };
 
 export const schedulePendingAlertsJob = () => {
   if (!env.cronEnabled) {
-    console.log("[Alerts Job] Skipping schedule (CRON_ENABLED=false or test env)");
     return;
   }
 
   cron.schedule("* * * * *", async () => {
     if (isProcessing) {
-      console.log("[Alerts Job] Previous run still active, skipping tick");
       return;
     }
     isProcessing = true;
     try {
       await sendPendingAlertsJob();
     } catch (error) {
-      console.error("[Alerts Job] Failed:", error);
+      console.error("[Alerts Job] Failed:", error instanceof Error ? error.message : error);
     } finally {
       isProcessing = false;
     }
   });
-
-  console.log("Pending alerts dispatcher scheduled (runs every 1 minute)");
 };

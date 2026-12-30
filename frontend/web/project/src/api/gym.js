@@ -15,11 +15,24 @@ export async function getGymDashboard() {
 }
 
 // ─── Members ───────────────────────────────────────────────────────────────
+export async function getEligibleStudents(params = {}) {
+  const query = new URLSearchParams();
+  if (params.search) query.append('search', params.search);
+  if (params.grade) query.append('grade', params.grade);
+  if (params.section) query.append('section', params.section);
+  if (params.page) query.append('page', String(params.page));
+  if (params.limit) query.append('limit', String(params.limit));
+
+  const qs = query.toString();
+  return request(`/gym/members/eligible-students${qs ? `?${qs}` : ''}`);
+}
+
 export async function getMembers(params = {}) {
   const query = new URLSearchParams();
   if (params.search) query.append('search', params.search);
   if (params.plan) query.append('plan', params.plan);
   if (params.status) query.append('status', params.status);
+  if (params.studentId) query.append('studentId', params.studentId);
 
   const qs = query.toString();
   return request(`/gym/members${qs ? `?${qs}` : ''}`);

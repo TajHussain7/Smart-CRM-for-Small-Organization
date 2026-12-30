@@ -133,7 +133,9 @@ export const recordFeePayment = async (input: RecordPaymentInput) => {
 };
 
 export const getInvoices = async (workspaceId: string) => {
-  return Invoice.find({ workspaceId }).populate("studentId", "name className").sort({ dueDate: -1 });
+  return Invoice.find({ workspaceId })
+    .populate("studentId", "name studentId grade section classLevel")
+    .sort({ dueDate: -1 });
 };
 
 export const getPayments = async (workspaceId: string) => {
