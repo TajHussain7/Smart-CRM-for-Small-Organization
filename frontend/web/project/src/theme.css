@@ -1,4 +1,56 @@
-:root[data-theme="Teal"] {
+.crm-palette [data-swatch="Blue"] { --color-primary: #064bcb; }
+:root[data-theme="Rose"],
+.crm-palette [data-swatch="Rose"] {
+  --color-primary: #ab2451;
+  --color-primary-hover: #89143d;
+  --color-primary-dark: #53172e;
+  --color-primary-light: #fde6ef;
+  --color-primary-lighter: #fff3f7;
+  --color-bg: #fcf7f9;
+  --color-border: #e9d5de;
+}
+:root[data-theme="Forest"],
+.crm-palette [data-swatch="Forest"] {
+  --color-primary: #237144;
+  --color-primary-hover: #195735;
+  --color-primary-dark: #103d29;
+  --color-primary-light: #e0f4e6;
+  --color-primary-lighter: #f0faf3;
+  --color-bg: #f5f9f6;
+  --color-border: #d2e3d7;
+}
+:root[data-theme="Copper"],
+.crm-palette [data-swatch="Copper"] {
+  --color-primary: #a04412;
+  --color-primary-hover: #83350b;
+  --color-primary-dark: #51260e;
+  --color-primary-light: #ffead9;
+  --color-primary-lighter: #fff5ec;
+  --color-bg: #fcf8f5;
+  --color-border: #eadccf;
+}
+:root[data-theme="Indigo"],
+.crm-palette [data-swatch="Indigo"] {
+  --color-primary: #4247b7;
+  --color-primary-hover: #303694;
+  --color-primary-dark: #21265d;
+  --color-primary-light: #e6e9ff;
+  --color-primary-lighter: #f2f3ff;
+  --color-bg: #f7f8fe;
+  --color-border: #d9dcf1;
+}
+:root[data-theme="Slate"],
+.crm-palette [data-swatch="Slate"] {
+  --color-primary: #45576e;
+  --color-primary-hover: #32445b;
+  --color-primary-dark: #1b2a3c;
+  --color-primary-light: #e6edf5;
+  --color-primary-lighter: #f1f5fa;
+  --color-bg: #f6f8fb;
+  --color-border: #d6dfea;
+}
+:root[data-theme="Teal"],
+.crm-palette [data-swatch="Teal"] {
   --color-primary: #00766c;
   --color-primary-hover: #005b52;
   --color-primary-dark: #083e40;
@@ -7,7 +59,8 @@
   --color-bg: #f4f9f8;
   --color-border: #cfdfdc;
 }
-:root[data-theme="Violet"] {
+:root[data-theme="Violet"],
+.crm-palette [data-swatch="Violet"] {
   --color-primary: #693ac9;
   --color-primary-hover: #502bab;
   --color-primary-dark: #321858;
@@ -24,37 +77,59 @@
   background: radial-gradient(ellipse at bottom left, var(--color-primary), transparent 70%),
     linear-gradient(145deg, var(--color-primary-hover), var(--color-primary-dark));
 }
-label.crm-theme {
-  display: inline-flex;
+.school-web .crm-palette {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(118px, 100%), 1fr));
+  gap: 10px;
+  width: 100%;
+}
+.school-web .crm-palette label {
   position: relative;
-  align-items: center;
   margin: 0;
-  flex: none;
-  color: var(--color-text);
+  cursor: pointer;
+  display: block;
 }
-.crm-theme span, .crm-theme svg {
+.crm-palette input[type="radio"] {
   position: absolute;
-  pointer-events: none;
-  right: 10px;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
 }
-.crm-theme span {
-  left: 11px;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--color-primary);
-}
-label.crm-theme select {
-  appearance: none;
-  width: 102px;
-  height: 40px;
-  padding: 0 24px 0 32px;
-  background: white;
-  color: inherit;
-  border: 1px solid var(--color-border);
+.crm-palette .palette-chip {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 1px solid var(--g-border);
   border-radius: 12px;
   font-size: 14px;
   font-weight: 500;
+  color: var(--g-ink);
+}
+.crm-palette .palette-dot {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+.crm-palette label:hover .palette-chip,
+.crm-palette input:checked + .palette-chip {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 6%, white);
+}
+.crm-palette input:checked + .palette-chip {
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+  font-weight: 600;
+}
+.crm-palette input:focus-visible + .palette-chip {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
 }
 .school-web .profile-theme {
   display: flex;
@@ -71,8 +146,6 @@ label.crm-theme select {
 }
 
 @media (max-width: 580px) {
-  .profile-theme .crm-theme,
-  .profile-theme .crm-theme select { width: 100%; }
   .g-topbar { gap: 8px; }
   .g-topbar-workspace strong { overflow: hidden; text-overflow: ellipsis; }
 }

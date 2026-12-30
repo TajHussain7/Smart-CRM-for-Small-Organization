@@ -159,7 +159,7 @@ export default function AccountSettings({ onLogout }) {
 
       <section className="g-panel profile-theme" aria-labelledby="theme-title">
         <div>
-          <h2 id="theme-title">Color theme</h2>
+          <h2 id="theme-title">Color palette</h2>
           <p>Changes apply immediately and are saved in this browser.</p>
         </div>
         <ThemePicker />
