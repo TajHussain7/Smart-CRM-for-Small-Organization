@@ -3,18 +3,11 @@ import { u, blue } from './mobile-ui';
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
-import type { Booking } from '@/api/workspace';
-export default function BarberReports({ items }: { items: Booking[] }) {
+type ReportRow = { title: string; when: string; detail: string; tag: string };
+export default function BarberReports({ items, clients }: { items: ReportRow[]; clients: boolean }) {
   const rows = [
-    ['Date', 'Time', 'Client', 'Barber', 'Service', 'Status'],
-    ...items.map((b) => [
-      b.date,
-      b.time,
-      b.clientId?.name ?? '',
-      b.barberId?.name ?? '',
-      b.serviceId?.name ?? '',
-      b.status,
-    ]),
+    ['Date and time', clients ? 'Client' : 'Student', clients ? 'Service and barber' : 'Barber', 'Status'],
+    ...items.map(row => [row.when, row.title, row.detail, row.tag]),
   ];
   function reportHtml() {
     return (

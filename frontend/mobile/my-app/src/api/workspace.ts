@@ -29,6 +29,7 @@ export type Client = Named & {
   preferences?: string[];
   notes?: string;
   loyaltyPoints: number;
+  loyaltyTier: string;
   loyaltyMember: boolean;
 };
 export type Service = Named & {
@@ -70,6 +71,16 @@ type Alert = {
 export const invoices = () => request<Invoice[]>('/school/invoices');
 export const payments = () => request<Payment[]>('/school/invoices/payments');
 export const sessions = () => request<Session[]>('/school/gym/sessions');
+export const visitPath = '/school/barber/appointments';
+export const studentVisits = () => request<Session[]>(visitPath);
+export const visitTime = (iso: string) => new Date(iso).toLocaleString('en-GB', {
+  timeZone: 'Asia/Karachi',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+}) + ' PKT';
 export const bookings = () => request<Booking[]>('/barber/appointments');
 export const clients = () => request<Client[]>('/barber/clients');
 export const services = (activeOnly = true) =>
@@ -119,16 +130,17 @@ export async function fees() {
 }
 
 export async function overview() {
-  const [summary, school, received, training, appointments, workspace] =
+  const [summary, school, received, training, appointments, visits, workspace] =
     await Promise.all([
       request<Dashboard>('/school/dashboard'),
       fees(),
       payments(),
       sessions(),
       bookings(),
+      studentVisits(),
       request<Named>('/workspaces/me'),
     ]);
-  return { summary, ...school, received, training, appointments, workspace };
+  return { summary, ...school, received, training, appointments, visits, workspace };
 }
 
 export function revenue(rows: Payment[], period: 'monthly' | 'weekly') {

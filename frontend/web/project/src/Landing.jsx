@@ -5,7 +5,7 @@ import './landing.css'
 const modules = [
   ['School', 'Keep guardian details with each student’s record. Mark attendance, plan classes and check which invoices still need payment.', 'M2 9 12 4l10 5-10 5L2 9Zm4 2v6q6 5 12 0v-6m4-2v8'],
   ['Gym', 'Choose a student, trainer and time for each session. Track completed sessions and view membership expiry dates.', 'M2 10v4m3-7v10m3-7v4m0-2h8m0-2v4m3-7v10m3-7v4'],
-  ['Barber', 'Find a student by name or ID, set up their cutting profile and book a time with the barber.', 'M8 8l12 12M8 16 20 4M9 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0Zm0 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z'],
+  ['Barber', 'Select a student, check the fee for the visit month and book a time with the barber.', 'M8 8l12 12M8 16 20 4M9 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0Zm0 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z'],
 ]
 
 const questions = [

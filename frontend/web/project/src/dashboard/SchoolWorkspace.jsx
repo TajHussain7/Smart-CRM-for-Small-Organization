@@ -68,7 +68,7 @@ const navGroups = [
         match: r => r.startsWith('#gym-'),
       },
       {
-        href: '#barber-clients',
+        href: '#barber-students',
         label: 'Barber Management',
         icon: 'scissors',
         match: r => r.startsWith('#barber-'),
@@ -102,11 +102,12 @@ function getPageTitle(route) {
   if (route.startsWith('#gym-edit-member/')) return 'Edit Gym Member'
   if (route.startsWith('#gym-member/')) return 'Gym Member Profile'
   if (route === '#gym-reports') return 'Gym Reports'
-  if (route === '#barber-clients') return 'Barber Management'
+  if (route === '#barber-students') return 'Barber Management'
+  if (route === '#barber-clients') return 'Barber Clients'
   if (route === '#barber-add-client') return 'Add Barber Client'
   if (route.startsWith('#barber-client/')) return 'Barber Client Profile'
   if (route === '#barber-appointments') return 'Barber Appointments'
-  if (route === '#barber-payments') return 'Record Service & Payment'
+  if (route === '#barber-payments') return 'Client Appointments'
   if (route === '#barber-reports') return 'Barber Reports'
   if (route === '#school-alerts') return 'Workspace Alerts'
   if (route === '#school-notification-settings') return 'Notification Settings'

@@ -24,11 +24,11 @@ export default function FacilitySummary({
       route: '/gym-training',
     },
     {
-      label: 'Barber visits',
-      count: records?.appointments.filter((b) => b.status !== 'CANCELLED')
+      label: 'Active student visits',
+      count: records?.visits.filter((b) => ['CONFIRMED', 'IN_PROGRESS'].includes(b.status))
         .length,
       icon: 'cut-outline',
-      route: '/barber/appointments',
+      route: '/barber/student-visits',
     },
   ] as const;
   return (

@@ -1,9 +1,23 @@
+import StudentVisits from './StudentVisits'
 import { useState, useEffect } from 'react'
 import { getBarberReports } from '../api/barber.js'
 import Icon from '../components/Icon'
 import { LoadingState, ErrorState } from '../components/WorkspaceUI'
 
 export default function BarberReports() {
+  const [school, setSchool] = useState(true)
+  return (
+    <>
+      <div className="visit-actions">
+        <button className={school ? 'g-button' : 'g-button secondary'} onClick={() => setSchool(true)}>Student visits</button>
+        <button className={!school ? 'g-button' : 'g-button secondary'} onClick={() => setSchool(false)}>Client bookings</button>
+      </div>
+      {school ? <StudentVisits report /> : <ClientReports />}
+    </>
+  )
+}
+
+function ClientReports() {
   const [report, setReport] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
