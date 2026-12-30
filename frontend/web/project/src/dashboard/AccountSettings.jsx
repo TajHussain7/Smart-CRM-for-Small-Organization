@@ -1,11 +1,11 @@
-import { useAccount, saveAccount, clearAccount } from '../account-store'
+import { useAccount, saveAccount } from '../account-store'
 import ThemePicker from '../components/ThemePicker'
 import Icon from '../components/Icon'
 import { SectionHeader, VerifiedBadge } from '../components/WorkspaceUI'
 import { useState, useEffect } from 'react'
-import { useAuth, clearAuthSession, setAuthSession } from '../auth-store.js'
-import { logout, getProfile, updateProfile } from '../api/auth.js'
-export default function AccountSettings({ onLogout }) {
+import { useAuth, setAuthSession } from '../auth-store.js'
+import { getProfile, updateProfile } from '../api/auth.js'
+export default function AccountSettings() {
   const account = useAccount()
   const auth = useAuth()
   const isEmailVerified = auth.user?.isEmailVerified === true
@@ -47,17 +47,7 @@ export default function AccountSettings({ onLogout }) {
   const [notice, setNotice] = useState('')
   const [saving, setSaving] = useState(false)
 
-  function handleLogout() {
-    clearAccount()
-    clearAuthSession()
-    if (onLogout) {
-      onLogout()
-    } else {
-      logout()
-    }
-  }
-
-   async function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
     setSaving(true)
     setNotice('')
@@ -95,12 +85,6 @@ export default function AccountSettings({ onLogout }) {
       <SectionHeader
         title="Profile & Settings"
         subtitle="Manage your administrator profile and workspace account details."
-        actions={
-          <button type="button" className="g-button secondary" onClick={handleLogout}>
-            <Icon name="logout" size={16} />
-            <span>Log Out</span>
-          </button>
-        }
       />
 
       <div className="g-profile-hero">

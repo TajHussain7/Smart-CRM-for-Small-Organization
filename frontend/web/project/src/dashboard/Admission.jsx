@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import Icon from '../components/Icon'
 import { SectionHeader } from '../components/WorkspaceUI'
 import { createStudent } from '../api/school.js'
 import { addStudent } from './students-store'
@@ -66,12 +65,6 @@ export default function Admission() {
           { id: '#school-admission', href: '#school-admission', label: 'Add Student', icon: 'addPerson' },
         ]}
         currentTab="#school-admission"
-        actions={
-          <a className="g-button secondary" href="#students">
-            <Icon name="back" size={16} />
-            <span>Back to Students</span>
-          </a>
-        }
       />
 
       <section className="g-panel">

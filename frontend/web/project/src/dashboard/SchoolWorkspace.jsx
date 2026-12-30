@@ -7,8 +7,9 @@ import TrainingSessions from '../gym/TrainingSessions'
 import GymApp from '../gym/GymApp'
 import { getSessions } from '../api/gym.js'
 import { useWorkspace } from '../workspace-store'
-import { useAccount } from '../account-store'
-import { useAuth } from '../auth-store.js'
+import { useAccount, clearAccount } from '../account-store'
+import { logout } from '../api/auth.js'
+import { useAuth, clearAuthSession } from '../auth-store.js'
 import TeacherTimetable from './TeacherTimetable'
 import Teachers from './Teachers'
 import SchoolDashboard from './SchoolDashboard'
@@ -384,7 +385,7 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
   const config = useWorkspace()
   const account = useAccount()
   const auth = useAuth()
-  const [sidebarHidden, setSidebarHidden] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [menu, setMenu] = useState(false)
 
   // Preload students for shared selectors (Fee Management, Gym Training)
@@ -404,6 +405,16 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
   if (['#gym-alerts', '#barber-alerts'].includes(route)) route = '#school-alerts'
   const reportTab = route === '#barber-reports' ? 'Barber' : route === '#gym-reports' ? 'Gym' : 'School'
   if (['#gym-reports', '#barber-reports'].includes(route)) route = '#school-reports'
+
+  function handleLogout() {
+    clearAccount()
+    clearAuthSession()
+    if (onLogout) {
+      onLogout()
+    } else {
+      logout()
+    }
+  }
 
   const closeMenu = useCallback(() => setMenu(false), [])
 
@@ -439,7 +450,7 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
   const isStudentProfile = route.startsWith('#student/')
 
   return (
-    <div className={`gym-app school-web${sidebarHidden ? " sidebar-hidden" : ""}`}>
+    <div className={`gym-app school-web${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
       <div
         className={`ws-sidebar-backdrop${menu ? ' open' : ''}`}
         aria-hidden="true"
@@ -447,7 +458,7 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
       />
 
       <aside id="workspace-sidebar" className={`g-sidebar${menu ? ' open' : ''}`} aria-label="Primary sidebar">
-        <a className="g-brand" href="#school-dashboard" onClick={closeMenu}>
+        <a className="g-brand" aria-label="Smart CRM" href="#school-dashboard" onClick={closeMenu}>
           <img className="g-brand-mark" src="/crm-logo.png" alt="" />
           <span>Smart CRM</span>
         </a>
@@ -470,6 +481,7 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
                 <a
                   key={item.href}
                   href={item.href}
+                  aria-label={item.label}
                   aria-current={item.match(route) ? 'page' : undefined}
                   onClick={closeMenu}
                 >
@@ -480,36 +492,8 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
             </div>
           ))}
         </nav>
-      </aside>
-
-      <div className="g-main">
-        <header className="g-topbar">
-          <button
-            type="button"
-            className="g-menu"
-            aria-label="Toggle navigation menu"
-            aria-expanded={menu}
-            onClick={() => setMenu(open => !open)}
-          >
-            <Icon name={menu ? 'close' : 'menu'} size={18} />
-          </button>
-
-          <button
-            type="button"
-            className="sidebar-toggle"
-            aria-controls="workspace-sidebar"
-            aria-expanded={!sidebarHidden}
-            aria-label={sidebarHidden ? 'Show sidebar' : 'Hide sidebar'}
-            title={sidebarHidden ? 'Show sidebar' : 'Hide sidebar'}
-            onClick={() => setSidebarHidden(hidden => !hidden)}
-          >
-            <Icon name="menu" size={18} />
-          </button>
-          <div className="g-topbar-workspace">
-            <strong>{workspaceName}</strong>
-          </div>
-
-          <a className="g-admin" href="#school-settings" aria-label="Open profile settings">
+        <div className="g-sidebar-bottom">
+          <a className="g-admin" href="#school-settings" onClick={closeMenu} aria-label={`Open profile settings for ${displayName}`}>
             {account.photo ? (
               <img
                 src={account.photo}
@@ -524,6 +508,39 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
               {isEmailVerified && <VerifiedBadge size={15} label="Email verified" />}
             </span>
           </a>
+          <button type="button" className="sidebar-logout" aria-label="Log Out" onClick={handleLogout}>
+            <Icon name="logout" size={18} />
+            <span>Log Out</span>
+          </button>
+        </div>
+      </aside>
+
+      <div className="g-main">
+        <header className="g-topbar">
+          <button
+            type="button"
+            className="g-menu"
+            aria-label="Toggle navigation menu"
+            aria-expanded={menu}
+            onClick={() => setMenu(open => !open)}
+          >
+            <Icon name={menu ? 'chevronLeft' : 'chevronRight'} size={18} />
+          </button>
+
+          <button
+            type="button"
+            className="sidebar-toggle"
+            aria-controls="workspace-sidebar"
+            aria-expanded={!sidebarCollapsed}
+            aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            onClick={() => setSidebarCollapsed(collapsed => !collapsed)}
+          >
+            <Icon name={sidebarCollapsed ? 'chevronRight' : 'chevronLeft'} size={20} />
+          </button>
+          <div className="g-topbar-workspace">
+            <strong>{workspaceName}</strong>
+          </div>
         </header>
 
         <main className="g-content">
@@ -556,7 +573,7 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
           ) : route === '#school-reports' ? (
             <SharedReports key={reportTab} initial={reportTab} />
           ) : route === '#school-settings' ? (
-            <AccountSettings onLogout={onLogout} />
+            <AccountSettings />
           ) : (
             <EmptyState
               icon="alertCircle"

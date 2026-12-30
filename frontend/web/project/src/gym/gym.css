@@ -196,12 +196,56 @@
   color: var(--g-blue);
 }
 
+.g-sidebar nav {
+  flex: 1 1 auto;
+  min-height: 100px;
+  align-content: start;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
 .g-sidebar-bottom {
-  margin-top: auto;
-  padding: 20px 12px 0;
-  border-top: 1px solid var(--g-border-light);
-  font-size: 12px;
-  color: var(--g-muted);
+  display: grid;
+  gap: 6px;
+  padding-top: 12px;
+  margin-top: 10px;
+  border-top: 1px solid var(--g-border);
+}
+
+.g-sidebar-bottom .g-admin {
+  margin: 0;
+  min-width: 0;
+  padding: 5px;
+  border-radius: 10px;
+}
+
+.g-sidebar-bottom .g-admin-identity strong {
+  display: block;
+}
+
+.g-sidebar-bottom .g-admin > :first-child {
+  flex-shrink: 0;
+}
+
+.sidebar-logout {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 0 13px;
+  min-height: 44px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: #b42335;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sidebar-logout:hover,
+.sidebar-logout:focus-visible {
+  background: #fff0f1;
 }
 
 /* ─── Main Area & Topbar ─────────────────────────────────────────────────── */
@@ -1063,12 +1107,35 @@
 }
 
 @media screen and (width > 900px) {
-  .school-web.sidebar-hidden .g-sidebar {
+  .school-web.sidebar-collapsed .g-main {
+    margin-left: 76px;
+  }
+
+  .school-web.sidebar-collapsed .g-sidebar:is(:hover, :has(:focus-visible)) {
+    box-shadow: 12px 0 28px rgb(19 41 74 / 12%);
+  }
+
+  .school-web.sidebar-collapsed .g-sidebar:not(:hover, :has(:focus-visible)) {
+    width: 76px;
+    padding-inline: 10px;
+  }
+
+  .sidebar-collapsed .g-sidebar:not(:hover, :has(:focus-visible)) :is(
+    .g-brand span, .g-workspace, .ws-nav-group-label, nav a span,
+    .g-admin-identity, .sidebar-logout span
+  ) {
     display: none;
   }
 
-  .school-web.sidebar-hidden .g-main {
-    margin-left: 0;
+  .sidebar-collapsed .g-sidebar:not(:hover, :has(:focus-visible)) :is(
+    .g-brand, nav a, .g-admin, .sidebar-logout
+  ) {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .sidebar-collapsed .g-sidebar:not(:hover, :has(:focus-visible)) nav a {
+    min-height: 44px;
   }
 
   .sidebar-toggle {
