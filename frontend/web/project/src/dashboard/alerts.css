@@ -221,19 +221,24 @@
   }
 }
 
-.al-controls {
+.al-header-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
 }
-.al-controls select {
-  border: 1px solid var(--g-border);
-  background: var(--g-surface);
-  color: var(--g-ink);
-  padding: 0 10px;
-  min-height: 42px;
-  border-radius: 9px;
+
+.al-updated {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.al-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
 }
 .alerts-page .al-tabs {
   flex-wrap: wrap;

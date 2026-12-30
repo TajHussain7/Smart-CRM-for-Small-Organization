@@ -20,7 +20,7 @@ const REQUEST_TIMEOUT_MS = 15_000;
  *   - WHATSAPP_API_URL (default: https://graph.facebook.com/v21.0)
  *   - WHATSAPP_PHONE_NUMBER_ID
  *   - WHATSAPP_API_TOKEN
- *   - WHATSAPP_TEMPLATE_LANG (default: en_US)
+ *   - WHATSAPP_TEMPLATE_LANG (default: en)
  */
 const sendWhatsAppNotification = async (
   payload: NotificationPayload
@@ -30,7 +30,7 @@ const sendWhatsAppNotification = async (
     .replace(/\/+$/, "");
   const phoneNumberId = (process.env.WHATSAPP_PHONE_NUMBER_ID || "").trim();
   const token = (process.env.WHATSAPP_API_TOKEN || "").trim();
-  const templateLang = (process.env.WHATSAPP_TEMPLATE_LANG || "en_US").trim();
+  const templateLang = (process.env.WHATSAPP_TEMPLATE_LANG || "en").trim();
 
   if (!phoneNumberId || !token) {
     return {
