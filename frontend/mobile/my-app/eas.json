@@ -4,6 +4,7 @@
   },
   "build": {
     "apk": {
+      "channel": "production",
       "distribution": "internal",
       "environment": "production",
       "autoIncrement": true,

@@ -3,7 +3,15 @@
     "name": "Smart Micro-CRM",
     "slug": "smart-micro-crm",
     "owner": "ahmad561",
-    "version": "1.0.0",
+    "version": "1.0.1",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/950e133f-065a-433f-956e-dd30ded881c9",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    },
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "smartmicrocrm",
