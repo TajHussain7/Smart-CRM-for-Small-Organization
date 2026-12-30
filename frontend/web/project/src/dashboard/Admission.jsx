@@ -78,10 +78,6 @@ export default function Admission() {
         <form className="g-form" onSubmit={handleSubmit}>
           <div className="g-form-grid">
             <label>
-              Student ID
-              <input name="id" readOnly disabled placeholder="Auto-generated on admission" />
-            </label>
-            <label>
               Full Name<span className="required-mark" aria-hidden="true">*</span>
               <input name="name" minLength={2} required placeholder="Ali Raza" />
             </label>

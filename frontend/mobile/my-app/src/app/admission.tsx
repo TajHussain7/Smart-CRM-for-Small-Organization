@@ -34,8 +34,7 @@ export default function AdmissionPage() {
   return (
     <WorkspacePage title="Student Admission">
       <Text style={ui.note}>
-        Admit a student for School and Gym facilities. Student ID is
-        auto-generated upon admission.
+        Admit a student for School and Gym facilities.
       </Text>
       <View style={ui.card}>
         <View style={{ gap: 8 }}>
