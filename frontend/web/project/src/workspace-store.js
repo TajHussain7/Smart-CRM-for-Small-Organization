@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 export const barberFeatures = [['clients', 'Clients'], ['payments', 'Record Service & Payment'], ['appointments', 'Book Appointments'], ['reports', 'Reports']]
-export const gymFeatures = [['members', 'Members'], ['renewal', 'Membership Renewal'], ['training', 'Training Sessions'], ['reports', 'Gym Reports']]
+export const gymFeatures = [['members', 'Members'], ['training', 'Training Sessions'], ['reports', 'Gym Reports']]
 let config = { name: 'School Management', gym: true, features: ['training'], barber: true, barberFeatures: ['clients','payments','appointments'] }
 const listeners = new Set()
 const subscribe = listener => { listeners.add(listener); return () => listeners.delete(listener) }

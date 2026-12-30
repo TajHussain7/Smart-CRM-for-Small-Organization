@@ -20,7 +20,6 @@ const icons: Record<string, keyof typeof Ionicons.glyphMap> = {
   close: 'close',
   gym: 'barbell-outline',
   barber: 'cut-outline',
-  renewal: 'refresh-outline',
   edit: 'create-outline',
   phone: 'call-outline',
   mail: 'mail-outline',

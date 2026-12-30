@@ -378,7 +378,7 @@ export default function NotificationSettings() {
         <section className="g-panel ns-card">
           <div className="ns-card-head">
             <div>
-              <h3>Membership Renewals</h3>
+              <h3>Membership Expiry Reminders</h3>
               <p>Notify gym members before and after their plan expires.</p>
             </div>
             <Icon name="gym" size={18} />

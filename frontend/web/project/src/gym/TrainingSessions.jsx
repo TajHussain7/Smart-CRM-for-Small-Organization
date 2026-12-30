@@ -13,7 +13,6 @@ const GYM_TABS = [
   { id: '#gym-sessions', href: '#gym-sessions', label: 'Training Sessions', icon: 'calendar' },
   { id: '#gym-training', href: '#gym-training', label: 'Book Session', icon: 'gym' },
   { id: '#gym-members', href: '#gym-members', label: 'Members', icon: 'users' },
-  { id: '#gym-renewal', href: '#gym-renewal', label: 'Membership Renewal', icon: 'renewal' },
 ]
 
 const trainers = [

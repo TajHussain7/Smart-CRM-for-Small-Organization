@@ -72,6 +72,6 @@ export function moduleAlertTypes(module, features) {
     if (module === 'school')
         return ['Fee Reminder'];
     if (module === 'gym')
-        return [...(features.includes('renewal') ? ['Membership Reminder'] : []), ...(features.includes('training') ? ['Appointment Reminder'] : [])];
+        return [...(features.includes('members') ? ['Membership Reminder'] : []), ...(features.includes('training') ? ['Appointment Reminder'] : [])];
     return features.includes('appointments') ? ['Appointment Reminder'] : [];
 }

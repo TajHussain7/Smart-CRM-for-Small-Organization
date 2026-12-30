@@ -92,7 +92,6 @@ function getPageTitle(route) {
   if (route === '#gym-add-member') return 'Add Gym Member'
   if (route.startsWith('#gym-edit-member/')) return 'Edit Gym Member'
   if (route.startsWith('#gym-member/')) return 'Gym Member Profile'
-  if (route.startsWith('#gym-renewal')) return 'Membership Renewal'
   if (route === '#gym-reports') return 'Gym Reports'
   if (route === '#barber-clients') return 'Barber Management'
   if (route === '#barber-add-client') return 'Add Barber Client'

@@ -3,7 +3,6 @@ import {
   getMembers,
   createMember,
   updateMember,
-  renewMember as apiRenewMember,
   getGymReports,
 } from '../api/gym.js'
 import Icon from '../components/Icon'
@@ -15,7 +14,6 @@ const GYM_TABS = [
   { id: '#gym-sessions', href: '#gym-sessions', label: 'Training Sessions', icon: 'calendar' },
   { id: '#gym-training', href: '#gym-training', label: 'Book Session', icon: 'gym' },
   { id: '#gym-members', href: '#gym-members', label: 'Members', icon: 'users' },
-  { id: '#gym-renewal', href: '#gym-renewal', label: 'Membership Renewal', icon: 'renewal' },
 ]
 
 const money = value => `Rs. ${Math.round(value).toLocaleString()}`
@@ -74,7 +72,7 @@ function Members({ members }) {
         <EmptyState
           icon="users"
           title="No gym members found"
-          description={members.length === 0 ? 'Add your first member to manage plans and renewals.' : 'Adjust your search or plan filter.'}
+          description={members.length === 0 ? 'Add your first member to manage membership plans.' : 'Adjust your search or plan filter.'}
           action={
             members.length === 0 ? (
               <a className="g-button" href="#gym-add-member">
@@ -223,10 +221,6 @@ function Profile({ member }) {
             <Icon name="edit" size={16} />
             <span>Edit Member</span>
           </a>
-          <a className="g-button" href={`#gym-renewal/${member._id || member.id}`}>
-            <Icon name="renewal" size={16} />
-            <span>Renew</span>
-          </a>
         </div>
       </div>
       <div className="g-columns">
@@ -258,129 +252,6 @@ function Profile({ member }) {
         </section>
       </div>
     </>
-  )
-}
-
-function Renewal({ members, initialId, onRenewed }) {
-  const [id, setId] = useState(initialId || members[0]?._id || members[0]?.id || '')
-  const [selectedPlan, setSelectedPlan] = useState('STANDARD')
-  const [notice, setNotice] = useState('')
-  const [isError, setIsError] = useState(false)
-  const [loading, setLoading] = useState(false)
-
-  const selected = members.find(m => m._id === id || m.id === id)
-  const planInfo = plans.find(p => p.name === selectedPlan) || plans[0]
-
-  async function handleRenew() {
-    if (!id) return
-    setNotice('')
-    setIsError(false)
-    setLoading(true)
-
-    try {
-      await apiRenewMember(selected?._id || selected?.id || id, { plan: selectedPlan })
-      setNotice(`Membership for ${selected?.name} renewed with ${planInfo.label} plan.`)
-      if (onRenewed) onRenewed()
-    } catch (err) {
-      setIsError(true)
-      setNotice(err.message || 'Renewal failed.')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  if (!members.length) {
-    return (
-      <EmptyState
-        icon="renewal"
-        title="No members available to renew"
-        description="Add a gym member first to process membership renewals."
-        action={<a className="g-button" href="#gym-add-member">Add Member</a>}
-      />
-    )
-  }
-
-  return (
-    <div className="g-form-layout">
-      <div>
-        <section className="g-panel">
-          <div className="g-panel-head">
-            <h2>Select Member</h2>
-          </div>
-          <label className="g-label">
-            Member
-            <select value={id} onChange={e => setId(e.target.value)}>
-              {members.map(m => (
-                <option key={m._id || m.id} value={m._id || m.id}>
-                  {m.name} · {m.membershipId} ({m.plan})
-                </option>
-              ))}
-            </select>
-          </label>
-          {selected && (
-            <div className="g-person g-selected">
-              <Avatar member={selected} />
-              <div>
-                <strong>{selected.name}</strong>
-                <small>
-                  Current plan: {selected.plan} · Expires {selected.expiryDate ? selected.expiryDate.split('T')[0] : 'N/A'}
-                </small>
-              </div>
-            </div>
-          )}
-        </section>
-
-        <section className="g-panel">
-          <div className="g-panel-head">
-            <h2>Choose Renewal Plan</h2>
-          </div>
-          <div className="g-plans">
-            {plans.map(p => (
-              <label className={selectedPlan === p.name ? 'selected' : ''} key={p.name}>
-                <input
-                  type="radio"
-                  name="renewal-plan"
-                  checked={selectedPlan === p.name}
-                  onChange={() => setSelectedPlan(p.name)}
-                />
-                <div>
-                  <strong>{p.label}</strong>
-                  <p>{p.description}</p>
-                </div>
-                <b>{money(p.price)}</b>
-              </label>
-            ))}
-          </div>
-        </section>
-      </div>
-
-      <section className="g-panel g-summary">
-        <div className="g-panel-head">
-          <h2>Renewal Summary</h2>
-        </div>
-        <p className="g-muted" style={{ fontSize: 13 }}>
-          {planInfo.label} renewal extends membership dates only; displayed fees are reference prices.
-        </p>
-        <dl>
-          <div>
-            <dt>Renewal Fee</dt>
-            <dd>{money(planInfo.price)}</dd>
-          </div>
-          <div className="g-total">
-            <dt>Total</dt>
-            <dd>{money(planInfo.price)}</dd>
-          </div>
-        </dl>
-        <button type="button" className="g-button" disabled={loading} onClick={handleRenew}>
-          {loading ? 'Processing…' : 'Confirm Renewal'}
-        </button>
-        {notice && (
-          <p role={isError ? 'alert' : 'status'} className={`msg-banner ${isError ? 'msg-error' : 'msg-success'}`}>
-            {notice}
-          </p>
-        )}
-      </section>
-    </div>
   )
 }
 
@@ -508,7 +379,6 @@ export default function GymApp({ route }) {
     'add-member': { title: 'Add Gym Member', subtitle: 'Register a new gym membership plan.', tab: '#gym-members' },
     member: { title: 'Gym Member Profile', subtitle: 'Personal details and membership status.', tab: '#gym-members' },
     'edit-member': { title: 'Edit Gym Member', subtitle: 'Update member contact details and plan.', tab: '#gym-members' },
-    renewal: { title: 'Membership Renewal', subtitle: 'Extend an active or expired gym membership.', tab: '#gym-renewal' },
     reports: { title: 'Gym Reports', subtitle: 'Membership distribution and activity metrics.', tab: '#gym-sessions' },
   }
 
@@ -583,8 +453,6 @@ export default function GymApp({ route }) {
         />
       ) : page === 'member' && member ? (
         <Profile key={member._id || member.id} member={member} />
-      ) : page === 'renewal' ? (
-        <Renewal key={route} members={members} initialId={path[1]} onRenewed={loadGymData} />
       ) : page === 'reports' ? (
         <Reports />
       ) : (
