@@ -15,16 +15,16 @@
 .student-enrollment p { display: flex; align-items: center; gap: 6px; font-size: 12px; letter-spacing: .4px; margin: 10px 0 0; font-weight: 600; }
 .student-metric { background: white; border: 1px solid #cdd2e3; padding: 18px 16px; border-radius: 12px; box-shadow: 0 2px 4px #142f5010; display: flex; flex-direction: column; justify-content: center; }
 .student-metric h2 { color: #626b7d; }
-.student-metric strong { color: #0056df; font-size: 25px; line-height: 1.1; font-weight: 600; }
+.student-metric strong { color: var(--color-primary); font-size: 25px; line-height: 1.1; font-weight: 600; }
 .student-metric.attendance strong { color: #087d91; }
 .student-list { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 .student-card { border: 1px solid #cdd2e3; border-radius: 12px; background: white; padding: 16px; box-shadow: 0 2px 4px #142f5010; min-width: 0; }
 .student-profile-link { display: block; color: inherit; }
-.student-profile-link:hover { border-color: #0752ce; background: #f8faff; }
+.student-profile-link:hover { border-color: var(--color-primary); background: #f8faff; }
 .student-card-top { display: flex; align-items: center; gap: 12px; }
 .student-avatar { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; }
 .student-avatar.slate { background: #d5e3ff; color: #667384; }
-.student-avatar.blue { background: #b7c7ff; color: #0752ce; }
+.student-avatar.blue { background: #b7c7ff; color: var(--color-primary); }
 .student-avatar.cyan { background: #a5edfa; color: #087f93; }
 .student-identity { min-width: 0; }
 .student-identity h2 { font-size: 16px; font-weight: 600; margin: 0 0 4px; letter-spacing: -.2px; overflow-wrap: anywhere; }
@@ -38,7 +38,7 @@
 .student-add-card span { font-size: 11px; color: #5a6374; margin-top: 2px; }
 .student-floating-add { border-radius: 50%; width: 58px; height: 58px; bottom: 92px; }
 .student-results { display: flex; justify-content: space-between; align-items: center; color: #536179; font-size: 13px; margin: 16px 0; }
-.student-results button { border: 0; background: transparent; color: #0050d5; padding: 8px; }
+.student-results button { border: 0; background: transparent; color: var(--color-primary); padding: 8px; }
 .student-empty { text-align: center; color: #69758a; padding: 35px 12px; grid-column: 1 / -1; }
 .student-empty h2 { font-size: 18px; }
 .student-empty p { font-size: 14px; }

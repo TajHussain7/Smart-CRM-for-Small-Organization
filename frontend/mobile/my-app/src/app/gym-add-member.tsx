@@ -1,2 +1,4 @@
 import { Redirect } from 'expo-router';
-export default function LegacyRoute(){return <Redirect href='/admission'/>;}
+export default function LegacyRoute() {
+  return <Redirect href="/gym-members" />;
+}

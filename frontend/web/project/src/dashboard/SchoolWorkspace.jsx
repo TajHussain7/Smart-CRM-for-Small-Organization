@@ -7,8 +7,9 @@ import TrainingSessions from '../gym/TrainingSessions'
 import GymApp from '../gym/GymApp'
 import { getSessions } from '../api/gym.js'
 import { useWorkspace } from '../workspace-store'
-import { useAccount } from '../account-store'
-import { useAuth } from '../auth-store.js'
+import { useAccount, clearAccount } from '../account-store'
+import { logout } from '../api/auth.js'
+import { useAuth, clearAuthSession } from '../auth-store.js'
 import TeacherTimetable from './TeacherTimetable'
 import Teachers from './Teachers'
 import SchoolDashboard from './SchoolDashboard'
@@ -16,10 +17,12 @@ import Students from './Students'
 import StudentProfile from './StudentProfile'
 import Admission from './Admission'
 import AccountSettings from './AccountSettings'
+import Attendance from './Attendance'
 import NotificationSettings from './NotificationSettings'
 import Icon from '../components/Icon'
 import { SectionHeader, VerifiedBadge, LoadingState, ErrorState, EmptyState, StatusText } from '../components/WorkspaceUI'
-import { getSchoolDashboard, getPayments } from '../api/school.js'
+import { setStudents } from './students-store'
+import { getSchoolDashboard, getStudents, getPayments } from '../api/school.js'
 import '../gym/gym.css'
 import '../components/workspace-ui.css'
 import './school-workspace.css'
@@ -41,6 +44,12 @@ const navGroups = [
         match: r => r === '#students' || r === '#school-admission' || r.startsWith('#student/'),
       },
       {
+        href: '#school-attendance',
+        label: 'Attendance Management',
+        icon: 'checkCircle',
+        match: r => r === '#school-attendance',
+      },
+      {
         href: '#school-teachers',
         label: 'Teacher Management',
         icon: 'teachers',
@@ -59,7 +68,7 @@ const navGroups = [
         match: r => r.startsWith('#gym-'),
       },
       {
-        href: '#barber-clients',
+        href: '#barber-students',
         label: 'Barber Management',
         icon: 'scissors',
         match: r => r.startsWith('#barber-'),
@@ -72,13 +81,14 @@ const navGroups = [
       { href: '#school-alerts', label: 'Alerts', icon: 'alerts', match: r => r === '#school-alerts' },
       { href: '#school-notification-settings', label: 'Notification Settings', icon: 'settings', match: r => r === '#school-notification-settings' },
       { href: '#school-reports', label: 'Reports', icon: 'reports', match: r => r === '#school-reports' },
-      { href: '#school-settings', label: 'Profile & Settings', icon: 'settings', match: r => r === '#school-settings' || r.startsWith('#school-settings/') },
+      { href: '#school-settings', label: 'Profile & Settings', icon: 'settings', match: r => r === '#school-settings' },
     ],
   },
 ]
 
 function getPageTitle(route) {
   if (route === '#school-dashboard') return 'Workspace Overview'
+  if (route === '#school-attendance') return 'Attendance Management'
   if (route === '#students') return 'Student Management'
   if (route === '#school-admission') return 'Add Student'
   if (route.startsWith('#student/')) return 'Student Profile'
@@ -91,19 +101,18 @@ function getPageTitle(route) {
   if (route === '#gym-add-member') return 'Add Gym Member'
   if (route.startsWith('#gym-edit-member/')) return 'Edit Gym Member'
   if (route.startsWith('#gym-member/')) return 'Gym Member Profile'
-  if (route.startsWith('#gym-renewal')) return 'Membership Renewal'
   if (route === '#gym-reports') return 'Gym Reports'
-  if (route === '#barber-clients') return 'Barber Management'
+  if (route === '#barber-students') return 'Barber Management'
+  if (route === '#barber-clients') return 'Barber Clients'
   if (route === '#barber-add-client') return 'Add Barber Client'
   if (route.startsWith('#barber-client/')) return 'Barber Client Profile'
   if (route === '#barber-appointments') return 'Barber Appointments'
-  if (route === '#barber-payments') return 'Record Service & Payment'
+  if (route === '#barber-payments') return 'Client Appointments'
   if (route === '#barber-reports') return 'Barber Reports'
   if (route === '#school-alerts') return 'Workspace Alerts'
   if (route === '#school-notification-settings') return 'Notification Settings'
   if (route === '#school-reports') return 'Workspace Reports'
   if (route === '#school-settings') return 'Profile & Settings'
-  if (route === '#school-settings/verify-email') return 'Verify New Email'
   return 'Workspace'
 }
 
@@ -354,8 +363,8 @@ function GymReport() {
   )
 }
 
-function SharedReports() {
-  const [section, setSection] = useState('School')
+function SharedReports({ initial }) {
+  const [section, setSection] = useState(initial)
 
   return (
     <div className="ws-section">
@@ -376,7 +385,7 @@ function SharedReports() {
           </button>
         }
       />
-      {section === 'School' ? <SchoolReports /> : section === 'Gym' ? <GymReport /> : <BarberReports embedded />}
+      {section === 'School' ? <SchoolReports /> : section === 'Gym' ? <GymReport /> : <BarberReports />}
     </div>
   )
 }
@@ -385,12 +394,36 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
   const config = useWorkspace()
   const account = useAccount()
   const auth = useAuth()
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [menu, setMenu] = useState(false)
+
+  // Preload students for shared selectors (Fee Management, Gym Training)
+  useEffect(() => {
+    getStudents()
+      .then(res => {
+        const list = Array.isArray(res) ? res : res.data || []
+        setStudents(list)
+      })
+      .catch(() => {
+        // Individual pages display their own explicit load error states.
+      })
+  }, [])
 
   let route = requested
   if (['#gym-dashboard', '#barber-dashboard'].includes(route)) route = '#school-dashboard'
   if (['#gym-alerts', '#barber-alerts'].includes(route)) route = '#school-alerts'
+  const reportTab = route === '#barber-reports' ? 'Barber' : route === '#gym-reports' ? 'Gym' : 'School'
   if (['#gym-reports', '#barber-reports'].includes(route)) route = '#school-reports'
+
+  function handleLogout() {
+    clearAccount()
+    clearAuthSession()
+    if (onLogout) {
+      onLogout()
+    } else {
+      logout()
+    }
+  }
 
   const closeMenu = useCallback(() => setMenu(false), [])
 
@@ -426,18 +459,16 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
   const isStudentProfile = route.startsWith('#student/')
 
   return (
-    <div className="gym-app school-web">
+    <div className={`gym-app school-web${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
       <div
         className={`ws-sidebar-backdrop${menu ? ' open' : ''}`}
         aria-hidden="true"
         onClick={closeMenu}
       />
 
-      <aside className={`g-sidebar${menu ? ' open' : ''}`} aria-label="Primary sidebar">
-        <a className="g-brand" href="#school-dashboard" onClick={closeMenu}>
-          <span className="g-brand-mark">
-            <img src="/logo.png" alt="Smart CRM" className="g-brand-logo" />
-          </span>
+      <aside id="workspace-sidebar" className={`g-sidebar${menu ? ' open' : ''}`} aria-label="Primary sidebar">
+        <a className="g-brand" aria-label="Smart CRM" href="#school-dashboard" onClick={closeMenu}>
+          <img className="g-brand-mark" src="/crm-logo.png" alt="" />
           <span>Smart CRM</span>
         </a>
 
@@ -459,6 +490,8 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
                 <a
                   key={item.href}
                   href={item.href}
+                  aria-label={item.label}
+                  title={sidebarCollapsed ? item.label : undefined}
                   aria-current={item.match(route) ? 'page' : undefined}
                   onClick={closeMenu}
                 >
@@ -469,25 +502,8 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
             </div>
           ))}
         </nav>
-      </aside>
-
-      <div className="g-main">
-        <header className="g-topbar">
-          <button
-            type="button"
-            className="g-menu"
-            aria-label="Toggle navigation menu"
-            aria-expanded={menu}
-            onClick={() => setMenu(open => !open)}
-          >
-            <Icon name={menu ? 'close' : 'menu'} size={18} />
-          </button>
-
-          <div className="g-topbar-workspace">
-            <strong>{workspaceName}</strong>
-          </div>
-
-          <a className="g-admin" href="#school-settings" aria-label="Open profile settings">
+        <div className="g-sidebar-bottom">
+          <a className="g-admin" href="#school-settings" onClick={closeMenu} aria-label={`Open profile settings for ${displayName}`}>
             {account.photo ? (
               <img
                 src={account.photo}
@@ -502,11 +518,42 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
               {isEmailVerified && <VerifiedBadge size={15} label="Email verified" />}
             </span>
           </a>
-        </header>
+          <button type="button" className="sidebar-logout" aria-label="Log Out" onClick={handleLogout}>
+            <Icon name="logout" size={18} />
+            <span>Log Out</span>
+          </button>
+        </div>
+      </aside>
 
+      <button
+        type="button"
+        className="g-menu"
+        aria-controls="workspace-sidebar"
+        aria-label={menu ? 'Close navigation' : 'Open navigation'}
+        aria-expanded={menu}
+        onClick={() => setMenu(open => !open)}
+      >
+        <Icon name={menu ? 'chevronLeft' : 'chevronRight'} size={18} />
+      </button>
+
+      <button
+        type="button"
+        className="sidebar-toggle"
+        aria-controls="workspace-sidebar"
+        aria-expanded={!sidebarCollapsed}
+        aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        onClick={() => setSidebarCollapsed(collapsed => !collapsed)}
+      >
+        <Icon name={sidebarCollapsed ? 'chevronRight' : 'chevronLeft'} size={20} />
+      </button>
+
+      <div className="g-main">
         <main className="g-content">
           {route === '#school-dashboard' ? (
             <SchoolDashboard />
+          ) : route === '#school-attendance' ? (
+            <Attendance />
           ) : route === '#students' ? (
             <Students />
           ) : route === '#school-admission' ? (
@@ -532,11 +579,11 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
           ) : route === '#school-notification-settings' ? (
             <NotificationSettings />
           ) : route === '#school-reports' ? (
-            <SharedReports />
+            <SharedReports key={reportTab} initial={reportTab} />
           ) : route === '#school-settings' ? (
-            <AccountSettings onLogout={onLogout} />
+            <AccountSettings />
           ) : route === '#school-settings/verify-email' ? (
-            <AccountSettings onLogout={onLogout} verifyEmailRoute />
+            <AccountSettings verifyEmailRoute />
           ) : (
             <EmptyState
               icon="alertCircle"

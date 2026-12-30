@@ -25,3 +25,11 @@ export function studentClassLevel(grade) {
   if (!level) throw new Error('This class is not supported by the backend. Select a supported class.')
   return level
 }
+
+export function monthlyTuition(grade, kinship) {
+  const feeDetails = classFeeStructure[grade]
+  const baseTuition = feeDetails?.tuition ?? 0
+  const discountAmount = kinship ? Math.round(baseTuition * 0.10) : 0
+  const fixedFee = feeDetails ? String(baseTuition - discountAmount) : ''
+  return { feeDetails, baseTuition, discountAmount, fixedFee }
+}

@@ -1,9 +1,8 @@
 import { useState } from 'react'
-import Icon from '../components/Icon'
 import { SectionHeader } from '../components/WorkspaceUI'
 import { createStudent } from '../api/school.js'
 import { addStudent } from './students-store'
-import { studentGrades, studentClassLevel, classFeeStructure } from './student-fields'
+import { studentGrades, studentClassLevel, monthlyTuition } from './student-fields'
 
 const GYM_PLANS = [
   { value: 'STANDARD', label: 'Standard — Rs. 5,000' },
@@ -20,10 +19,10 @@ export default function Admission() {
   const [gymPlan, setGymPlan] = useState('STANDARD')
   const [gymNotes, setGymNotes] = useState('')
 
-  const feeDetails = selectedGrade ? classFeeStructure[selectedGrade] : null
-  const baseTuition = feeDetails ? feeDetails.tuition : 0
-  const discountAmount = kinship && feeDetails ? Math.round(baseTuition * 0.10) : 0
-  const fixedFee = feeDetails ? String(baseTuition - discountAmount) : ''
+  const [customFee, setCustomFee] = useState(null)
+  const { feeDetails, baseTuition, discountAmount, fixedFee } = monthlyTuition(selectedGrade, kinship)
+
+  const overridden = customFee !== null && Number(customFee) !== Number(fixedFee)
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -39,6 +38,12 @@ export default function Admission() {
     const email = value.email?.trim()
     const fee = Number(value.fee)
     const address = value.address?.trim()
+
+    if (!value.fee || !Number.isFinite(fee) || fee < 0) {
+      setLoading(false)
+      setError("Enter a monthly fee of zero or more.")
+      return
+    }
 
     if (!name || !grade || !guardian || !phone) {
       setLoading(false)
@@ -56,7 +61,16 @@ export default function Admission() {
         guardianPhone: phone,
         guardianEmail: email || undefined,
         monthlyFee: fee,
-        notes: [address, kinship ? 'Kinship (10% annual sibling discount applied)' : ''].filter(Boolean).join(' · '),
+        notes: [
+          address,
+          kinship && overridden
+            ? 'Kinship (custom monthly fee)'
+            : kinship
+              ? 'Kinship (10% annual sibling discount applied)'
+              : '',
+        ]
+          .filter(Boolean)
+          .join(' · '),
         ...(enrollGym
           ? {
               gymMembership: {
@@ -87,23 +101,14 @@ export default function Admission() {
         tabs={[
           { id: '#students', href: '#students', label: 'Directory', icon: 'students' },
           { id: '#school-admission', href: '#school-admission', label: 'Add Student', icon: 'addPerson' },
+          { id: '#school-attendance', href: '#school-attendance', label: 'Attendance', icon: 'checkCircle' },
         ]}
         currentTab="#school-admission"
-        actions={
-          <a className="g-button secondary" href="#students">
-            <Icon name="back" size={16} />
-            <span>Back to Students</span>
-          </a>
-        }
       />
 
       <section className="g-panel">
         <form className="g-form" onSubmit={handleSubmit}>
           <div className="g-form-grid">
-            <label>
-              Student ID
-              <input name="id" readOnly disabled placeholder="Auto-generated on admission" />
-            </label>
             <label>
               Full Name<span className="required-mark" aria-hidden="true">*</span>
               <input name="name" minLength={2} required placeholder="Ali Raza" />
@@ -130,7 +135,10 @@ export default function Admission() {
                 name="grade"
                 required
                 value={selectedGrade}
-                onChange={e => setSelectedGrade(e.target.value)}
+                onChange={e => {
+                  setSelectedGrade(e.target.value)
+                  setCustomFee(null)
+                }}
               >
                 <option value="" disabled>Select class</option>
                 {studentGrades.map(g => (
@@ -150,14 +158,17 @@ export default function Admission() {
               <input
                 name="fee"
                 type="number"
-                value={fixedFee}
-                readOnly
+                value={customFee ?? fixedFee}
+                min="0"
+                step="any"
+                disabled={!feeDetails}
+                onChange={e => setCustomFee(e.target.value)}
                 placeholder="Select a class to calculate fee"
                 required
               />
               {feeDetails && (
                 <small className="g-caption" style={{ display: 'block', marginTop: 6 }}>
-                  {kinship
+                  {overridden ? `Custom monthly fee. Suggested fee: Rs. ${Number(fixedFee).toLocaleString()}` : kinship
                     ? `Base: Rs. ${baseTuition.toLocaleString()} · Discount (10%): -Rs. ${discountAmount.toLocaleString()} · Final: Rs. ${Number(fixedFee).toLocaleString()}`
                     : `Tuition: Rs. ${feeDetails.tuition.toLocaleString()} · Admission: Rs. ${feeDetails.admission.toLocaleString()} · Term: Rs. ${feeDetails.term.toLocaleString()} · Annual package: Rs. ${feeDetails.total.toLocaleString()}`}
                 </small>
@@ -167,7 +178,10 @@ export default function Admission() {
               <input
                 type="checkbox"
                 checked={kinship}
-                onChange={e => setKinship(e.target.checked)}
+                onChange={e => {
+                  setKinship(e.target.checked)
+                  setCustomFee(null)
+                }}
               />
               <span>Kinship / sibling discount (10% off)</span>
             </label>

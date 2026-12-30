@@ -14,6 +14,8 @@ import {
   initiateEmailChange,
   confirmEmailChange,
   abortEmailChange,
+  getProfile,
+  updateProfile,
 } from "./auth.controller";
 import { validate } from "../../common/middleware/validate.middleware";
 import {
@@ -28,6 +30,7 @@ import {
   verifyEmailChangeSchema,
   resendEmailChangeOtpSchema,
   cancelEmailChangeSchema,
+  updateProfileSchema,
 } from "./auth.validation";
 import {
   authRateLimiter,
@@ -82,6 +85,8 @@ router.post("/login", authRateLimiter, validate(loginSchema), login);
 router.post("/demo", demoLoginRateLimiter, loginDemo);
 router.post("/refresh", refresh);
 router.get("/me", authenticate, attachTenant, getMe);
+router.get("/profile", authenticate, attachTenant, getProfile);
+router.patch("/profile", authenticate, attachTenant, validate(updateProfileSchema), updateProfile);
 
 router.post(
   "/change-email/request",

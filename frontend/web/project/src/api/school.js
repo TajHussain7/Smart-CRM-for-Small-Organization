@@ -57,12 +57,6 @@ export async function updateStudent(id, data) {
   });
 }
 
-export async function deleteStudent(id) {
-  return request(`/school/students/${encodeURIComponent(id)}`, {
-    method: 'DELETE',
-  });
-}
-
 // ─── Teachers ──────────────────────────────────────────────────────────────
 export async function getTeachers(search = '') {
   const qs = search ? `?search=${encodeURIComponent(search)}` : '';
@@ -84,12 +78,6 @@ export async function updateTeacher(id, data) {
   return request(`/school/teachers/${encodeURIComponent(id)}`, {
     method: 'PATCH',
     body: JSON.stringify(data),
-  });
-}
-
-export async function deleteTeacher(id) {
-  return request(`/school/teachers/${encodeURIComponent(id)}`, {
-    method: 'DELETE',
   });
 }
 

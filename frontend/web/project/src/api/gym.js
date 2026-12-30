@@ -56,13 +56,6 @@ export async function updateMember(id, data) {
   });
 }
 
-export async function renewMember(id, data) {
-  return request(`/gym/members/${id}/renew`, {
-    method: 'PATCH',
-    body: JSON.stringify(data),
-  });
-}
-
 // ─── Training Sessions ─────────────────────────────────────────────────────
 export async function getSessions(params = {}) {
   const query = new URLSearchParams();

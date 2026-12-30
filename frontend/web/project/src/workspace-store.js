@@ -1,13 +1,13 @@
 import { useSyncExternalStore } from 'react'
-export const barberFeatures = [['clients', 'Clients'], ['payments', 'Record Service & Payment'], ['appointments', 'Book Appointments'], ['reports', 'Reports']]
-export const gymFeatures = [['members', 'Members'], ['renewal', 'Membership Renewal'], ['training', 'Training Sessions'], ['reports', 'Gym Reports']]
-let config = { name: 'School Management', gym: true, features: ['training'], barber: true, barberFeatures: ['clients','payments','appointments'] }
+export const barberFeatures = [['clients', 'Clients'], ['appointments', 'Book Appointments'], ['reports', 'Reports']]
+export const gymFeatures = [['members', 'Members'], ['training', 'Training Sessions'], ['reports', 'Gym Reports']]
+let config = { name: 'School Management', gym: true, features: ['training'], barber: true, barberFeatures: ['clients','appointments'] }
 const listeners = new Set()
 const subscribe = listener => { listeners.add(listener); return () => listeners.delete(listener) }
 export const getWorkspace = () => config
 export function useWorkspace() { return useSyncExternalStore(subscribe, getWorkspace, getWorkspace) }
 export function saveWorkspace(name) {
-  config = { name: name.trim() || 'School Management', gym: true, features: ['training'], barber: true, barberFeatures: ['clients','payments','appointments'] }
+  config = { name: name.trim() || 'School Management', gym: true, features: ['training'], barber: true, barberFeatures: ['clients','appointments'] }
   listeners.forEach(listener => listener())
   return true
 }

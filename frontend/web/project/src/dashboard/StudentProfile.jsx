@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { readStudentNotes, updateStudentAddress } from './student-notes'
 import Icon from '../components/Icon'
 import { SectionHeader, LoadingState, ErrorState, StatusText } from '../components/WorkspaceUI'
-import { getStudentById, updateStudent, deleteStudent } from '../api/school.js'
-import { updateStudent as updateStoreStudent, removeStudent } from './students-store'
+import { getStudentById, updateStudent, getInvoices } from '../api/school.js'
+import { withInvoiceStatus } from './fee-status'
+import { updateStudent as updateStoreStudent } from './students-store'
 import { studentGrades, studentClassLevel } from './student-fields'
 import './dashboard.css'
 import './students.css'
@@ -141,15 +142,14 @@ export default function StudentProfile({ studentId }) {
   const [editing, setEditing] = useState(false)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
-  const [deleting, setDeleting] = useState(false)
   const [reload, setReload] = useState(0)
 
   useEffect(() => {
     let mounted = true
-    getStudentById(studentId)
-      .then(res => {
+    Promise.all([getStudentById(studentId), getInvoices()])
+      .then(([res, invoices]) => {
         if (!mounted) return
-        setStudent(res)
+        setStudent(withInvoiceStatus([res], invoices)[0])
         setError('')
         setLoading(false)
       })
@@ -208,20 +208,6 @@ export default function StudentProfile({ studentId }) {
   const feeStatus = student.feeStatus || student.status || 'Pending'
   const initials = (student.name || 'S').split(/\s+/).slice(0, 2).map(p => p[0]).join('').toUpperCase()
 
-  async function handleDelete() {
-    if (!window.confirm(`Delete ${student.name} (${id})? This cannot be undone.`)) return
-    setDeleting(true)
-    setError('')
-    try {
-      await deleteStudent(student._id || id)
-      removeStudent(id)
-      location.hash = '#students'
-    } catch (err) {
-      setError(err.message || 'Unable to delete student.')
-      setDeleting(false)
-    }
-  }
-
   return (
     <div className="ws-section">
       <SectionHeader
@@ -238,10 +224,6 @@ export default function StudentProfile({ studentId }) {
               <Icon name="back" size={16} />
               <span>Back to Students</span>
             </a>
-            <button type="button" className="g-button danger" disabled={deleting} onClick={handleDelete}>
-              <Icon name="trash" size={16} />
-              <span>{deleting ? 'Deleting…' : 'Delete'}</span>
-            </button>
             <button type="button" className="g-button" onClick={() => setEditing(true)}>
               <Icon name="edit" size={16} />
               <span>Edit Student</span>
@@ -297,7 +279,7 @@ export default function StudentProfile({ studentId }) {
 
         <section className="profile-card">
           <div className="school-panel-heading">
-            <h2>Fee Summary</h2>
+            <h2>Fee Summary {student.feePeriod}</h2>
             <StatusText status={feeStatus} />
           </div>
           <p className="school-detail-note" style={{ marginBottom: 0 }}>
@@ -311,7 +293,9 @@ export default function StudentProfile({ studentId }) {
           student={student}
           close={() => setEditing(false)}
           onSaved={updated => {
-            setStudent(updated)
+            setStudent(student.feePeriod
+              ? { ...updated, feePeriod: student.feePeriod, feeStatus }
+              : updated)
             setEditing(false)
             setNotice('Student details updated successfully.')
           }}

@@ -1,16 +1,23 @@
+import StudentVisits from './StudentVisits'
 import { useState, useEffect } from 'react'
 import { getBarberReports } from '../api/barber.js'
 import Icon from '../components/Icon'
-import { SectionHeader, LoadingState, ErrorState } from '../components/WorkspaceUI'
+import { LoadingState, ErrorState } from '../components/WorkspaceUI'
 
-const BARBER_TABS = [
-  { id: '#barber-clients', href: '#barber-clients', label: 'Clients', icon: 'people' },
-  { id: '#barber-appointments', href: '#barber-appointments', label: 'Appointments', icon: 'calendar' },
-  { id: '#barber-payments', href: '#barber-payments', label: 'Record Service', icon: 'wallet' },
-  { id: '#barber-reports', href: '#barber-reports', label: 'Reports', icon: 'reports' },
-]
+export default function BarberReports() {
+  const [school, setSchool] = useState(true)
+  return (
+    <>
+      <div className="visit-actions">
+        <button className={school ? 'g-button' : 'g-button secondary'} onClick={() => setSchool(true)}>Student visits</button>
+        <button className={!school ? 'g-button' : 'g-button secondary'} onClick={() => setSchool(false)}>Client bookings</button>
+      </div>
+      {school ? <StudentVisits report /> : <ClientReports />}
+    </>
+  )
+}
 
-export default function BarberReports({ embedded = false }) {
+function ClientReports() {
   const [report, setReport] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -33,48 +40,34 @@ export default function BarberReports({ embedded = false }) {
     return () => { mounted = false }
   }, [reload])
 
-  const todayRevenue = report?.todayRevenue || 0
-  const todayTransactions = report?.todayTransactions || 0
-  const avgTicket = todayTransactions ? Math.round(todayRevenue / todayTransactions) : 0
-  const trend = report?.sevenDayRevenueTrend || []
+  const trend = report?.trend || []
+  const today = trend.at(-1)
   const topServices = report?.topServices || []
   const totalClients = report?.totalClients || 0
   const loyaltyCount = report?.loyaltyMembersCount || 0
 
-  const maxRevenue = Math.max(...trend.map(t => t.revenue), 1)
+  const maxBookings = Math.max(...trend.map(t => t.appointments), 1)
 
   function exportCsv() {
     const csvContent =
       'data:text/csv;charset=utf-8,' +
       'Metric,Value\n' +
-      `Today Revenue,Rs. ${todayRevenue}\n` +
-      `Today Appointments,${todayTransactions}\n` +
+      `Completed Today,${today.completed}\n` +
+      `Cancelled Today,${today.cancelled}\n` +
+      `Today Appointments,${today.appointments}\n` +
       `Total Clients,${totalClients}\n` +
       `Loyalty Clients,${loyaltyCount}\n\n` +
-      'Date,Daily Revenue (PKR),Transactions\n' +
-      trend.map(t => `${t.date},${t.revenue},${t.transactions}`).join('\n')
+      'Date,Non-cancelled appointments,Completed,Cancelled\n' +
+      trend.map(t => `${t.date},${t.appointments},${t.completed},${t.cancelled}`).join('\n')
 
     const encodedUri = encodeURI(csvContent)
     const link = document.createElement('a')
     link.setAttribute('href', encodedUri)
-    link.setAttribute('download', `barber_report_${new Date().toISOString().split('T')[0]}.csv`)
+    link.setAttribute('download', `barber_report_${today.date}.csv`)
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
   }
-
-  const headerActions = (
-    <>
-      <button type="button" className="g-button secondary" onClick={() => window.print()}>
-        <Icon name="print" size={16} />
-        <span>Print / PDF</span>
-      </button>
-      <button type="button" className="g-button" disabled={!report} onClick={exportCsv}>
-        <Icon name="download" size={16} />
-        <span>Export CSV</span>
-      </button>
-    </>
-  )
 
   const body = loading ? (
     <LoadingState message="Loading barber reports…" />
@@ -88,24 +81,24 @@ export default function BarberReports({ embedded = false }) {
       <div className="ws-kpi-grid">
         <article className="ws-kpi-card">
           <div className="ws-kpi-top">
-            <span className="ws-kpi-label">Today&apos;s Revenue</span>
-            <Icon name="wallet" size={18} />
+            <span className="ws-kpi-label">Completed Today</span>
+            <Icon name="checkCircle" size={18} />
           </div>
-          <strong className="ws-kpi-value">Rs. {todayRevenue.toLocaleString()}</strong>
+          <strong className="ws-kpi-value">{today.completed.toLocaleString()}</strong>
         </article>
         <article className="ws-kpi-card">
           <div className="ws-kpi-top">
             <span className="ws-kpi-label">Appointments Today</span>
             <Icon name="calendar" size={18} />
           </div>
-          <strong className="ws-kpi-value">{todayTransactions}</strong>
+          <strong className="ws-kpi-value">{today.appointments}</strong>
         </article>
         <article className="ws-kpi-card">
           <div className="ws-kpi-top">
-            <span className="ws-kpi-label">Avg Ticket Value</span>
+            <span className="ws-kpi-label">Cancelled Today</span>
             <Icon name="chart" size={18} />
           </div>
-          <strong className="ws-kpi-value">Rs. {avgTicket.toLocaleString()}</strong>
+          <strong className="ws-kpi-value">{today.cancelled.toLocaleString()}</strong>
         </article>
         <article className="ws-kpi-card">
           <div className="ws-kpi-top">
@@ -120,33 +113,38 @@ export default function BarberReports({ embedded = false }) {
       <div className="b-form">
         <section className="g-panel">
           <div className="g-panel-head">
-            <h2>Revenue Trend</h2>
-            <span className="g-caption">Last 7 days (PKR)</span>
+            <div>
+              <h2>Appointment Trend</h2>
+              <p className="g-caption">Last 7 days · Excludes cancellations</p>
+            </div>
           </div>
-          {trend.length > 0 ? (
-            <div className="br-bars" role="img" aria-label="7 day revenue trend">
+          {trend.some(day => day.appointments > 0) ? (
+            <div className="br-bars" role="img" aria-label="7 day appointment trend">
               {trend.map((item, i) => (
                 <div key={item.date || i}>
                   <span
-                    style={{ height: `${Math.max(6, (item.revenue / maxRevenue) * 100)}%` }}
-                    title={`${item.date}: Rs. ${item.revenue}`}
+                    style={{ height: `${(item.appointments / maxBookings) * 100}%` }}
+                    title={`${item.date}: ${item.appointments} appointments`}
                   />
                   <small>{item.date.slice(5)}</small>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="g-empty">No payments recorded in the last 7 days.</p>
+            <p className="g-empty">No active or completed bookings in the last 7 days.</p>
           )}
         </section>
 
         <section className="g-panel">
           <div className="g-panel-head">
-            <h2>Popular Services</h2>
+            <div>
+              <h2>Popular Services</h2>
+              <p className="g-caption">All time</p>
+            </div>
           </div>
           {topServices.length > 0 ? (
             topServices.map(item => (
-              <div className="g-growth" key={item.name}>
+              <div className="g-growth" key={item._id}>
                 <div>
                   <span>{item.name} (Rs. {((item.priceInPaisas || 0) / 100).toLocaleString()})</span>
                   <strong>{item.bookingsCount || 0} Bookings</strong>
@@ -154,7 +152,7 @@ export default function BarberReports({ embedded = false }) {
                 <div className="g-track">
                   <span
                     style={{
-                      width: `${Math.min(100, (item.bookingsCount || 0) * 10)}%`,
+                      width: `${item.bookingsCount / topServices[0].bookingsCount * 100}%`,
                     }}
                   />
                 </div>
@@ -168,18 +166,5 @@ export default function BarberReports({ embedded = false }) {
     </>
   )
 
-  if (embedded) return body
-
-  return (
-    <div className="ws-section barber">
-      <SectionHeader
-        title="Barber Reports"
-        subtitle="Track daily revenue, client volume, and top-performing services."
-        tabs={BARBER_TABS}
-        currentTab="#barber-reports"
-        actions={headerActions}
-      />
-      {body}
-    </div>
-  )
+  return <>{body}{report && <div className="br-export"><button className="g-button" onClick={exportCsv}>Export CSV</button></div>}</>
 }

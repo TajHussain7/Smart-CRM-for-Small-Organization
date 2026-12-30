@@ -3,11 +3,9 @@ import {
   getMembers,
   createMember,
   updateMember,
-  renewMember as apiRenewMember,
   getGymReports,
 } from '../api/gym.js'
 import Icon from '../components/Icon'
-import StudentSearchSelect from '../components/StudentSearchSelect'
 import { SectionHeader, LoadingState, ErrorState, EmptyState, StatusText } from '../components/WorkspaceUI'
 import './gym.css'
 import TrainingSessions from './TrainingSessions'
@@ -16,7 +14,6 @@ const GYM_TABS = [
   { id: '#gym-sessions', href: '#gym-sessions', label: 'Training Sessions', icon: 'calendar' },
   { id: '#gym-training', href: '#gym-training', label: 'Book Session', icon: 'gym' },
   { id: '#gym-members', href: '#gym-members', label: 'Members', icon: 'users' },
-  { id: '#gym-renewal', href: '#gym-renewal', label: 'Membership Renewal', icon: 'renewal' },
 ]
 
 const money = value => `Rs. ${Math.round(value).toLocaleString()}`
@@ -37,19 +34,15 @@ function Avatar({ member }) {
   return <span className="g-avatar">{initials}</span>
 }
 
-function getLinkedStudent(member) {
-  return member?.studentId && typeof member.studentId === 'object' ? member.studentId : null
-}
-
 function Members({ members }) {
   const [search, setSearch] = useState('')
   const [plan, setPlan] = useState('All plans')
 
-  const filtered = members.filter(m => {
-    const linked = getLinkedStudent(m)
-    const haystack = `${m.name} ${m.membershipId} ${m.phone} ${linked?.studentId || ''} ${linked?.grade || ''}`.toLowerCase()
-    return haystack.includes(search.toLowerCase()) && (plan === 'All plans' || m.plan === plan)
-  })
+  const filtered = members.filter(
+    m =>
+      `${m.name} ${m.membershipId} ${m.phone}`.toLowerCase().includes(search.toLowerCase()) &&
+      (plan === 'All plans' || m.plan === plan)
+  )
 
   return (
     <section className="g-panel">
@@ -59,7 +52,7 @@ function Members({ members }) {
           <input
             type="search"
             aria-label="Search members"
-            placeholder="Search by student name, student ID, membership ID, or phone…"
+            placeholder="Search by name, ID, or phone…"
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
@@ -79,7 +72,7 @@ function Members({ members }) {
         <EmptyState
           icon="users"
           title="No gym members found"
-          description={members.length === 0 ? 'Enroll a registered student to manage gym plans and renewals.' : 'Adjust your search or plan filter.'}
+          description={members.length === 0 ? 'Add your first member to manage membership plans.' : 'Adjust your search or plan filter.'}
           action={
             members.length === 0 ? (
               <a className="g-button" href="#gym-add-member">
@@ -94,8 +87,7 @@ function Members({ members }) {
           <table>
             <thead>
               <tr>
-                <th>Student / Member</th>
-                <th>Student Record</th>
+                <th>Member</th>
                 <th>Plan</th>
                 <th>Phone</th>
                 <th>Expiry Date</th>
@@ -104,41 +96,26 @@ function Members({ members }) {
               </tr>
             </thead>
             <tbody>
-              {filtered.map(m => {
-                const linked = getLinkedStudent(m)
-                return (
-                  <tr key={m._id || m.id}>
-                    <td>
-                      <div className="g-person">
-                        <Avatar member={m} />
-                        <div>
-                          <strong>{m.name}</strong>
-                          <small>{m.membershipId}</small>
-                        </div>
+              {filtered.map(m => (
+                <tr key={m._id || m.id}>
+                  <td>
+                    <div className="g-person">
+                      <Avatar member={m} />
+                      <div>
+                        <strong>{m.name}</strong>
+                        <small>{m.membershipId}</small>
                       </div>
-                    </td>
-                    <td>
-                      {linked ? (
-                        <a
-                          className="ws-text-btn"
-                          href={`#student/${encodeURIComponent(linked._id || linked.studentId)}`}
-                        >
-                          {linked.studentId} · Class {linked.grade}-{linked.section}
-                        </a>
-                      ) : (
-                        <span className="g-muted" style={{ fontSize: 12 }}>Legacy record</span>
-                      )}
-                    </td>
-                    <td>{m.plan}</td>
-                    <td>{m.phone}</td>
-                    <td>{m.expiryDate ? m.expiryDate.split('T')[0] : 'N/A'}</td>
-                    <td><StatusText status={m.status || 'Active'} /></td>
-                    <td>
-                      <a className="ws-text-btn" href={`#gym-member/${m._id || m.id}`}>View profile →</a>
-                    </td>
-                  </tr>
-                )
-              })}
+                    </div>
+                  </td>
+                  <td>{m.plan}</td>
+                  <td>{m.phone}</td>
+                  <td>{m.expiryDate ? m.expiryDate.split('T')[0] : 'N/A'}</td>
+                  <td><StatusText status={m.status || 'Active'} /></td>
+                  <td>
+                    <a className="ws-text-btn" href={`#gym-member/${m._id || m.id}`}>View profile →</a>
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
@@ -148,36 +125,29 @@ function Members({ members }) {
 }
 
 function AddMember({ onAdd, member }) {
-  const [selectedStudent, setSelectedStudent] = useState(null)
-  const [selectedPlan, setSelectedPlan] = useState(member?.plan || 'STANDARD')
-  const [notes, setNotes] = useState(member?.notes || '')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-
-  const linked = getLinkedStudent(member)
 
   async function submit(e) {
     e.preventDefault()
     setError('')
+    setLoading(true)
 
-    if (!member && !selectedStudent) {
-      setError('Please search and select a registered student to enroll in the gym.')
-      return
+    const form = new FormData(e.currentTarget)
+    const name = form.get('name')?.trim()
+    const phone = form.get('phone')?.trim()
+    const email = form.get('email')?.trim()
+    const plan = form.get('plan')
+
+    if (!name || !phone || phone.replace(/\D/g, '').length < 10) {
+      setLoading(false)
+      return setError('Enter a valid name and phone number (min 10 digits).')
     }
 
-    setLoading(true)
     try {
-      if (member) {
-        await onAdd({ plan: selectedPlan, notes: notes.trim() || undefined })
-      } else {
-        await onAdd({
-          studentId: selectedStudent._id || selectedStudent.studentId,
-          plan: selectedPlan,
-          notes: notes.trim() || undefined,
-        })
-      }
+      await onAdd({ name, phone, email: email || undefined, plan })
     } catch (err) {
-      setError(err.message || 'Failed to save gym membership.')
+      setError(err.message || 'Failed to save member.')
     } finally {
       setLoading(false)
     }
@@ -187,61 +157,25 @@ function AddMember({ onAdd, member }) {
     <div className="g-form-layout">
       <section className="g-panel">
         <div className="g-panel-head">
-          <div>
-            <h2>{member ? 'Edit Gym Membership' : 'Enroll Registered Student'}</h2>
-            <p className="g-caption">
-              {member
-                ? 'Update plan details for this existing gym membership.'
-                : 'Only registered school students without an existing gym membership can be added.'}
-            </p>
-          </div>
+          <h2>{member ? 'Edit Member Details' : 'Member Registration'}</h2>
         </div>
         <form className="g-form" onSubmit={submit}>
-          {!member ? (
-            <div style={{ marginBottom: 20 }}>
-              <StudentSearchSelect
-                mode="eligible-gym"
-                value={selectedStudent}
-                onSelect={student => {
-                  setSelectedStudent(student)
-                  setError('')
-                }}
-                label="Select Registered Student"
-                placeholder="Search eligible students by name, student ID, or guardian phone…"
-                required
-                disabled={loading}
-                emptyTitle="No eligible students found"
-                emptyDescription="All matching students may already be gym members, or no registered student matches your search."
-              />
-            </div>
-          ) : (
-            <div
-              style={{
-                padding: 14,
-                borderRadius: 10,
-                border: '1px solid var(--g-border, #d7dfec)',
-                background: '#f8fbff',
-                marginBottom: 20,
-              }}
-            >
-              <strong>{member.name}</strong>
-              <p className="g-caption" style={{ margin: '4px 0 0' }}>
-                {member.membershipId}
-                {linked ? ` · Student ID: ${linked.studentId} (Class ${linked.grade}-${linked.section})` : ' · Legacy historical member'}
-                {` · ${member.phone}`}
-              </p>
-            </div>
-          )}
-
           <div className="g-form-grid">
             <label>
+              Full Name<span className="required-mark" aria-hidden="true">*</span>
+              <input name="name" defaultValue={member?.name} type="text" minLength={2} required maxLength={100} placeholder="Usman Ali" />
+            </label>
+            <label>
+              Phone Number<span className="required-mark" aria-hidden="true">*</span>
+              <input name="phone" defaultValue={member?.phone} type="tel" minLength={10} required placeholder="03001234567" />
+            </label>
+            <label>
+              Email Address (Optional)
+              <input name="email" defaultValue={member?.email} type="email" placeholder="usman@example.com" />
+            </label>
+            <label>
               Membership Plan<span className="required-mark" aria-hidden="true">*</span>
-              <select
-                name="plan"
-                required
-                value={selectedPlan}
-                onChange={e => setSelectedPlan(e.target.value)}
-              >
+              <select name="plan" required defaultValue={member?.plan || 'STANDARD'}>
                 {plans.map(p => (
                   <option key={p.name} value={p.name}>
                     {p.label} (Rs. {p.price.toLocaleString()})
@@ -249,32 +183,21 @@ function AddMember({ onAdd, member }) {
                 ))}
               </select>
             </label>
-            <label>
-              Membership Notes (Optional)
-              <input
-                name="notes"
-                type="text"
-                value={notes}
-                onChange={e => setNotes(e.target.value)}
-                placeholder="Preferred training slot or notes"
-              />
-            </label>
           </div>
-
           {error && <p role="alert" className="msg-banner msg-error">{error}</p>}
           <div className="g-form-footer">
             <a className="g-button secondary" href="#gym-members">Cancel</a>
-            <button className="g-button" type="submit" disabled={loading || (!member && !selectedStudent)}>
-              {loading ? 'Saving…' : member ? 'Save Changes' : 'Add Student to Gym'}
+            <button className="g-button" type="submit" disabled={loading}>
+              {loading ? 'Saving…' : member ? 'Save Changes' : 'Add Member'}
             </button>
           </div>
         </form>
       </section>
       <section className="g-panel">
         <span className="g-large-icon"><Icon name="users" size={24} /></span>
-        <h2>Registered Students Only</h2>
+        <h2>Membership Benefits</h2>
         <p className="g-muted" style={{ marginTop: 8, fontSize: 13 }}>
-          External or unregistered individuals cannot be added to Gym Management. Every new membership stays linked to its original school student record for renewals, training sessions, and billing history.
+          Members can book personal training, track scheduled workouts, and receive automated session reminders.
         </p>
       </section>
     </div>
@@ -283,7 +206,6 @@ function AddMember({ onAdd, member }) {
 
 function Profile({ member }) {
   const price = member.plan === 'PREMIUM' ? 8000 : member.plan === 'ANNUAL' ? 60000 : 5000
-  const linked = getLinkedStudent(member)
 
   return (
     <>
@@ -291,44 +213,27 @@ function Profile({ member }) {
         <Avatar member={member} />
         <div>
           <h2>{member.name}</h2>
-          <p>
-            {member.membershipId} · Joined {member.startDate ? member.startDate.split('T')[0] : 'Recently'}
-            {linked ? ` · Student ${linked.studentId}` : ' · Legacy record'}
-          </p>
+          <p>{member.membershipId} · Joined {member.startDate ? member.startDate.split('T')[0] : 'Recently'}</p>
         </div>
         <StatusText status={member.status || 'Active'} />
         <div className="g-profile-hero-actions">
-          {linked && (
-            <a className="g-button secondary" href={`#student/${encodeURIComponent(linked._id || linked.studentId)}`}>
-              <Icon name="students" size={16} />
-              <span>Student Profile</span>
-            </a>
-          )}
           <a className="g-button secondary" href={`#gym-edit-member/${member._id || member.id}`}>
             <Icon name="edit" size={16} />
-            <span>Edit Plan</span>
-          </a>
-          <a className="g-button" href={`#gym-renewal/${member._id || member.id}`}>
-            <Icon name="renewal" size={16} />
-            <span>Renew</span>
+            <span>Edit Member</span>
           </a>
         </div>
       </div>
       <div className="g-columns">
         <section className="g-panel">
           <div className="g-panel-head">
-            <h2>Member &amp; Student Information</h2>
+            <h2>Personal Information</h2>
           </div>
           <dl className="g-details">
             {[
-              ['Student ID', linked ? linked.studentId : 'Legacy unlinked record'],
-              ['Class / Section', linked ? `${linked.grade}-${linked.section}` : 'N/A'],
-              ['Guardian', linked?.guardianName || 'N/A'],
-              ['Email', member.email || linked?.guardianEmail || 'Not provided'],
+              ['Email', member.email || 'Not provided'],
               ['Phone', member.phone],
               ['Membership ID', member.membershipId],
               ['Expires', member.expiryDate ? member.expiryDate.split('T')[0] : 'N/A'],
-              ['Notes', member.notes || 'None'],
             ].map(([label, value]) => (
               <div key={label}>
                 <dt>{label}</dt>
@@ -347,150 +252,6 @@ function Profile({ member }) {
         </section>
       </div>
     </>
-  )
-}
-
-function Renewal({ members, initialId, onRenewed }) {
-  const [id, setId] = useState(initialId || members[0]?._id || members[0]?.id || '')
-  const [search, setSearch] = useState('')
-  const [selectedPlan, setSelectedPlan] = useState('STANDARD')
-  const [notice, setNotice] = useState('')
-  const [isError, setIsError] = useState(false)
-  const [loading, setLoading] = useState(false)
-
-  const filteredMembers = members.filter(m => {
-    if (!search.trim()) return true
-    const linked = getLinkedStudent(m)
-    return `${m.name} ${m.membershipId} ${m.phone} ${linked?.studentId || ''}`
-      .toLowerCase()
-      .includes(search.trim().toLowerCase())
-  })
-
-  const selected = members.find(m => m._id === id || m.id === id)
-  const planInfo = plans.find(p => p.name === selectedPlan) || plans[0]
-
-  async function handleRenew() {
-    if (!id) return
-    setNotice('')
-    setIsError(false)
-    setLoading(true)
-
-    try {
-      await apiRenewMember(selected?._id || selected?.id || id, { plan: selectedPlan })
-      setNotice(`Membership for ${selected?.name} renewed with ${planInfo.label} plan.`)
-      if (onRenewed) onRenewed()
-    } catch (err) {
-      setIsError(true)
-      setNotice(err.message || 'Renewal failed.')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  if (!members.length) {
-    return (
-      <EmptyState
-        icon="renewal"
-        title="No members available to renew"
-        description="Enroll a registered student as a gym member first to process renewals."
-        action={<a className="g-button" href="#gym-add-member">Add Member</a>}
-      />
-    )
-  }
-
-  return (
-    <div className="g-form-layout">
-      <div>
-        <section className="g-panel">
-          <div className="g-panel-head">
-            <h2>Select Member</h2>
-          </div>
-          <label className="g-label" style={{ marginBottom: 12 }}>
-            Filter members
-            <input
-              type="search"
-              placeholder="Search by student name, ID, or membership ID…"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-            />
-          </label>
-          <label className="g-label">
-            Member
-            <select value={id} onChange={e => setId(e.target.value)}>
-              {filteredMembers.map(m => {
-                const linked = getLinkedStudent(m)
-                return (
-                  <option key={m._id || m.id} value={m._id || m.id}>
-                    {m.name} · {linked?.studentId ? `${linked.studentId} · ` : ''}{m.membershipId} ({m.plan})
-                  </option>
-                )
-              })}
-            </select>
-          </label>
-          {selected && (
-            <div className="g-person g-selected">
-              <Avatar member={selected} />
-              <div>
-                <strong>{selected.name}</strong>
-                <small>
-                  Current plan: {selected.plan} · Expires {selected.expiryDate ? selected.expiryDate.split('T')[0] : 'N/A'}
-                </small>
-              </div>
-            </div>
-          )}
-        </section>
-
-        <section className="g-panel">
-          <div className="g-panel-head">
-            <h2>Choose Renewal Plan</h2>
-          </div>
-          <div className="g-plans">
-            {plans.map(p => (
-              <label className={selectedPlan === p.name ? 'selected' : ''} key={p.name}>
-                <input
-                  type="radio"
-                  name="renewal-plan"
-                  checked={selectedPlan === p.name}
-                  onChange={() => setSelectedPlan(p.name)}
-                />
-                <div>
-                  <strong>{p.label}</strong>
-                  <p>{p.description}</p>
-                </div>
-                <b>{money(p.price)}</b>
-              </label>
-            ))}
-          </div>
-        </section>
-      </div>
-
-      <section className="g-panel g-summary">
-        <div className="g-panel-head">
-          <h2>Renewal Summary</h2>
-        </div>
-        <p className="g-muted" style={{ fontSize: 13 }}>
-          {planInfo.label} renewal extends membership dates only; displayed fees are reference prices.
-        </p>
-        <dl>
-          <div>
-            <dt>Renewal Fee</dt>
-            <dd>{money(planInfo.price)}</dd>
-          </div>
-          <div className="g-total">
-            <dt>Total</dt>
-            <dd>{money(planInfo.price)}</dd>
-          </div>
-        </dl>
-        <button type="button" className="g-button" disabled={loading || !selected} onClick={handleRenew}>
-          {loading ? 'Processing…' : 'Confirm Renewal'}
-        </button>
-        {notice && (
-          <p role={isError ? 'alert' : 'status'} className={`msg-banner ${isError ? 'msg-error' : 'msg-success'}`}>
-            {notice}
-          </p>
-        )}
-      </section>
-    </div>
   )
 }
 
@@ -614,11 +375,10 @@ export default function GymApp({ route }) {
   }
 
   const pageMeta = {
-    members: { title: 'Gym Members', subtitle: 'Directory of registered student gym members and plan status.', tab: '#gym-members' },
-    'add-member': { title: 'Add Gym Member', subtitle: 'Select a registered student to enroll in a gym membership.', tab: '#gym-members' },
-    member: { title: 'Gym Member Profile', subtitle: 'Linked student record and membership status.', tab: '#gym-members' },
-    'edit-member': { title: 'Edit Gym Membership', subtitle: 'Update membership plan and notes.', tab: '#gym-members' },
-    renewal: { title: 'Membership Renewal', subtitle: 'Extend an active or expired gym membership.', tab: '#gym-renewal' },
+    members: { title: 'Gym Members', subtitle: 'Directory of registered gym members and plan status.', tab: '#gym-members' },
+    'add-member': { title: 'Add Gym Member', subtitle: 'Register a new gym membership plan.', tab: '#gym-members' },
+    member: { title: 'Gym Member Profile', subtitle: 'Personal details and membership status.', tab: '#gym-members' },
+    'edit-member': { title: 'Edit Gym Member', subtitle: 'Update member contact details and plan.', tab: '#gym-members' },
     reports: { title: 'Gym Reports', subtitle: 'Membership distribution and activity metrics.', tab: '#gym-sessions' },
   }
 
@@ -627,7 +387,7 @@ export default function GymApp({ route }) {
 
   async function handleAddMember(data) {
     const created = await createMember(data)
-    setNotice(`${created.name} added to Gym Membership successfully.`)
+    setNotice(`Member ${created.name} added successfully.`)
     await loadGymData()
     location.hash = '#gym-members'
   }
@@ -686,15 +446,13 @@ export default function GymApp({ route }) {
           member={member}
           onAdd={async data => {
             await updateMember(member._id || member.id, data)
-            setNotice('Membership updated successfully.')
+            setNotice('Member updated successfully.')
             await loadGymData()
             location.hash = `#gym-member/${member._id || member.id}`
           }}
         />
       ) : page === 'member' && member ? (
         <Profile key={member._id || member.id} member={member} />
-      ) : page === 'renewal' ? (
-        <Renewal key={route} members={members} initialId={path[1]} onRenewed={loadGymData} />
       ) : page === 'reports' ? (
         <Reports />
       ) : (

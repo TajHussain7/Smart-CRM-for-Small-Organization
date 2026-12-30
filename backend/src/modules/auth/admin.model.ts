@@ -9,6 +9,9 @@ export interface IAdmin extends Document {
   emailVerifiedAt?: Date | null;
   passwordChangedAt?: Date | null;
   tokenVersion: number;
+  phone?: string;
+  address?: string;
+  bio?: string;
 }
 
 const adminSchema = new Schema<IAdmin>(
@@ -23,6 +26,9 @@ const adminSchema = new Schema<IAdmin>(
     emailVerifiedAt: { type: Date, default: null },
     passwordChangedAt: { type: Date, default: null },
     tokenVersion: { type: Number, default: 0 },
+    phone: { type: String, trim: true, default: "" },
+    address: { type: String, trim: true, default: "" },
+    bio: { type: String, trim: true, default: "" },
   },
   { timestamps: true }
 );

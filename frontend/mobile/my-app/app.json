@@ -1,16 +1,19 @@
 {
   "expo": {
-    "name": "my-app",
-    "slug": "my-app",
+    "name": "Smart Micro-CRM",
+    "slug": "smart-micro-crm",
+    "owner": "ahmad561",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "myapp",
+    "scheme": "smartmicrocrm",
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon"
     },
     "android": {
+      "package": "com.ahmad561.smartmicrocrm",
+      "icon": "./assets/images/icon.png",
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -36,19 +39,21 @@
       "expo-font",
       "expo-image",
       "expo-sharing",
-      [
-        "expo-image-picker",
-        {
-          "photosPermission": "Select your administrator profile photo.",
-          "cameraPermission": false,
-          "microphonePermission": false
-        }
-      ],
       "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "950e133f-065a-433f-956e-dd30ded881c9"
+      }
     }
   }
 }

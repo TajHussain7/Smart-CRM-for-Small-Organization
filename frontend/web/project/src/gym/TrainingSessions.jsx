@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { createMember, createSession, getSessions, updateSessionStatus } from '../api/gym.js'
 import { recordTraining } from '../training-store'
-import { queueAlert } from '../alerts-store'
 import Icon from '../components/Icon'
 import StudentSearchSelect from '../components/StudentSearchSelect'
 import { SectionHeader, LoadingState, ErrorState, EmptyState, StatusText } from '../components/WorkspaceUI'
@@ -12,7 +11,6 @@ const GYM_TABS = [
   { id: '#gym-sessions', href: '#gym-sessions', label: 'Training Sessions', icon: 'calendar' },
   { id: '#gym-training', href: '#gym-training', label: 'Book Session', icon: 'gym' },
   { id: '#gym-members', href: '#gym-members', label: 'Members', icon: 'users' },
-  { id: '#gym-renewal', href: '#gym-renewal', label: 'Membership Renewal', icon: 'renewal' },
 ]
 
 const trainers = [
@@ -223,8 +221,6 @@ function TrainingForm() {
   const [student, setStudent] = useState(null)
   const [selectedPlan, setSelectedPlan] = useState(membershipPlans[0])
   const [enrolling, setEnrolling] = useState(false)
-
-  const [contact, setContact] = useState('')
   const [trainer, setTrainer] = useState(trainers[0].id)
   const [date, setDate] = useState('')
   const [time, setTime] = useState('10:00')
@@ -305,16 +301,6 @@ function TrainingForm() {
         type,
       })
 
-      queueAlert({
-        module: 'gym',
-        eventId: `training:${studentObjectId}:${date}:${time}`,
-        type: 'Appointment Reminder',
-        recipient: student.name,
-        contact: student.guardianPhone || contact,
-        channel: 'WHATSAPP',
-        message: `${type} for ${student.name} on ${date} at ${time} with trainer ${trainerName}.`,
-      })
-
       setBooking({
         date,
         time,
@@ -375,7 +361,6 @@ function TrainingForm() {
                 value={student}
                 onSelect={next => {
                   setStudent(next)
-                  setContact('')
                   setError('')
                 }}
                 label="Student (from Student Records)"
@@ -420,12 +405,9 @@ function TrainingForm() {
                       </button>
                     </div>
                   ) : !hasMembership ? (
-                    <a
-                      className="g-button secondary"
-                      href={`#gym-renewal/${encodeURIComponent(studentMembership._id)}`}
-                    >
-                      Renew Expired Membership
-                    </a>
+                    <p className="g-caption" style={{ margin: 0 }}>
+                      This student&rsquo;s gym membership has expired. Check Alerts or contact your administrator to update their membership.
+                    </p>
                   ) : null}
                 </div>
               )}
@@ -453,10 +435,10 @@ function TrainingForm() {
                   />
                 </label>
                 <label style={{ gridColumn: '1 / -1' }}>
-                  Student / Guardian Phone (for reminders)
+                  Guardian phone on file
                   <input
-                    value={contact || student?.guardianPhone || ''}
-                    onChange={e => setContact(e.target.value)}
+                    value={student?.guardianPhone || ''}
+                    readOnly
                     placeholder="03001234567"
                   />
                 </label>
@@ -529,7 +511,7 @@ function TrainingForm() {
               <p>Student: {booking.student}</p>
               <p>{booking.type} with {booking.trainer}</p>
               <p>{booking.date} at {booking.time}</p>
-              <p>Reminder queued in Alerts.</p>
+              <p>Check Alerts for scheduled reminders.</p>
             </section>
           )}
         </aside>

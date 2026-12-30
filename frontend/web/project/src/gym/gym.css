@@ -57,8 +57,12 @@
 }
 
 /* ─── Sidebar Navigation ─────────────────────────────────────────────────── */
+.gym-app {
+  --sidebar-width: 256px;
+}
+
 .g-sidebar {
-  width: 256px;
+  width: var(--sidebar-width);
   position: fixed;
   inset: 0 auto 0 0;
   background: var(--g-surface);
@@ -205,60 +209,65 @@
   color: var(--g-blue);
 }
 
+.g-sidebar nav {
+  flex: 1 1 auto;
+  min-height: 100px;
+  align-content: start;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
 .g-sidebar-bottom {
-  margin-top: auto;
-  padding: 20px 12px 0;
-  border-top: 1px solid var(--g-border-light);
-  font-size: 12px;
-  color: var(--g-muted);
+  display: grid;
+  gap: 6px;
+  padding-top: 12px;
+  margin-top: 10px;
+  border-top: 1px solid var(--g-border);
+}
+
+.g-sidebar-bottom .g-admin {
+  margin: 0;
+  min-width: 0;
+  padding: 5px;
+  border-radius: 10px;
+}
+
+.g-sidebar-bottom .g-admin-identity strong {
+  display: block;
+}
+
+.g-sidebar-bottom .g-admin > :first-child {
+  flex-shrink: 0;
+}
+
+.sidebar-logout {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 0 13px;
+  min-height: 44px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: #b42335;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sidebar-logout:hover,
+.sidebar-logout:focus-visible {
+  background: #fff0f1;
 }
 
 /* ─── Main Area & Topbar ─────────────────────────────────────────────────── */
 .g-main {
-  margin-left: 256px;
+  margin-left: var(--sidebar-width);
   min-width: 0;
   flex: 1;
   display: flex;
   flex-direction: column;
-}
-
-.g-topbar {
-  height: 68px;
-  position: sticky;
-  top: 0;
-  z-index: 15;
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(8px);
-  border-bottom: 1px solid var(--g-border);
-  padding: 0 32px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  color: var(--g-muted);
-  font-size: 13px;
-}
-
-.g-topbar-workspace {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  color: var(--g-muted);
-  font-weight: 500;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.g-topbar-workspace strong {
-  color: var(--g-ink);
-  font-weight: 600;
-}
-
-.g-topbar strong {
-  color: var(--g-ink);
-  font-weight: 600;
 }
 
 .g-admin {
@@ -1005,7 +1014,7 @@
   align-items: center;
   gap: 12px;
   background: var(--g-blue-soft);
-  border: 1px solid #c7dbff;
+  border: 1px solid var(--accent-border);
   padding: 12px 16px;
   border-radius: 8px;
   margin-bottom: 20px;
@@ -1066,23 +1075,70 @@
   color: #1e3a8a;
 }
 
-.g-menu {
+.g-menu,
+.sidebar-toggle {
   display: none;
+}
+
+@media screen and (width > 900px) {
+  .school-web.sidebar-collapsed {
+    --sidebar-width: 76px;
+  }
+
+  .school-web.sidebar-collapsed .g-sidebar {
+    padding-inline: 10px;
+  }
+
+  .sidebar-collapsed .g-sidebar :is(
+    .g-brand span, .g-workspace, .ws-nav-group-label, nav a span,
+    .g-admin-identity, .sidebar-logout span
+  ) {
+    display: none;
+  }
+
+  .sidebar-collapsed .g-sidebar :is(
+    .g-brand, nav a, .g-admin, .sidebar-logout
+  ) {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .sidebar-collapsed .g-sidebar nav a {
+    min-height: 44px;
+  }
+
+  .sidebar-toggle {
+    display: inline-grid;
+    place-items: center;
+    position: fixed;
+    z-index: 21;
+    top: 25px;
+    left: var(--sidebar-width);
+    transform: translateX(-50%);
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid var(--g-border);
+    border-radius: 50%;
+    box-shadow: 0 2px 6px rgb(19 41 74 / 10%);
+    background: var(--g-surface);
+    color: var(--g-ink);
+    cursor: pointer;
+  }
+
+  .sidebar-toggle:hover {
+    color: var(--g-blue);
+    border-color: currentColor;
+  }
 }
 
 /* ─── Responsive Breakpoints (1200 / 900 / 640) ──────────────────────────── */
 @media (max-width: 1200px) {
-  .g-sidebar {
-    width: 232px;
-  }
-  .g-main {
-    margin-left: 232px;
+  .gym-app {
+    --sidebar-width: 232px;
   }
   .g-content {
     padding: 24px 24px 40px;
-  }
-  .g-topbar {
-    padding: 0 24px;
   }
   .g-metrics {
     gap: 12px;
@@ -1093,8 +1149,10 @@
 }
 
 @media (max-width: 900px) {
+  .gym-app {
+    --sidebar-width: min(272px, 85vw);
+  }
   .g-sidebar {
-    width: 272px;
     transform: translateX(-100%);
     box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
   }
@@ -1104,7 +1162,15 @@
   .g-main {
     margin-left: 0;
   }
+  .school-web .g-main {
+    padding-top: 48px;
+  }
   .g-menu {
+    position: fixed;
+    top: 14px;
+    left: 0;
+    z-index: 21;
+    padding: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1117,10 +1183,10 @@
     cursor: pointer;
     flex-shrink: 0;
   }
-  .g-topbar {
-    height: 64px;
-    padding: 0 20px;
-    justify-content: flex-start;
+  .g-menu[aria-expanded="true"] {
+    left: var(--sidebar-width);
+    transform: translateX(-50%);
+    border-radius: 50%;
   }
   .g-admin {
     margin-left: auto;
@@ -1147,9 +1213,6 @@
 }
 
 @media (max-width: 640px) {
-  .g-topbar {
-    padding: 0 16px;
-  }
   .g-content {
     padding: 20px 16px 36px;
   }
@@ -1190,7 +1253,8 @@
 
 @media print {
   .g-sidebar,
-  .g-topbar,
+  .g-menu,
+  .sidebar-toggle,
   .ws-page-actions,
   .ws-subnav,
   .g-heading > .g-button,

@@ -17,26 +17,58 @@ import { useEffect, useState } from 'react';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 
 const blue = '#064bcb';
 const passwordRules = [
-  { id: 'length', label: 'At least 8 characters', test: (v: string) => v.length >= 8 },
-  { id: 'upper', label: 'At least one uppercase letter (A-Z)', test: (v: string) => /[A-Z]/.test(v) },
-  { id: 'lower', label: 'At least one lowercase letter (a-z)', test: (v: string) => /[a-z]/.test(v) },
-  { id: 'number', label: 'At least one number (0-9)', test: (v: string) => /[0-9]/.test(v) },
-  { id: 'special', label: 'At least one special character (!@#$%^&*)', test: (v: string) => /[^A-Za-z0-9]/.test(v) },
+  {
+    id: 'length',
+    shortLabel: '8+ characters',
+    label: 'At least 8 characters',
+    test: (v: string) => v.length >= 8,
+  },
+  {
+    id: 'upper',
+    shortLabel: 'Uppercase',
+    label: 'At least one uppercase letter (A-Z)',
+    test: (v: string) => /[A-Z]/.test(v),
+  },
+  {
+    id: 'lower',
+    shortLabel: 'Lowercase',
+    label: 'At least one lowercase letter (a-z)',
+    test: (v: string) => /[a-z]/.test(v),
+  },
+  {
+    id: 'number',
+    shortLabel: 'Number',
+    label: 'At least one number (0-9)',
+    test: (v: string) => /[0-9]/.test(v),
+  },
+  {
+    id: 'special',
+    shortLabel: 'Symbol',
+    label: 'At least one special character (!@#$%^&*)',
+    test: (v: string) => /[^A-Za-z0-9]/.test(v),
+  },
 ];
-const paths: Record<string, string> = {
-  mail: 'M3 5h18v14H3z M3 6l9 7 9-7',
-  lock: 'M5 10h14v11H5z M8 10V6a4 4 0 0 1 8 0v4 M12 14v3',
-  user: 'M16 6a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 21v-3c0-5 16-5 16 0v3z',
-  store: 'M3 3h18 M4 6h16l2 5H2z M4 11v10h16V11 M8 21v-7h8',
-  type: 'M12 2l4 7H8z M3 14h7v7H3z M21 17.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0',
-  arrow: 'M4 12h16 M13 5l7 7-7 7',
-  back: 'M20 12H4 M11 5l-7 7 7 7',
-  chevron: 'M6 9l6 6 6-6',
-  rocket: 'M9 15l-4-4C9 4 14 2 22 2c0 8-2 13-9 17l-4-4z M9 15l-3 3 M5 15c-3 1-3 6-3 7 1 0 6 0 7-3 M14 7l3 3 M5 11H2l3-6 5-1 M13 19v3l6-3 1-5',
+const authIcons: Record<string, keyof typeof Ionicons.glyphMap> = {
+  mail: 'mail-outline',
+  lock: 'lock-closed-outline',
+  user: 'person-outline',
+  store: 'business-outline',
+  back: 'arrow-back',
+  arrow: 'arrow-forward',
+  rocket: 'arrow-forward',
+  chevron: 'chevron-down',
+  type: 'layers-outline',
 };
 
 type AuthStep =
@@ -54,14 +86,23 @@ function formatCountdown(totalSeconds: number) {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
-function Icon({ name, color = '#74798b', size = 24 }: { name: string; color?: string; size?: number }) {
-  const svg =
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' +
-    color +
-    '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' +
-    paths[name] +
-    '"/></svg>';
-  return <Image source={{ uri: 'data:image/svg+xml;utf8,' + encodeURIComponent(svg) }} style={{ width: size, height: size }} accessibilityElementsHidden />;
+function Icon({
+  name,
+  color = '#74798b',
+  size = 24,
+}: {
+  name: string;
+  color?: string;
+  size?: number;
+}) {
+  return (
+    <Ionicons
+      name={authIcons[name]}
+      color={color}
+      size={size}
+      accessible={false}
+    />
+  );
 }
 
 type FieldProps = {
@@ -71,17 +112,66 @@ type FieldProps = {
   value: string;
   onChange: (value: string) => void;
   password?: boolean;
+  trackPassword?: boolean;
   email?: boolean;
   workspace?: boolean;
   required?: boolean;
   action?: React.ReactNode;
 };
 
-function Field({ label, icon, placeholder, value, onChange, password, email, workspace = false, required = true, action }: FieldProps) {
+function PasswordTracker({ value }: { value: string }) {
+  const checks = passwordRules.map((rule) => ({
+    ...rule,
+    met: rule.test(value),
+  }));
+  const count = checks.filter((rule) => rule.met).length;
+
+  return (
+    <View style={s.passwordRules} pointerEvents="none">
+      <Text style={s.progressLabel} accessibilityLiveRegion="polite">
+        Password requirements · {count}/{checks.length}
+      </Text>
+      <View style={s.checks}>
+        {checks.map(({ id, met, label, shortLabel }) => (
+          <View
+            key={id}
+            accessible
+            accessibilityLabel={label + (met ? ', met' : ', not met')}
+            style={s.passwordRuleRow}
+          >
+            <Ionicons
+              name={met ? 'checkmark-circle' : 'ellipse-outline'}
+              size={15}
+              color={met ? '#15803d' : '#8792a7'}
+            />
+            <Text style={[s.passwordRuleText, met && s.passwordRuleMet]}>
+              {shortLabel}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function Field({
+  label,
+  icon,
+  placeholder,
+  value,
+  onChange,
+  password,
+  trackPassword = false,
+  email,
+  workspace = false,
+  required = true,
+  action,
+}: FieldProps) {
   const [focused, setFocused] = useState(false);
   const [visible, setVisible] = useState(false);
   return (
     <View style={[s.field, workspace && s.workspaceField]}>
+      {trackPassword && focused && <PasswordTracker value={value} />}
       <View style={s.labelRow}>
         <Text style={[s.label, workspace && s.workspaceLabel]}>
           {label}
@@ -89,7 +179,13 @@ function Field({ label, icon, placeholder, value, onChange, password, email, wor
         </Text>
         {action}
       </View>
-      <View style={[s.inputWrap, workspace && s.workspaceInput, focused && s.focused]}>
+      <View
+        style={[
+          s.inputWrap,
+          workspace && s.workspaceInput,
+          focused && s.focused,
+        ]}
+      >
         <Icon name={icon} />
         <TextInput
           accessibilityLabel={label}
@@ -102,7 +198,17 @@ function Field({ label, icon, placeholder, value, onChange, password, email, wor
           keyboardType={email ? 'email-address' : 'default'}
           autoCapitalize={email || password ? 'none' : 'words'}
           autoCorrect={false}
-          autoComplete={password ? (workspace ? 'new-password' : 'current-password') : email ? 'email' : label === 'Owner Name' ? 'name' : 'off'}
+          autoComplete={
+            password
+              ? workspace
+                ? 'new-password'
+                : 'current-password'
+              : email
+                ? 'email'
+                : label === 'Owner Name'
+                  ? 'name'
+                  : 'off'
+          }
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
         />
@@ -113,7 +219,11 @@ function Field({ label, icon, placeholder, value, onChange, password, email, wor
             onPress={() => setVisible(!visible)}
             style={s.passwordToggle}
           >
-            <Ionicons name={visible ? 'eye-off-outline' : 'eye-outline'} size={21} color="#64748b" />
+            <Ionicons
+              name={visible ? 'eye-off-outline' : 'eye-outline'}
+              size={21}
+              color="#64748b"
+            />
           </Pressable>
         )}
       </View>
@@ -121,7 +231,11 @@ function Field({ label, icon, placeholder, value, onChange, password, email, wor
   );
 }
 
-export default function AuthScreen({ workspace = false }: { workspace?: boolean }) {
+export default function AuthScreen({
+  workspace = false,
+}: {
+  workspace?: boolean;
+}) {
   const [step, setStep] = useState<AuthStep>('main');
   const [business, setBusiness] = useState('');
   const [owner, setOwner] = useState('');
@@ -136,20 +250,26 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
   const [expiryLeft, setExpiryLeft] = useState(0);
   const [cooldownLeft, setCooldownLeft] = useState(0);
   const [notice, setNotice] = useState('');
-  const [noticeTone, setNoticeTone] = useState<'info' | 'error' | 'success'>('info');
+  const [noticeTone, setNoticeTone] = useState<'info' | 'error' | 'success'>(
+    'info',
+  );
   const [loading, setLoading] = useState(false);
   const [unverifiedEmail, setUnverifiedEmail] = useState('');
 
+  const countdownActive = expiryLeft > 0 || cooldownLeft > 0;
   useEffect(() => {
-    if (expiryLeft <= 0 && cooldownLeft <= 0) return undefined;
+    if (!countdownActive) return undefined;
     const id = setInterval(() => {
       setExpiryLeft((p) => (p > 0 ? p - 1 : 0));
       setCooldownLeft((p) => (p > 0 ? p - 1 : 0));
     }, 1000);
     return () => clearInterval(id);
-  }, [expiryLeft > 0, cooldownLeft > 0]);
+  }, [countdownActive]);
 
-  function setStatus(message: string, tone: 'info' | 'error' | 'success' = 'info') {
+  function setStatus(
+    message: string,
+    tone: 'info' | 'error' | 'success' = 'info',
+  ) {
     setNotice(message);
     setNoticeTone(tone);
   }
@@ -158,7 +278,10 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
     if (loading) return;
     setUnverifiedEmail('');
     if (workspace && (business.trim().length < 2 || owner.trim().length < 2)) {
-      setStatus('Business name and owner name must each have at least 2 characters.', 'error');
+      setStatus(
+        'Business name and owner name must each have at least 2 characters.',
+        'error',
+      );
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
@@ -197,14 +320,19 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
       } else {
         const data = await login({ email: trimmedEmail, password }, remember);
         saveWorkspace(data.workspace.name);
-        saveAccount({ phone: '', address: '', bio: '', photo: '', name: data.user.name, email: data.user.email });
-        router.replace('/students');
+        saveAccount(data.user);
+        router.replace('/school-dashboard');
       }
     } catch (error) {
       if (error instanceof ApiError && error.code === 'EMAIL_NOT_VERIFIED') {
-        setUnverifiedEmail(String(error.data?.email || email.trim().toLowerCase()));
+        setUnverifiedEmail(
+          String(error.data?.email || email.trim().toLowerCase()),
+        );
       }
-      setStatus(error instanceof Error ? error.message : 'Unable to sign in.', 'error');
+      setStatus(
+        error instanceof Error ? error.message : 'Unable to sign in.',
+        'error',
+      );
     } finally {
       setLoading(false);
     }
@@ -213,7 +341,10 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
   async function submitVerifyEmail() {
     if (loading) return;
     if (expiryLeft <= 0) {
-      setStatus('This verification code has expired. Please resend a new code.', 'error');
+      setStatus(
+        'This verification code has expired. Please resend a new code.',
+        'error',
+      );
       return;
     }
     if (!/^\d{6}$/.test(otp.trim())) {
@@ -223,13 +354,20 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
     setLoading(true);
     setNotice('');
     try {
-      const data = await verifyEmailOtp({ email: email.trim().toLowerCase(), otp: otp.trim() }, true);
+      const data = await verifyEmailOtp(
+        { email: email.trim().toLowerCase(), otp: otp.trim() },
+        true,
+      );
       saveWorkspace(data.workspace.name);
-      saveAccount({ phone: '', address: '', bio: '', photo: '', name: data.user.name, email: data.user.email });
-      router.replace('/students');
+      saveAccount(data.user);
+      router.replace('/school-dashboard');
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'OTP_EXPIRED') setExpiryLeft(0);
-      setStatus(error instanceof Error ? error.message : 'Verification failed.', 'error');
+      if (error instanceof ApiError && error.code === 'OTP_EXPIRED')
+        setExpiryLeft(0);
+      setStatus(
+        error instanceof Error ? error.message : 'Verification failed.',
+        'error',
+      );
     } finally {
       setLoading(false);
     }
@@ -248,10 +386,17 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
       setStep('verify-email');
       setStatus('A new 6-digit verification code has been sent.', 'success');
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'OTP_COOLDOWN' && error.data?.retryAfterSeconds) {
+      if (
+        error instanceof ApiError &&
+        error.code === 'OTP_COOLDOWN' &&
+        error.data?.retryAfterSeconds
+      ) {
         setCooldownLeft(Number(error.data.retryAfterSeconds));
       }
-      setStatus(error instanceof Error ? error.message : 'Could not resend code.', 'error');
+      setStatus(
+        error instanceof Error ? error.message : 'Could not resend code.',
+        'error',
+      );
     } finally {
       setLoading(false);
     }
@@ -273,9 +418,15 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
       setExpiryLeft(res.expiresInSeconds || 600);
       setCooldownLeft(res.resendCooldownSeconds || 60);
       setStep('verify-reset-otp');
-      setStatus('If an account exists, a 6-digit reset code has been sent.', 'info');
+      setStatus(
+        'If an account exists, a 6-digit reset code has been sent.',
+        'info',
+      );
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Unable to send reset code.', 'error');
+      setStatus(
+        error instanceof Error ? error.message : 'Unable to send reset code.',
+        'error',
+      );
     } finally {
       setLoading(false);
     }
@@ -292,10 +443,17 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
       setCooldownLeft(res.resendCooldownSeconds || 60);
       setStatus('A new password reset code has been sent.', 'success');
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'OTP_COOLDOWN' && error.data?.retryAfterSeconds) {
+      if (
+        error instanceof ApiError &&
+        error.code === 'OTP_COOLDOWN' &&
+        error.data?.retryAfterSeconds
+      ) {
         setCooldownLeft(Number(error.data.retryAfterSeconds));
       }
-      setStatus(error instanceof Error ? error.message : 'Could not resend code.', 'error');
+      setStatus(
+        error instanceof Error ? error.message : 'Could not resend code.',
+        'error',
+      );
     } finally {
       setLoading(false);
     }
@@ -304,7 +462,10 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
   async function submitVerifyResetOtp() {
     if (loading) return;
     if (expiryLeft <= 0) {
-      setStatus('This reset code has expired. Please request a new code.', 'error');
+      setStatus(
+        'This reset code has expired. Please request a new code.',
+        'error',
+      );
       return;
     }
     if (!/^\d{6}$/.test(otp.trim())) {
@@ -314,14 +475,21 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
     setLoading(true);
     setNotice('');
     try {
-      const res = await verifyResetOtp({ email: resetEmail.trim().toLowerCase(), otp: otp.trim() });
+      const res = await verifyResetOtp({
+        email: resetEmail.trim().toLowerCase(),
+        otp: otp.trim(),
+      });
       setResetToken(res.resetToken);
       setNewPassword('');
       setConfirmPassword('');
       setStep('reset-password');
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'OTP_EXPIRED') setExpiryLeft(0);
-      setStatus(error instanceof Error ? error.message : 'Invalid reset code.', 'error');
+      if (error instanceof ApiError && error.code === 'OTP_EXPIRED')
+        setExpiryLeft(0);
+      setStatus(
+        error instanceof Error ? error.message : 'Invalid reset code.',
+        'error',
+      );
     } finally {
       setLoading(false);
     }
@@ -341,11 +509,18 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
     setLoading(true);
     setNotice('');
     try {
-      await resetPassword({ email: resetEmail.trim().toLowerCase(), resetToken, newPassword });
+      await resetPassword({
+        email: resetEmail.trim().toLowerCase(),
+        resetToken,
+        newPassword,
+      });
       setResetToken('');
       setStep('reset-done');
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Unable to reset password.', 'error');
+      setStatus(
+        error instanceof Error ? error.message : 'Unable to reset password.',
+        'error',
+      );
     } finally {
       setLoading(false);
     }
@@ -363,15 +538,26 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
     const target = isReset ? resetEmail : email;
     return (
       <SafeAreaView style={s.safe}>
-        <KeyboardAvoidingView style={s.safe} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-          <ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps="handled">
+        <KeyboardAvoidingView
+          style={s.safe}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
+          <ScrollView
+            contentContainerStyle={s.page}
+            keyboardShouldPersistTaps="handled"
+          >
             <Pressable
               accessibilityRole="button"
               style={s.back}
-              onPress={() => { setNotice(''); setStep(isReset ? 'forgot-password' : 'main'); }}
+              onPress={() => {
+                setNotice('');
+                setStep(isReset ? 'forgot-password' : 'main');
+              }}
             >
               <Icon name="back" color={blue} />
-              <Text style={s.backText}>{isReset ? 'Change Email' : 'Back'}</Text>
+              <Text style={s.backText}>
+                {isReset ? 'Change Email' : 'Back'}
+              </Text>
             </Pressable>
             <View style={s.card}>
               <Text accessibilityRole="header" style={s.title}>
@@ -381,8 +567,15 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
                 Enter the 6-digit code sent to {target}
               </Text>
               <View style={s.expiryPill}>
-                <Text style={[s.expiryText, expiryLeft <= 0 && { color: '#b91c1c' }]}>
-                  {expiryLeft <= 0 ? 'Code expired' : `Expires in ${formatCountdown(expiryLeft)}`}
+                <Text
+                  style={[
+                    s.expiryText,
+                    expiryLeft <= 0 && { color: '#b91c1c' },
+                  ]}
+                >
+                  {expiryLeft <= 0
+                    ? 'Code expired'
+                    : `Expires in ${formatCountdown(expiryLeft)}`}
                 </Text>
               </View>
               <View style={s.form}>
@@ -395,7 +588,9 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
                       placeholder="••••••"
                       placeholderTextColor="#8792a7"
                       value={otp}
-                      onChangeText={(val) => setOtp(val.replace(/\D/g, '').slice(0, 6))}
+                      onChangeText={(val) =>
+                        setOtp(val.replace(/\D/g, '').slice(0, 6))
+                      }
                       keyboardType="number-pad"
                       maxLength={6}
                       autoComplete="one-time-code"
@@ -404,26 +599,49 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
                 </View>
                 <Pressable
                   accessibilityRole="button"
-                  style={[s.primary, (loading || expiryLeft <= 0 || otp.length !== 6) && { opacity: 0.65 }]}
+                  style={[
+                    s.primary,
+                    (loading || expiryLeft <= 0 || otp.length !== 6) && {
+                      opacity: 0.65,
+                    },
+                  ]}
                   disabled={loading || expiryLeft <= 0 || otp.length !== 6}
                   onPress={isReset ? submitVerifyResetOtp : submitVerifyEmail}
                 >
                   <Text style={[s.primaryText, { fontSize: 18 }]}>
-                    {loading ? 'Verifying...' : isReset ? 'Verify Code' : 'Verify & Activate'}
+                    {loading
+                      ? 'Verifying...'
+                      : isReset
+                        ? 'Verify Code'
+                        : 'Verify & Activate'}
                   </Text>
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
                   style={s.resendBtn}
                   disabled={loading || cooldownLeft > 0}
-                  onPress={isReset ? handleResendReset : () => handleResendVerification(email)}
+                  onPress={
+                    isReset
+                      ? handleResendReset
+                      : () => handleResendVerification(email)
+                  }
                 >
-                  <Text style={[s.link, cooldownLeft > 0 && { color: '#94a3b8' }]}>
-                    {cooldownLeft > 0 ? `Resend code in ${cooldownLeft}s` : 'Resend code'}
+                  <Text
+                    style={[s.link, cooldownLeft > 0 && { color: '#94a3b8' }]}
+                  >
+                    {cooldownLeft > 0
+                      ? `Resend code in ${cooldownLeft}s`
+                      : 'Resend code'}
                   </Text>
                 </Pressable>
               </View>
-              {!!notice && <View style={noticeStyle}><Text accessibilityRole="alert" style={s.noticeText}>{notice}</Text></View>}
+              {!!notice && (
+                <View style={noticeStyle}>
+                  <Text accessibilityRole="alert" style={s.noticeText}>
+                    {notice}
+                  </Text>
+                </View>
+              )}
             </View>
           </ScrollView>
         </KeyboardAvoidingView>
@@ -434,21 +652,42 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
   if (step === 'forgot-password') {
     return (
       <SafeAreaView style={s.safe}>
-        <KeyboardAvoidingView style={s.safe} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-          <ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps="handled">
+        <KeyboardAvoidingView
+          style={s.safe}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
+          <ScrollView
+            contentContainerStyle={s.page}
+            keyboardShouldPersistTaps="handled"
+          >
             <Pressable
               accessibilityRole="button"
               style={s.back}
-              onPress={() => { setNotice(''); setStep('main'); }}
+              onPress={() => {
+                setNotice('');
+                setStep('main');
+              }}
             >
               <Icon name="back" color={blue} />
               <Text style={s.backText}>Back to Login</Text>
             </Pressable>
             <View style={s.card}>
-              <Text accessibilityRole="header" style={s.title}>Forgot Password</Text>
-              <Text style={s.subtitle}>Enter your email and we&apos;ll send a 6-digit password reset code.</Text>
+              <Text accessibilityRole="header" style={s.title}>
+                Forgot Password
+              </Text>
+              <Text style={s.subtitle}>
+                Enter your email and we&apos;ll send a 6-digit password reset
+                code.
+              </Text>
               <View style={s.form}>
-                <Field label="Email" icon="mail" placeholder="name@school.edu" value={resetEmail} onChange={setResetEmail} email />
+                <Field
+                  label="Email"
+                  icon="mail"
+                  placeholder="name@school.edu"
+                  value={resetEmail}
+                  onChange={setResetEmail}
+                  email
+                />
                 <Pressable
                   accessibilityRole="button"
                   style={[s.primary, loading && { opacity: 0.7 }]}
@@ -460,7 +699,13 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
                   </Text>
                 </Pressable>
               </View>
-              {!!notice && <View style={noticeStyle}><Text accessibilityRole="alert" style={s.noticeText}>{notice}</Text></View>}
+              {!!notice && (
+                <View style={noticeStyle}>
+                  <Text accessibilityRole="alert" style={s.noticeText}>
+                    {notice}
+                  </Text>
+                </View>
+              )}
             </View>
           </ScrollView>
         </KeyboardAvoidingView>
@@ -471,25 +716,41 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
   if (step === 'reset-password') {
     return (
       <SafeAreaView style={s.safe}>
-        <KeyboardAvoidingView style={s.safe} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-          <ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps="handled">
+        <KeyboardAvoidingView
+          style={s.safe}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
+          <ScrollView
+            contentContainerStyle={s.page}
+            keyboardShouldPersistTaps="handled"
+          >
             <View style={s.card}>
-              <Text accessibilityRole="header" style={s.title}>New Password</Text>
-              <Text style={s.subtitle}>Choose a strong new password for {resetEmail}.</Text>
+              <Text accessibilityRole="header" style={s.title}>
+                New Password
+              </Text>
+              <Text style={s.subtitle}>
+                Choose a strong new password for {resetEmail}.
+              </Text>
               <View style={s.form}>
-                <Field workspace label="New Password" icon="lock" placeholder="Create a strong password" value={newPassword} onChange={setNewPassword} password />
-                <View style={s.passwordRules} accessibilityLiveRegion="polite">
-                  {passwordRules.map((rule) => {
-                    const met = rule.test(newPassword);
-                    return (
-                      <View key={rule.id} style={s.passwordRuleRow}>
-                        <Ionicons name={met ? 'checkmark-circle' : 'ellipse-outline'} size={16} color={met ? '#15803d' : '#8792a7'} />
-                        <Text style={[s.passwordRuleText, met && s.passwordRuleMet]}>{rule.label}</Text>
-                      </View>
-                    );
-                  })}
-                </View>
-                <Field workspace label="Confirm Password" icon="lock" placeholder="Re-enter password" value={confirmPassword} onChange={setConfirmPassword} password />
+                <Field
+                  workspace
+                  label="New Password"
+                  icon="lock"
+                  placeholder="Create a strong password"
+                  value={newPassword}
+                  onChange={setNewPassword}
+                  trackPassword
+                  password
+                />
+                <Field
+                  workspace
+                  label="Confirm Password"
+                  icon="lock"
+                  placeholder="Re-enter password"
+                  value={confirmPassword}
+                  onChange={setConfirmPassword}
+                  password
+                />
                 <Pressable
                   accessibilityRole="button"
                   style={[s.primary, loading && { opacity: 0.7 }]}
@@ -501,7 +762,13 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
                   </Text>
                 </Pressable>
               </View>
-              {!!notice && <View style={noticeStyle}><Text accessibilityRole="alert" style={s.noticeText}>{notice}</Text></View>}
+              {!!notice && (
+                <View style={noticeStyle}>
+                  <Text accessibilityRole="alert" style={s.noticeText}>
+                    {notice}
+                  </Text>
+                </View>
+              )}
             </View>
           </ScrollView>
         </KeyboardAvoidingView>
@@ -514,15 +781,26 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
       <SafeAreaView style={s.safe}>
         <ScrollView contentContainerStyle={s.page}>
           <View style={s.card}>
-            <Text accessibilityRole="header" style={s.title}>Password Updated</Text>
-            <Text style={s.subtitle}>Your password has been reset successfully. You can now sign in with your new password.</Text>
+            <Text accessibilityRole="header" style={s.title}>
+              Password Updated
+            </Text>
+            <Text style={s.subtitle}>
+              Your password has been reset successfully. You can now sign in
+              with your new password.
+            </Text>
             <View style={s.form}>
               <Pressable
                 accessibilityRole="button"
                 style={s.primary}
-                onPress={() => { setNotice(''); setPassword(''); setStep('main'); }}
+                onPress={() => {
+                  setNotice('');
+                  setPassword('');
+                  setStep('main');
+                }}
               >
-                <Text style={[s.primaryText, { fontSize: 18 }]}>Continue to Login</Text>
+                <Text style={[s.primaryText, { fontSize: 18 }]}>
+                  Continue to Login
+                </Text>
               </Pressable>
             </View>
           </View>
@@ -533,26 +811,40 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
 
   return (
     <SafeAreaView style={s.safe}>
-      <KeyboardAvoidingView style={s.safe} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <ScrollView contentContainerStyle={[s.page, workspace && s.workspacePage]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false}>
+      <KeyboardAvoidingView
+        style={s.safe}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <ScrollView
+          contentContainerStyle={[s.page, workspace && s.workspacePage]}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator={false}
+        >
           {workspace && (
-            <Pressable accessibilityRole="button" accessibilityLabel="Back to login" style={s.back} onPress={() => router.replace('/')}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Back to login"
+              style={s.back}
+              onPress={() => router.replace('/')}
+            >
               <Icon name="back" color={blue} />
               <Text style={s.backText}>Create Workspace</Text>
             </Pressable>
           )}
           <View style={[s.card, workspace && s.workspaceCard]}>
             {!workspace && (
-              <View style={s.brand}>
-                <Image
-                  source={require('../../assets/images/logo.png')}
-                  style={{ width: 58, height: 58 }}
-                  contentFit="contain"
-                  accessibilityLabel="Smart CRM logo"
-                />
-              </View>
+              <Image
+                source={require('../../assets/images/logo.png')}
+                style={s.brand}
+                contentFit="contain"
+                accessibilityLabel="Smart CRM"
+              />
             )}
-            <Text accessibilityRole="header" style={[s.title, workspace && s.workspaceTitle]}>
+            <Text
+              accessibilityRole="header"
+              style={[s.title, workspace && s.workspaceTitle]}
+            >
               {workspace ? 'Workspace Setup' : 'Welcome Back'}
             </Text>
             <Text style={[s.subtitle, workspace && s.workspaceSubtitle]}>
@@ -563,18 +855,45 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
             <View style={[s.form, workspace && s.workspaceForm]}>
               {workspace && (
                 <>
-                  <Field workspace label="School Name" icon="store" placeholder="Sunrise School" value={business} onChange={setBusiness} />
-                  <Field workspace label="Owner Name" icon="user" placeholder="Full Name" value={owner} onChange={setOwner} />
+                  <Field
+                    workspace
+                    label="School Name"
+                    icon="store"
+                    placeholder="Sunrise School"
+                    value={business}
+                    onChange={setBusiness}
+                  />
+                  <Field
+                    workspace
+                    label="Owner Name"
+                    icon="user"
+                    placeholder="Full Name"
+                    value={owner}
+                    onChange={setOwner}
+                  />
                 </>
               )}
-              <Field workspace={workspace} label="Email" icon="mail" placeholder={workspace ? 'name@business.com' : 'name@school.edu'} value={email} onChange={setEmail} email />
+              <Field
+                workspace={workspace}
+                label="Email"
+                icon="mail"
+                placeholder={
+                  workspace ? 'name@business.com' : 'name@school.edu'
+                }
+                value={email}
+                onChange={setEmail}
+                email
+              />
               <Field
                 workspace={workspace}
                 label="Password"
                 icon="lock"
-                placeholder={workspace ? 'Create a strong password' : '••••••••'}
+                placeholder={
+                  workspace ? 'Create a strong password' : '••••••••'
+                }
                 value={password}
                 onChange={setPassword}
+                trackPassword={workspace}
                 password
                 action={
                   !workspace && (
@@ -593,25 +912,24 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
                 }
               />
               {workspace && (
-                <View style={s.passwordRules} accessibilityLiveRegion="polite">
-                  {passwordRules.map((rule) => {
-                    const met = rule.test(password);
-                    return (
-                      <View key={rule.id} style={s.passwordRuleRow}>
-                        <Ionicons name={met ? 'checkmark-circle' : 'ellipse-outline'} size={16} color={met ? '#15803d' : '#8792a7'} />
-                        <Text style={[s.passwordRuleText, met && s.passwordRuleMet]}>{rule.label}</Text>
-                      </View>
-                    );
-                  })}
-                </View>
-              )}
-              {workspace && (
                 <View style={s.moduleSection}>
                   <Text style={s.label}>Included services</Text>
                   {[
-                    { name: 'School', icon: 'school-outline' as const, detail: 'Students, admission, fees and timetable' },
-                    { name: 'Gym', icon: 'barbell-outline' as const, detail: 'Training sessions for students' },
-                    { name: 'Barber', icon: 'cut-outline' as const, detail: 'Clients, appointments and services' },
+                    {
+                      name: 'School',
+                      icon: 'school-outline' as const,
+                      detail: 'Students, admission, fees and timetable',
+                    },
+                    {
+                      name: 'Gym',
+                      icon: 'barbell-outline' as const,
+                      detail: 'Training sessions for students',
+                    },
+                    {
+                      name: 'Barber',
+                      icon: 'cut-outline' as const,
+                      detail: 'Clients, appointments and services',
+                    },
                   ].map((item) => (
                     <View key={item.name} style={s.included}>
                       <Ionicons name={item.icon} size={24} color={blue} />
@@ -622,32 +940,70 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
                       <Text style={s.includedBadge}>Included</Text>
                     </View>
                   ))}
-                  <Text style={s.moduleDescription}>One overview, alerts and reports page for all services.</Text>
+                  <Text style={s.moduleDescription}>
+                    One overview, alerts and reports page for all services.
+                  </Text>
                 </View>
               )}
               {!workspace && (
-                <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: remember }} onPress={() => setRemember(!remember)} style={s.remember}>
-                  <View style={[s.checkbox, remember && { backgroundColor: blue, borderColor: blue }]}>
-                    <Text style={{ color: 'white' }}>{remember ? '✓' : ''}</Text>
+                <Pressable
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: remember }}
+                  onPress={() => setRemember(!remember)}
+                  style={s.remember}
+                >
+                  <View
+                    style={[
+                      s.checkbox,
+                      remember && { backgroundColor: blue, borderColor: blue },
+                    ]}
+                  >
+                    {remember && (
+                      <Ionicons name="checkmark" size={16} color="white" />
+                    )}
                   </View>
                   <Text style={s.rememberText}>Remember me</Text>
                 </Pressable>
               )}
-              <Pressable accessibilityRole="button" style={({ pressed }) => [s.primary, workspace && s.workspacePrimary, pressed && { opacity: 0.8 }]} disabled={loading} onPress={submitMain}>
+              <Pressable
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  s.primary,
+                  workspace && s.workspacePrimary,
+                  pressed && { opacity: 0.8 },
+                ]}
+                disabled={loading}
+                onPress={submitMain}
+              >
                 <Text style={[s.primaryText, workspace && { fontSize: 18 }]}>
-                  {loading ? 'Please wait...' : workspace ? 'Continue & Verify Email' : 'Login'}
+                  {loading
+                    ? 'Please wait...'
+                    : workspace
+                      ? 'Continue & Verify Email'
+                      : 'Login'}
                 </Text>
-                <Icon name={workspace ? 'rocket' : 'arrow'} color="white" size={26} />
+                <Icon
+                  name={workspace ? 'rocket' : 'arrow'}
+                  color="white"
+                  size={26}
+                />
               </Pressable>
             </View>
             {!!notice && (
               <View style={noticeStyle}>
-                <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={s.noticeText}>
+                <Text
+                  accessibilityRole="alert"
+                  accessibilityLiveRegion="polite"
+                  style={s.noticeText}
+                >
                   {notice}
                 </Text>
                 {!!unverifiedEmail && (
-                  <Pressable onPress={() => handleResendVerification(unverifiedEmail)} style={{ marginTop: 8 }}>
-                    <Text style={s.link}>Verify {unverifiedEmail} now →</Text>
+                  <Pressable
+                    onPress={() => handleResendVerification(unverifiedEmail)}
+                    style={{ marginTop: 8 }}
+                  >
+                    <Text style={s.link}>Verify {unverifiedEmail} now</Text>
                   </Pressable>
                 )}
               </View>
@@ -655,8 +1011,14 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
             {!workspace && (
               <View style={s.footer}>
                 <Text style={s.footerText}>Don’t have a workspace? </Text>
-                <Pressable accessibilityRole="link" hitSlop={8} onPress={() => router.push('./create-workspace')}>
-                  <Text style={[s.footerText, { color: '#0054ed' }]}>Create one</Text>
+                <Pressable
+                  accessibilityRole="link"
+                  hitSlop={8}
+                  onPress={() => router.push('./create-workspace')}
+                >
+                  <Text style={[s.footerText, { color: '#0054ed' }]}>
+                    Create one
+                  </Text>
                 </Pressable>
               </View>
             )}
@@ -669,53 +1031,205 @@ export default function AuthScreen({ workspace = false }: { workspace?: boolean 
 
 const s = StyleSheet.create({
   req: { color: '#dc2626', fontWeight: '700' },
-  passwordToggle: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  passwordRules: { gap: 6, marginTop: -8, marginBottom: 18, padding: 12, borderRadius: 8, backgroundColor: '#f9fbff', borderWidth: 1, borderColor: '#e3e8f2' },
-  passwordRuleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  passwordRuleText: { fontSize: 12, color: '#6b7689', flex: 1 },
+  passwordToggle: {
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  passwordRules: {
+    position: 'absolute',
+    bottom: '100%',
+    left: 0,
+    right: 0,
+    marginBottom: 6,
+    gap: 8,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#c6dafb',
+    elevation: 5,
+    boxShadow: '0 3px 12px rgba(20, 52, 106, 0.12)',
+  },
+  progressLabel: { fontSize: 13, fontWeight: '600', color: blue },
+  checks: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  passwordRuleRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  passwordRuleText: { fontSize: 13, color: '#52647d' },
   passwordRuleMet: { color: '#15803d', fontWeight: '600' },
   moduleSection: { gap: 12, marginBottom: 22 },
-  included: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, backgroundColor: '#edf4ff', flexWrap: 'wrap' },
+  included: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: '#edf4ff',
+    flexWrap: 'wrap',
+  },
   includedBadge: { fontSize: 12, fontWeight: '600', color: blue },
   moduleTitle: { fontSize: 16, fontWeight: '600', color: '#22324b' },
   moduleDescription: { fontSize: 12, lineHeight: 18, color: '#66758c' },
   safe: { flex: 1, backgroundColor: '#f7f8fa' },
   page: { padding: 16, paddingTop: 16, alignItems: 'center', flexGrow: 1 },
   workspacePage: { paddingTop: 12 },
-  card: { width: '100%', maxWidth: 430, backgroundColor: 'white', borderWidth: 1, borderColor: '#d7dfec', borderRadius: 16, paddingHorizontal: 18, paddingTop: 28, paddingBottom: 24 },
-  workspaceCard: { maxWidth: 518, paddingHorizontal: 18, paddingTop: 24, paddingBottom: 24, borderColor: '#bec1d8' },
-  brand: { alignSelf: 'center', alignItems: 'center', justifyContent: 'center', width: 76, height: 76, borderRadius: 20, backgroundColor: '#ffffff', borderWidth: 1, borderColor: '#dce6f7', marginBottom: 20, overflow: 'hidden' },
-  title: { textAlign: 'center', fontSize: 30, fontWeight: '600', color: '#1d2021', letterSpacing: -0.7, marginBottom: 12 },
+  card: {
+    width: '100%',
+    maxWidth: 430,
+    backgroundColor: 'white',
+    borderWidth: 1,
+    borderColor: '#d7dfec',
+    borderRadius: 16,
+    paddingHorizontal: 18,
+    paddingTop: 28,
+    paddingBottom: 24,
+  },
+  workspaceCard: {
+    maxWidth: 518,
+    paddingHorizontal: 18,
+    paddingTop: 24,
+    paddingBottom: 24,
+    borderColor: '#bec1d8',
+  },
+  brand: { alignSelf: 'center', width: 112, height: 112, marginBottom: 16 },
+  title: {
+    textAlign: 'center',
+    fontSize: 30,
+    fontWeight: '600',
+    color: '#1d2021',
+    letterSpacing: -0.7,
+    marginBottom: 12,
+  },
   workspaceTitle: { textAlign: 'left', fontWeight: '700' },
-  subtitle: { textAlign: 'center', fontSize: 16, lineHeight: 23, color: '#484b60' },
+  subtitle: {
+    textAlign: 'center',
+    fontSize: 16,
+    lineHeight: 23,
+    color: '#484b60',
+  },
   workspaceSubtitle: { textAlign: 'left', fontSize: 17, lineHeight: 25 },
   form: { marginTop: 24 },
   workspaceForm: { marginTop: 28 },
   field: { marginBottom: 20 },
   workspaceField: { marginBottom: 20 },
-  labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 10, paddingHorizontal: 4 },
-  label: { fontSize: 15, fontWeight: '600', letterSpacing: 0.5, color: '#484b60' },
-  workspaceLabel: { fontSize: 16, fontWeight: '400', letterSpacing: 0, color: '#484b60' },
-  inputWrap: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: '#bec1d8', borderRadius: 10, backgroundColor: '#f2f3f5', paddingHorizontal: 14 },
-  workspaceInput: { minHeight: 54, backgroundColor: '#f7f8fa', borderRadius: 9 },
+  labelRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginBottom: 10,
+    paddingHorizontal: 4,
+  },
+  label: {
+    fontSize: 15,
+    fontWeight: '600',
+    letterSpacing: 0.5,
+    color: '#484b60',
+  },
+  workspaceLabel: {
+    fontSize: 16,
+    fontWeight: '400',
+    letterSpacing: 0,
+    color: '#484b60',
+  },
+  inputWrap: {
+    minHeight: 54,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderWidth: 1,
+    borderColor: '#bec1d8',
+    borderRadius: 10,
+    backgroundColor: '#f2f3f5',
+    paddingHorizontal: 14,
+  },
+  workspaceInput: {
+    minHeight: 54,
+    backgroundColor: '#f7f8fa',
+    borderRadius: 9,
+  },
   focused: { borderColor: blue },
-  input: { flex: 1, minWidth: 0, fontSize: 18, color: '#202326', minHeight: 52, paddingVertical: 12 },
-  otpInput: { textAlign: 'center', letterSpacing: 10, fontSize: 24, fontWeight: '700', color: '#09265b' },
-  expiryPill: { alignSelf: 'center', marginTop: 14, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: '#f0f5ff', borderWidth: 1, borderColor: '#d0e0ff' },
+  input: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: 18,
+    color: '#202326',
+    minHeight: 52,
+    paddingVertical: 12,
+  },
+  otpInput: {
+    textAlign: 'center',
+    letterSpacing: 10,
+    fontSize: 24,
+    fontWeight: '700',
+    color: '#09265b',
+  },
+  expiryPill: {
+    alignSelf: 'center',
+    marginTop: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: '#f0f5ff',
+    borderWidth: 1,
+    borderColor: '#d0e0ff',
+  },
   expiryText: { fontSize: 12, fontWeight: '600', color: blue },
   resendBtn: { marginTop: 16, alignSelf: 'center', paddingVertical: 8 },
   link: { color: '#0053e5', fontSize: 14, fontWeight: '600' },
-  remember: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 28 },
-  checkbox: { width: 24, height: 24, borderWidth: 1, borderColor: '#bcc2db', borderRadius: 5, alignItems: 'center', justifyContent: 'center' },
+  remember: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 28,
+  },
+  checkbox: {
+    width: 24,
+    height: 24,
+    borderWidth: 1,
+    borderColor: '#bcc2db',
+    borderRadius: 5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   rememberText: { fontSize: 16, flex: 1, color: '#484b60' },
-  primary: { backgroundColor: blue, minHeight: 56, borderRadius: 10, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 10 },
+  primary: {
+    backgroundColor: blue,
+    minHeight: 56,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: 10,
+  },
   workspacePrimary: { marginTop: 16, minHeight: 56, borderRadius: 14 },
   primaryText: { color: 'white', fontSize: 22, fontWeight: '600' },
-  footer: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', marginTop: 24 },
+  footer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    flexWrap: 'wrap',
+    marginTop: 24,
+  },
   footerText: { fontSize: 13, color: '#373d53' },
-  back: { width: '100%', maxWidth: 518, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 8, marginBottom: 20 },
+  back: {
+    width: '100%',
+    maxWidth: 518,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 8,
+    marginBottom: 20,
+  },
   backText: { color: '#0053e5', fontSize: 20, fontWeight: '600' },
-  notice: { marginTop: 16, backgroundColor: '#eff5ff', padding: 12, borderRadius: 8, borderWidth: 1, borderColor: '#bfdbfe' },
+  notice: {
+    marginTop: 16,
+    backgroundColor: '#eff5ff',
+    padding: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#bfdbfe',
+  },
   noticeError: { backgroundColor: '#fef2f2', borderColor: '#fecaca' },
   noticeSuccess: { backgroundColor: '#f0fdf4', borderColor: '#bbf7d0' },
   noticeText: { color: '#1f2937', fontSize: 14, lineHeight: 20 },

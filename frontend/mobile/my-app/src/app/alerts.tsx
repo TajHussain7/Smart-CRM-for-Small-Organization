@@ -1,21 +1,353 @@
-import AccountButton from '@/components/account-button';
-import { SchoolBottomNav, SchoolMenuButton } from '@/components/school/school-navigation';
-import { Text, TextInput } from '@/components/responsive-text';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { request } from '@/api/client';
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import { useAlerts, markAlertRead, retryAlert } from '../components/alerts-store';
-export default function AlertsScreen() {
-  const module = 'school';
-  const allowed = true;
-  const back=()=>router.replace('/school-dashboard');
-  const types=['Fee Reminder','Appointment Reminder'];
-  const entries=useAlerts().filter(e=>types.includes(e.type));
-  const [status,setStatus]=useState('Pending'),[type,setType]=useState('All Types'),[search,setSearch]=useState(''),[searching,setSearching]=useState(false);
-  const live=entries.filter(e=>!e.sample),sent=live.filter(e=>e.status==='Sent').length,visible=entries.filter(e=>e.status===status&&(type==='All Types'||e.type===type)&&`${e.recipient} ${e.contact} ${e.message} ${e.module}`.toLowerCase().includes(search.toLowerCase()));
-  if(!allowed)return <SafeAreaView style={s.safe}><View style={s.content}><Text style={s.heading}>Module not enabled</Text><Pressable onPress={()=>router.replace('/school-dashboard')}><Text>Back to School workspace</Text></Pressable></View></SafeAreaView>;
-  return <SafeAreaView style={s.safe}><View style={s.header}>{module==='school'&&<SchoolMenuButton/>}<Pressable accessibilityRole="button" accessibilityLabel={`Back to ${module} overview`} onPress={back}><Ionicons name="arrow-back" size={23} color="#526077"/></Pressable><Text style={s.heading}>Workspace Alerts</Text><AccountButton/><Pressable accessibilityRole="button" accessibilityLabel="Search alerts" onPress={()=>setSearching(!searching)}><Ionicons name="search" size={22} color="#65728a"/></Pressable></View><ScrollView contentContainerStyle={s.content}>{searching&&<TextInput accessibilityLabel="Search alerts" style={s.input} placeholder="Search recipients or messages…" value={search} onChangeText={setSearch}/>}<View style={s.tabs}>{['Sent','Pending','Failed'].map(value=><Pressable key={value} accessibilityRole="tab" accessibilityState={{selected:status===value}} style={[s.tab,status===value&&s.tabActive]} onPress={()=>setStatus(value)}><Text style={s.small}>{value}</Text></Pressable>)}</View><View style={s.row}><View style={s.metric}><Ionicons name="send" color="#0755d7" size={21}/><Text style={s.number}>{sent}</Text><Text style={s.small}>Total Sent</Text></View><View style={s.metric}><Ionicons name="time" color="#007f91" size={21}/><Text style={s.number}>{live.filter(e=>e.status==='Pending').length}</Text><Text style={s.small}>Pending</Text></View></View><View style={s.delivery}><Text style={s.whiteTitle}>Delivery Rate</Text><Text style={s.white}>— No live delivery receipts yet</Text></View><Text style={s.small}>Session demo · New alerts stay Pending until a backend is connected. Sample entries are examples.</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.filters}>{['All Types',...types].map(value=><Pressable key={value} accessibilityRole="button" accessibilityState={{selected:type===value}} style={[s.chip,type===value&&s.chipActive]} onPress={()=>setType(value)}><Text style={[s.small,type===value&&{color:'white'}]}>{value}</Text></Pressable>)}</ScrollView>{visible.map(entry=><View style={[s.card,entry.read&&{backgroundColor:'#f8fafc'}]} key={entry.id}><View style={[s.icon,{backgroundColor:entry.type==='Fee Reminder'?'#ffdfdf':entry.type==='Membership Reminder'?'#e0eff1':'#dce5ff'}]}><Ionicons name={entry.type==='Fee Reminder'?'cash-outline':entry.type==='Membership Reminder'?'card-outline':'calendar'} size={23} color={entry.type==='Fee Reminder'?'#df6262':entry.type==='Membership Reminder'?'#007b89':'#0755d7'}/></View><View style={s.body}><View style={s.cardHeading}><Text style={s.title}>{entry.type}</Text><Text style={s.date}>{new Date(entry.createdAt).toLocaleDateString()}</Text></View><Text style={s.message}>{entry.message}</Text><Text style={s.small}>To: {entry.recipient} · {entry.contact}</Text><View style={s.meta}><Text style={[s.badge,entry.status==='Failed'&&{backgroundColor:'#ffdddd',color:'#c84e55'}]}>{entry.status.toUpperCase()}</Text><Text style={s.date}>{entry.module.toUpperCase()} · {entry.channel}</Text>{entry.sample&&<Text style={s.date}>Sample</Text>}</View><View style={s.meta}>{entry.status==='Failed'&&<Pressable accessibilityRole="button" onPress={()=>retryAlert(entry.id)}><Text style={s.link}>Retry in demo</Text></Pressable>}<Pressable accessibilityRole="button" disabled={entry.read} onPress={()=>markAlertRead(entry.id)}><Text style={s.link}>{entry.read?'Read':'Mark read'}</Text></Pressable></View></View></View>)}{!visible.length&&<Text style={s.message}>No alerts match these filters.</Text>}</ScrollView>{module==='school'?<SchoolBottomNav active="Alerts"/>:(<View style={s.nav}><Pressable accessibilityRole="link" onPress={back}><Ionicons name="grid-outline" size={21} color="#68768b"/><Text style={s.small}>Dashboard</Text></Pressable><View style={s.activeNav}><Ionicons name="notifications" size={21} color="white"/><Text style={s.white}>Alerts</Text></View></View>)}</SafeAreaView>;
+import { useState } from 'react';
+import { View, Pressable, ScrollView } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { alerts, save } from '@/api/workspace';
+import { ReminderSettings } from '@/components/reminder-settings';
+import { Text } from '@/components/responsive-text';
+import { useLive } from '@/components/live-data';
+import { SchoolBottomNav } from '@/components/school/school-navigation';
+import {
+  TopBar,
+  Search,
+  Filter,
+  Empty,
+  u,
+  blue,
+  muted,
+} from '@/components/mobile-ui';
+
+async function loadAlerts() {
+  const [items, unread] = await Promise.all([
+    alerts(),
+    request<{ count: number }>('/alerts/unread-count').catch(() => null),
+  ]);
+  return { items, count: unread?.count ?? items.filter(item => !item.read).length };
 }
-const s=StyleSheet.create({safe:{flex:1,backgroundColor:'#f7f9fc'},header:{padding:18,flexDirection:'row',alignItems:'center',gap:16,borderBottomWidth:1,borderColor:'#e4e9f1'},heading:{fontSize:19,fontWeight:'600',color:'#0755d7',flex:1},content:{padding:16,gap:14},input:{padding:13,borderWidth:1,borderColor:'#d5deec',backgroundColor:'white',borderRadius:8},tabs:{flexDirection:'row',padding:4,backgroundColor:'#eef2f7',borderRadius:9},tab:{flex:1,alignItems:'center',padding:10,borderRadius:7},tabActive:{backgroundColor:'white'},small:{fontSize:10,lineHeight:15,color:'#758198'},row:{flexDirection:'row',gap:12},metric:{flex:1,borderWidth:1,borderColor:'#d7dfed',borderRadius:9,backgroundColor:'white',padding:14},number:{fontSize:28,fontWeight:'700',color:'#253341'},delivery:{backgroundColor:'#2460ed',padding:17,borderRadius:9,gap:5},whiteTitle:{fontSize:17,color:'white'},white:{fontSize:10,color:'white'},filters:{gap:7},chip:{borderWidth:1,borderColor:'#dce3ee',borderRadius:18,paddingHorizontal:12,paddingVertical:7},chipActive:{backgroundColor:'#0755d7',borderColor:'#0755d7'},card:{padding:14,backgroundColor:'white',borderWidth:1,borderColor:'#d8e1ee',borderRadius:9,flexDirection:'row',gap:12},icon:{padding:10,borderRadius:9,alignSelf:'flex-start'},body:{flex:1},cardHeading:{flexDirection:'row',justifyContent:'space-between',gap:6,flexWrap:'wrap'},title:{fontSize:13,fontWeight:'600',color:'#293441'},date:{fontSize:9,color:'#8b96a6'},message:{fontSize:12,lineHeight:18,color:'#64738a',marginVertical:8},meta:{flexDirection:'row',alignItems:'center',gap:9,flexWrap:'wrap',marginTop:9},badge:{fontSize:8,fontWeight:'600',backgroundColor:'#e6edff',color:'#4c6fa8',padding:4,borderRadius:3},link:{fontSize:10,color:'#0755d7'},nav:{flexDirection:'row',justifyContent:'space-around',padding:10,backgroundColor:'white',borderTopWidth:1,borderColor:'#e2e7ef'},activeNav:{backgroundColor:'#2460ed',borderRadius:20,paddingHorizontal:20,paddingVertical:5,alignItems:'center'}});
+
+export default function AlertsScreen() {
+  const { data: result, feedback, control, submit, saving, loading, refresh } =
+    useLive(loadAlerts);
+  const data = result?.items;
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('All');
+  const [scope, setScope] = useState('All');
+  const [channel, setChannel] = useState('All');
+  const [limit, setLimit] = useState(25);
+  const [retryMessage, setRetryMessage] = useState('');
+  const [settings, setSettings] = useState(false);
+  const [type, setType] = useState('All');
+  const [unreadOnly, setUnreadOnly] = useState(false);
+  const unread = result?.count ?? 0;
+  const rows = data?.filter(
+    (a) =>
+      (!unreadOnly || !a.read) &&
+      (scope === 'All' || a.module === scope.toLowerCase()) &&
+      (channel === 'All' || a.channel === channel) &&
+      (status === 'All' || a.status === status) &&
+      (type === 'All' || a.type === type) &&
+      [a.message, a.contact, a.recipient, a.channel, a.type, a.module]
+        .join(' ')
+        .toLowerCase()
+        .includes(search.trim().toLowerCase()),
+  );
+  const filtering = !!search || [status, type, scope, channel].some(value => value !== 'All');
+
+  function markRead(id?: string) {
+    setRetryMessage('');
+    const path = id ? '/alerts/' + id + '/read' : '/alerts/mark-all-read';
+    return submit(
+      () => save(path, {}, 'PATCH'),
+      id ? 'Marked as read.' : 'All alerts marked as read.',
+    );
+  }
+
+  function retry(id: string) {
+    setRetryMessage('');
+    return submit(async () => {
+      const result = await save<{ status: string }>('/alerts/' + id + '/retry', {});
+      setRetryMessage(result.status === 'FAILED'
+        ? 'Retry failed. Check the alert details.'
+        : 'Retry status: ' + result.status);
+    }, '');
+  }
+  return (
+    <SafeAreaView style={u.safe}>
+      <TopBar title="Alerts" busy={loading || saving} refresh={() => {
+        setRetryMessage('');
+        void refresh();
+      }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Reminder settings"
+          accessibilityState={{ expanded: settings }}
+          style={u.touch}
+          onPress={() => setSettings(true)}
+        >
+          <Ionicons name="settings-outline" color={blue} size={22} />
+        </Pressable>
+      </TopBar>
+      <ScrollView
+        contentContainerStyle={u.content}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={saving ? undefined : control}
+      >
+        <View
+          style={{
+            flexDirection: 'row',
+            backgroundColor: '#e6eefb',
+            borderRadius: 14,
+            padding: 4,
+            marginBottom: 16,
+          }}
+        >
+          {[false, true].map((flag) => (
+            <Pressable
+              key={String(flag)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: flag === unreadOnly }}
+              onPress={() => setUnreadOnly(flag)}
+              style={{
+                flex: 1,
+                minHeight: 42,
+                borderRadius: 10,
+                backgroundColor: flag === unreadOnly ? 'white' : 'transparent',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Text
+                style={[
+                  u.title,
+                  {
+                    fontSize: 15,
+                    color: flag === unreadOnly ? blue : muted,
+                  },
+                ]}
+              >
+                {flag ? 'Unread' : 'All alerts'}
+                {data ? '  ' + (flag ? unread : data.length) : ''}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+        <Search placeholder="Search alerts" value={search} change={setSearch} />
+        <View style={[u.row, { marginTop: 10 }]}>
+          <Filter
+            label="Status"
+            icon="options-outline"
+            value={status}
+            change={setStatus}
+            options={['PENDING', 'PROCESSING', 'SENT', 'FAILED', 'CANCELLED']}
+          />
+          <Filter
+            label="Type"
+            icon="pricetags-outline"
+            value={type}
+            change={setType}
+            options={['Fee Reminder', 'Membership Reminder', 'Appointment Reminder', 'Attendance Alert']}
+          />
+        </View>
+        <View style={[u.row, { marginTop: 10 }]}>
+          <Filter label="Module" icon="grid-outline" value={scope} change={setScope}
+            options={['School', 'Gym', 'Barber']} />
+          <Filter label="Channel" icon="mail-outline" value={channel} change={setChannel}
+            options={['EMAIL', 'WHATSAPP', 'SMS']} />
+        </View>
+        <View
+          style={[u.row, { minHeight: 56, justifyContent: 'space-between' }]}
+        >
+          <Text style={u.title}>
+            {filtering
+              ? 'Results (' + (rows?.length ?? 0) + ')'
+              : 'Recent alerts'}
+          </Text>
+          {filtering ? (
+            <Pressable
+              hitSlop={8}
+              onPress={() => {
+                setSearch('');
+                setType('All');
+                setStatus('All');
+                setScope('All');
+                setChannel('All');
+              }}
+            >
+              <Text style={u.link}>Clear filters</Text>
+            </Pressable>
+          ) : (
+            unread > 0 && (
+              <Pressable
+                accessibilityRole="button"
+                disabled={saving || loading}
+                onPress={() => markRead()}
+                style={[u.row, { gap: 5 }]}
+              >
+                <Ionicons
+                  name="checkmark-done-outline"
+                  size={18}
+                  color={blue}
+                />
+                <Text style={u.link}>Mark all as read</Text>
+              </Pressable>
+            )
+          )}
+        </View>
+        <Text style={[u.note, { marginBottom: 10 }]}>
+          Sent is the backend status. It does not confirm receipt.
+        </Text>
+        {feedback}
+        {!!retryMessage && <Text accessibilityLiveRegion="polite" style={u.note}>{retryMessage}</Text>}
+        {loading && !data && <Text style={u.note}>Loading alerts…</Text>}
+        {rows?.length === 0 && (
+          <Empty
+            icon="notifications-off-outline"
+            title={
+              filtering
+                ? 'No matching alerts.'
+                : unreadOnly
+                  ? 'You’re all caught up.'
+                  : 'No alerts yet.'
+            }
+          />
+        )}
+        {rows?.slice(0, limit).map((a) => {
+          const failed = a.status === 'FAILED';
+          const sent = a.status === 'SENT';
+          const color = failed ? '#b12737' : sent ? '#106845' : '#475d76';
+          return (
+            <View
+              key={a._id}
+              style={[
+                u.card,
+                {
+                  marginBottom: 12,
+                  gap: 10,
+                  borderColor: a.read ? '#dfe7f3' : '#b5d0ff',
+                },
+              ]}
+            >
+              <View style={u.row}>
+                <View
+                  style={{
+                    backgroundColor: '#eaf2ff',
+                    borderRadius: 12,
+                    padding: 10,
+                  }}
+                >
+                  <Ionicons
+                    name={
+                      a.type === 'Fee Reminder'
+                        ? 'wallet-outline'
+                        : a.type === 'Appointment Reminder'
+                          ? 'calendar-outline'
+                          : a.type === 'Membership Reminder'
+                            ? 'barbell-outline'
+                            : 'school-outline'
+                    }
+                    size={20}
+                    color={blue}
+                  />
+                </View>
+                <View style={{ flex: 1, gap: 3 }}>
+                  <Text style={[u.title, { fontSize: 16 }]}>{a.type}</Text>
+                  <Text style={u.note}>{a.recipient}</Text>
+                  <Text style={u.note}>{a.contact}</Text>
+                </View>
+                <Text
+                  style={[
+                    u.badge,
+                    {
+                      color,
+                      backgroundColor: failed
+                        ? '#ffebee'
+                        : sent
+                          ? '#e2f6ef'
+                          : '#edf2f8',
+                    },
+                  ]}
+                >
+                  {a.status[0] + a.status.slice(1).toLowerCase()}
+                </Text>
+              </View>
+              <Text style={{ fontSize: 15, color: '#344c67', lineHeight: 22 }}>
+                {a.message}
+              </Text>
+              <View style={[u.row, { gap: 6, flexWrap: 'wrap' }]}>
+                <Ionicons
+                  name={
+                    a.channel.toLowerCase() === 'whatsapp'
+                      ? 'logo-whatsapp'
+                      : a.channel === 'SMS' ? 'chatbubble-outline' : 'mail-outline'
+                  }
+                  color={muted}
+                  size={16}
+                />
+                <Text style={u.note}>
+                  {a.module.toUpperCase()} · {a.channel} · {new Date(a.createdAt).toLocaleString()}
+                </Text>
+              </View>
+              {a.scheduledFor && a.status === 'PENDING' && (
+                <Text style={u.note}>Scheduled: {new Date(a.scheduledFor).toLocaleString()}</Text>
+              )}
+              {!!a.sentAt && <Text style={u.note}>Sent: {new Date(a.sentAt).toLocaleString()}</Text>}
+              {a.retryCount > 0 && <Text style={u.note}>Retries: {a.retryCount}</Text>}
+              {!!a.lastError && !sent && <Text style={u.note}>{a.lastError}</Text>}
+              {(!a.read || failed) && (
+                <View
+                  style={[
+                    u.row,
+                    {
+                      borderTopWidth: 1,
+                      borderColor: '#edf1f7',
+                      paddingTop: 8,
+                      justifyContent: 'space-between',
+                    },
+                  ]}
+                >
+                  {!a.read && (
+                    <Pressable
+                      style={u.row}
+                      disabled={saving || loading}
+                      onPress={() => markRead(a._id)}
+                    >
+                      <Ionicons
+                        name="checkmark-outline"
+                        size={18}
+                        color={blue}
+                      />
+                      <Text style={u.link}>Mark as read</Text>
+                    </Pressable>
+                  )}
+                  {failed && (
+                    <Pressable
+                      style={u.row}
+                      disabled={saving || loading}
+                      onPress={() => retry(a._id)}
+                    >
+                      <Ionicons name="reload-outline" size={16} color={blue} />
+                      <Text style={u.link}>Retry</Text>
+                    </Pressable>
+                  )}
+                </View>
+              )}
+            </View>
+          );
+        })}
+        {rows && rows.length > limit && (
+          <Pressable style={u.card} accessibilityRole="button" onPress={() => setLimit(n => n + 25)}>
+            <Text style={u.link}>Show more alerts</Text>
+          </Pressable>
+        )}
+      </ScrollView>
+      {settings && (
+        <ReminderSettings
+          onClose={() => setSettings(false)}
+          onSaved={refresh}
+        />
+      )}
+      <SchoolBottomNav active="Alerts" />
+    </SafeAreaView>
+  );
+}

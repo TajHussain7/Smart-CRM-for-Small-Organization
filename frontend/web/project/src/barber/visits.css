@@ -1,0 +1,26 @@
+.student-visits .g-panel { margin-bottom: 0; }
+.student-visit, .visit-actions, .visit-filters {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.student-visit {
+  border-top: 1px solid var(--g-border);
+  padding-block: 16px;
+  justify-content: space-between;
+}
+.student-visit > div:first-child { flex: 1 1 240px; overflow-wrap: anywhere; }
+.student-visit p { margin: 5px 0; color: var(--g-muted); font-size: 14px; }
+.visit-filters { margin-bottom: 16px; }
+.visit-filters :is(input, select) {
+  min-width: 0;
+  flex: 1 1 170px;
+  height: 44px;
+  border: 1px solid var(--g-border);
+  border-radius: 10px;
+  padding: 0 12px;
+  background: var(--g-surface);
+  color: var(--g-ink);
+}
+.student-visits [role="alert"] { color: #ab2436; }

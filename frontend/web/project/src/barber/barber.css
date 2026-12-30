@@ -448,7 +448,7 @@
 
 .br-bars small {
   margin-bottom: 8px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-text-muted);
 }
 
@@ -515,7 +515,7 @@
 }
 
 .ba-controls button:hover,
-.ba-slots button:hover:not(:disabled) {
+.ba-slots button:hover:not(:disabled):not(.selected) {
   border-color: var(--color-primary);
   color: var(--color-primary);
 }
@@ -587,6 +587,11 @@
   margin: 12px 0;
 }
 
+.ba-slots button:disabled {
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+
 .ba-slots .selected {
   background: var(--color-primary);
   border-color: var(--color-primary);
@@ -622,4 +627,12 @@
   .ba-statuses {
     grid-template-columns: 1fr;
   }
+}
+
+.cutting-setup {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
 }

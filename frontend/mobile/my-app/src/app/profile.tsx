@@ -5,25 +5,27 @@ import { router } from 'expo-router';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useStudents } from '@/components/school/students-store';
+import { listStudents } from '@/api/students';
+import { useLive } from '@/components/live-data';
 import { schoolTheme as theme } from '@/components/school/theme';
 
 export default function ProfilePage() {
-  const students = useStudents();
+  const { data: students = [], control, feedback, loading, error } = useLive(listStudents);
   const [query, setQuery] = useState('');
   const term = query.trim().toLowerCase();
-  const matches = students.filter(student => `${student.name} ${student.id}`.toLowerCase().includes(term));
+  const matches = students.filter(student => `${student.name} ${student.studentId}`.toLowerCase().includes(term));
   return <SafeAreaView style={s.screen}>
     <View style={s.header}><SchoolMenuButton/>
       <Pressable accessibilityRole="button" accessibilityLabel="Back" style={s.icon} onPress={() => router.canGoBack() ? router.back() : router.replace('/school-dashboard')}><Ionicons name="arrow-back" size={22} color={theme.primary}/></Pressable>
       <Text style={s.title}>Student Profiles</Text>
     </View>
-    <FlatList data={matches} keyExtractor={student => student.id} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled"
+    {feedback}
+    <FlatList refreshControl={control} data={matches} keyExtractor={student => student._id} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled"
       ListHeaderComponent={<View style={s.intro}><Text style={s.description}>Select a student to view or edit their information.</Text><TextInput accessibilityLabel="Search students by name or ID" placeholder="Search by name or ID…" placeholderTextColor={theme.muted} value={query} onChangeText={setQuery} style={s.search}/></View>}
-      ListEmptyComponent={<Text style={s.description}>No students found. Add students from Tasks or try another search.</Text>}
-      renderItem={({item}) => <Pressable accessibilityRole="link" accessibilityLabel={`View ${item.name} profile`} style={s.card} onPress={() => router.push({pathname:'/student/[id]',params:{id:item.id}})}>
+      ListEmptyComponent={loading || error ? undefined : <Text style={s.description}>No students found. Add students from Tasks or try another search.</Text>}
+      renderItem={({item}) => <Pressable accessibilityRole="link" accessibilityLabel={`View ${item.name} profile`} style={s.card} onPress={() => router.push({pathname:'/student/[id]',params:{id:item._id}})}>
         <View style={s.avatar}><Ionicons name="person-outline" color={theme.primary} size={24}/></View>
-        <View style={s.identity}><Text style={s.name}>{item.name}</Text><Text style={s.description}>{item.id} · Grade {item.grade}</Text></View>
+        <View style={s.identity}><Text style={s.name}>{item.name}</Text><Text style={s.description}>{item.studentId} · Grade {item.grade}</Text></View>
         <Ionicons name="chevron-forward" color={theme.primary} size={20}/>
       </Pressable>}/>
     <SchoolBottomNav active="Profile"/>

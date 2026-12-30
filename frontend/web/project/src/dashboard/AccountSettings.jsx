@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { useAccount, saveAccount, clearAccount } from '../account-store'
-import { useAuth, setAuthSession, clearAuthSession } from '../auth-store.js'
+import { useAccount, saveAccount } from '../account-store'
+import { useAuth, setAuthSession } from '../auth-store.js'
+import ThemePicker from '../components/ThemePicker'
 import {
-  logout,
-  getCurrentUser,
+  getProfile,
+  updateProfile,
   requestEmailChange,
   resendEmailChangeOtp,
   verifyEmailChange,
@@ -58,7 +59,7 @@ function Spinner() {
   return <span className="spinner" aria-hidden="true" />
 }
 
-export default function AccountSettings({ onLogout, verifyEmailRoute = false }) {
+export default function AccountSettings({ verifyEmailRoute = false }) {
   const account = useAccount()
   const auth = useAuth()
   const isDemo = Boolean(auth.workspace?.isDemo || auth.user?.isDemo)
@@ -87,45 +88,52 @@ export default function AccountSettings({ onLogout, verifyEmailRoute = false }) 
 
   useEffect(() => {
     let active = true
-    getCurrentUser()
-      .then(me => {
-        if (!active || !me?.email) return
-        if (auth.user && auth.user.email !== me.email) {
+    getProfile()
+      .then((p) => {
+        if (!active) return
+        setDraft((prev) => ({
+          ...prev,
+          name: p.name,
+          email: p.email,
+          phone: p.phone,
+          address: p.address,
+          bio: p.bio,
+        }))
+        if (auth.user && (auth.user.email !== p.email || auth.user.name !== p.name)) {
           setAuthSession(
-            { ...auth.user, name: me.name || auth.user.name, email: me.email, isEmailVerified: me.isEmailVerified },
+            { ...auth.user, name: p.name, email: p.email, isEmailVerified: p.isEmailVerified },
             auth.workspace
           )
         }
       })
-      .catch(() => undefined)
+      .catch(() => {})
     return () => { active = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  function handleLogout() {
-    savePendingEmailChange(null)
-    clearAccount()
-    clearAuthSession()
-    if (onLogout) {
-      onLogout()
-    } else {
-      logout()
-    }
-  }
-
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
     setSaving(true)
-    const err = saveAccount({
-      ...draft,
-      email: currentEmail,
-    })
-    setNotice(
-      err
-        ? { tone: 'warning', text: err }
-        : { tone: 'success', text: 'Profile saved successfully.' }
-    )
-    setSaving(false)
+    setNotice(null)
+    try {
+      const p = await updateProfile({
+        name: draft.name,
+        phone: draft.phone || '',
+        address: draft.address || '',
+        bio: draft.bio || '',
+      })
+      const err = saveAccount({ ...draft, name: p.name, email: p.email })
+      if (err) {
+        setNotice({ tone: 'warning', text: err })
+      } else {
+        setAuthSession({ ...auth.user, name: p.name, email: p.email }, auth.workspace)
+        setNotice({ tone: 'success', text: 'Profile saved successfully.' })
+      }
+    } catch (error) {
+      setNotice({ tone: 'error', text: error?.message || 'Unable to save profile.' })
+    } finally {
+      setSaving(false)
+    }
   }
 
   async function handleRequestEmailChange(e) {
@@ -294,12 +302,6 @@ export default function AccountSettings({ onLogout, verifyEmailRoute = false }) 
       <SectionHeader
         title="Profile & Settings"
         subtitle="Manage your administrator profile and workspace account details."
-        actions={
-          <button type="button" className="g-button secondary" onClick={handleLogout}>
-            <Icon name="logout" size={16} />
-            <span>Log Out</span>
-          </button>
-        }
       />
 
       {notice && (
@@ -366,6 +368,14 @@ export default function AccountSettings({ onLogout, verifyEmailRoute = false }) 
         </div>
       </div>
 
+      <section className="g-panel profile-theme" aria-labelledby="theme-title">
+        <div>
+          <h2 id="theme-title">Color palette</h2>
+          <p>Changes apply immediately and are saved in this browser.</p>
+        </div>
+        <ThemePicker />
+      </section>
+
       <section className="g-panel">
         <div className="g-panel-head">
           <h2>Account Information</h2>
@@ -393,6 +403,9 @@ export default function AccountSettings({ onLogout, verifyEmailRoute = false }) 
                 disabled
                 aria-label="Registered email address"
               />
+              <small style={{ color: '#68758b' }}>
+                Use the Change Email section below to update your email with OTP verification.
+              </small>
             </label>
             <label>
               Phone Number

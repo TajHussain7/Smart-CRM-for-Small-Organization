@@ -1,5 +1,4 @@
 import mongoose, { Schema, Document } from "mongoose";
-
 export interface IWorkspace extends Document {
   name: string;
   ownerName: string;
@@ -14,7 +13,6 @@ export interface IWorkspace extends Document {
   createdAt: Date;
   updatedAt: Date;
 }
-
 const workspaceSchema = new Schema<IWorkspace>(
   {
     name: { type: String, required: true, trim: true },

@@ -26,7 +26,6 @@ export const gymStats = [
 ];
 export const gymActions = [
     { label: "Members", icon: "members" },
-    { label: "Membership Renewal", icon: "renewal" },
     { label: "Training Sessions", icon: "clock" },
     { label: "Reports", icon: "reports" },
 ];
@@ -51,13 +50,6 @@ export const membershipGrowth = [
         percentage: 65,
         color: "#007A89",
         icon: "members",
-    },
-    {
-        label: "Renewals",
-        value: 118,
-        percentage: 85,
-        color: "#0755D7",
-        icon: "renewal",
     },
 ];
 export const recentCheckIns = [

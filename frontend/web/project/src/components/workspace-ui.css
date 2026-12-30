@@ -117,7 +117,7 @@
   padding: 3px 8px;
   border-radius: 999px;
   background: var(--color-primary-light);
-  border: 1px solid #c7dbff;
+  border: 1px solid var(--accent-border);
 }
 
 /* ─── Summary KPI Row ────────────────────────────────────────────────────── */
@@ -218,8 +218,10 @@
   pointer-events: none;
 }
 
-.gym-app .ws-search-field input {
-  padding-left: 38px;
+.ws-search-field > input[type="search"] {
+  min-width: 0;
+  /* Keep the icon gutter even when module styles reset input padding. */
+  padding-left: 38px !important;
 }
 
 .ws-toolbar select {

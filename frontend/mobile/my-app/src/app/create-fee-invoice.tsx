@@ -1,18 +1,93 @@
-import { studentGrades } from '@/api/students';
-import { getProfileSnapshot } from '@/components/school/profile-store';
-import { Select } from '@/components/workspace-ui';
-import { Text, TextInput } from '@/components/responsive-text';
-import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { useRef, useState } from 'react';
+import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
-import { useStudents } from '../components/school/students-store';
-import { generateFeeInvoice } from '../components/alerts-store';
+import { save } from '@/api/workspace';
+import { Text } from '@/components/responsive-text';
+import { WorkspacePage, Select, ui } from '@/components/workspace-ui';
+
 export default function CreateFeeInvoice() {
-  const [grade,setGrade]=useState('');
-  const [section,setSection]=useState('');
-  const students=useStudents();const [studentId,setStudent]=useState(''),[parent,setParent]=useState(''),[contact,setContact]=useState(''),[amount,setAmount]=useState(''),[due,setDue]=useState(''),[notice,setNotice]=useState('');
-  const filteredStudents=students.filter(s=>(!grade||s.grade===grade)&&(!section||s.section===section));
-  return <SafeAreaView style={s.safe}><KeyboardAvoidingView style={s.safe} behavior={Platform.OS==='ios'?'padding':'height'}><ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled"><Pressable accessibilityRole="link" onPress={()=>router.replace('/fee-management')}><Text style={s.link}>← Fee Management</Text></Pressable><Text style={s.title}>Generate Fee Invoice</Text><Text style={s.note}>Filter by class, section, and pending student to create a monthly fee invoice.</Text><Select label="Class" value={grade} options={[{value:'',label:'All classes'},...studentGrades.map(value=>({value,label:value}))]} onChange={value=>{setGrade(value);setStudent('');setParent('');setContact('');setAmount('');}}/><Select label="Section" value={section} options={[{value:'',label:'All sections'},{value:'A',label:'Section A'},{value:'B',label:'Section B'}]} onChange={value=>{setSection(value);setStudent('');setParent('');setContact('');setAmount('');}}/><Select label="Pending Student" value={studentId} options={filteredStudents.map(s=>({value:s.id,label:`${s.name} · ${s.id} (${s.status})`}))} onChange={value=>{setStudent(value);const st=students.find(item=>item.id===value);const details=getProfileSnapshot(value)?.student;setParent(details?.guardian||st?.guardianName||'');setContact(details?.email||details?.phone||st?.guardianPhone||'');setAmount(st?.monthlyFee?String(st.monthlyFee):'');}}/>{[{label:'Parent / Guardian Name',value:parent,set:setParent},{label:'Parent Email or Phone',value:contact,set:setContact},{label:'Fee Amount (PKR)',value:amount,set:setAmount},{label:'Due Date (YYYY-MM-DD)',value:due,set:setDue}].map(field=><View key={field.label} style={{gap:8}}><Text style={s.label}>{field.label}</Text><TextInput style={s.input} accessibilityLabel={field.label} value={field.value} onChangeText={field.set} autoCapitalize={field.label.includes('Email')?'none':'words'} keyboardType={field.label.includes('Amount')?'decimal-pad':'default'}/></View>)}<Pressable accessibilityRole="button" style={s.button} onPress={()=>{const error=generateFeeInvoice({studentId,studentName:students.find(st=>st.id===studentId)?.name||'',parent,contact,amount,due});setNotice(error||'Fee invoice generated. A pending parent notification is available in Alerts.');}}><Text style={{color:'white',fontWeight:'600'}}>Generate Invoice & Queue Notification</Text></Pressable>{!!notice&&<Text accessibilityLiveRegion="polite" style={s.note}>{notice}</Text>}<Pressable accessibilityRole="link" onPress={()=>router.push('/alerts')}><Text style={s.link}>View Alerts →</Text></Pressable></ScrollView></KeyboardAvoidingView></SafeAreaView>;
+  const [month, setMonth] = useState('');
+  const [year, setYear] = useState('');
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const lock = useRef(false);
+  async function generate() {
+    if (lock.current) return;
+    if (
+      !month ||
+      !/^\d{4}$/.test(year) ||
+      Number(year) < 2020 ||
+      Number(year) > 2100
+    ) {
+      setMessage('Choose a month and a year from 2020 to 2100.');
+      return;
+    }
+    lock.current = true;
+    setBusy(true);
+    setMessage('');
+    try {
+      const result = await save<{ created: number; skipped: number }>(
+        '/school/invoices/generate',
+        {
+          month: Number(month),
+          year: Number(year),
+        },
+      );
+      setMessage(
+        'Invoices created: ' +
+          result.created +
+          ' · Already invoiced: ' +
+          result.skipped,
+      );
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : 'Invoice generation failed.');
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+  return (
+    <WorkspacePage title="Create Fee Invoices">
+      <View style={ui.card}>
+        <Text>
+          Generate monthly invoices for all students in this workspace. Existing
+          invoices are skipped.
+        </Text>
+        <Select
+          required
+          label="Month"
+          value={month}
+          onChange={setMonth}
+          options={Array.from({ length: 12 }, (_, i) => ({
+            value: String(i + 1),
+            label: new Date(2025, i, 1).toLocaleDateString('en-US', {
+              month: 'long',
+            }),
+          }))}
+        />
+        <Select
+          required
+          label="Year"
+          value={year}
+          onChange={setYear}
+          options={Array.from({ length: 81 }, (_, index) => ({
+            label: String(2020 + index),
+            value: String(2020 + index),
+          }))}
+        />
+        <Pressable style={ui.button} disabled={busy} onPress={generate}>
+          <Text style={ui.white}>
+            {busy ? 'Generating…' : 'Generate for all students'}
+          </Text>
+        </Pressable>
+        <Text accessibilityLiveRegion="polite">{message}</Text>
+        <Pressable onPress={() => router.replace('/fee-management')}>
+          <Text>
+            View invoices <Ionicons name="chevron-forward" size={16} />
+          </Text>
+        </Pressable>
+      </View>
+    </WorkspacePage>
+  );
 }
-const s=StyleSheet.create({safe:{flex:1,backgroundColor:'#f7f9fc'},content:{padding:22,gap:20},title:{fontSize:24,fontWeight:'700',color:'#26354d'},note:{fontSize:12,color:'#77869d',lineHeight:18},label:{fontSize:13,fontWeight:'600',color:'#425570'},link:{color:'#0755d7',fontSize:13},option:{padding:13,borderWidth:1,borderColor:'#dce3ef',borderRadius:8,backgroundColor:'white',gap:4},input:{padding:14,borderWidth:1,borderColor:'#d4deed',borderRadius:8,backgroundColor:'white'},button:{padding:16,alignItems:'center',backgroundColor:'#0755d7',borderRadius:8}});

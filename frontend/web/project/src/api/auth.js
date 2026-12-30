@@ -191,3 +191,16 @@ export function getStoredSession() {
   }
 }
 
+export async function getProfile() {
+  return request('/auth/profile');
+}
+
+export async function updateProfile(input) {
+  const data = await request('/auth/profile', {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  });
+  const { user } = getStoredSession();
+  if (user) localStorage.setItem('crm_user', JSON.stringify({ ...user, name: data.name }));
+  return data;
+}

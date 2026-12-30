@@ -93,6 +93,7 @@ export default function Students() {
         tabs={[
           { id: '#students', href: '#students', label: 'Directory', icon: 'students' },
           { id: '#school-admission', href: '#school-admission', label: 'Add Student', icon: 'addPerson' },
+          { id: '#school-attendance', href: '#school-attendance', label: 'Attendance', icon: 'checkCircle' },
         ]}
         currentTab="#students"
         actions={
@@ -163,6 +164,7 @@ export default function Students() {
           >
             <option value="All">All statuses</option>
             <option value="Paid">Paid</option>
+            <option value="Partial">Partial</option>
             <option value="Pending">Pending</option>
             <option value="Overdue">Overdue</option>
           </select>

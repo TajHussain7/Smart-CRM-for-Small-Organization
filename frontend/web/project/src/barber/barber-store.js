@@ -20,7 +20,8 @@ export function setClientsFromAPI(clients = []) {
             name: c.name,
             phone: c.phone,
             email: c.email || '',
-            loyalty: true,
+            style: c.style || c.preferences?.[0],
+            loyalty: c.loyaltyMember,
             points: c.loyaltyPoints || 0,
             notes: c.notes || '',
             preferences: c.preferences || [],
@@ -82,7 +83,7 @@ export function clientStyle(client) { return client.style || client.notes || ser
 export function visitLabel(date) { return date ? new Date(date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'No visits yet'; }
 export function filterClients(clients, query, service) {
     const search = query.trim().toLowerCase();
-    return clients.filter(c => (service === 'all' || c.service === service) && `${c.name} ${c.phone} ${clientStyle(c)}`.toLowerCase().includes(search)).sort((a, b) => Number(!!b.lastVisit) - Number(!!a.lastVisit));
+    return clients.filter(c => (service === 'all' || c.style === service) && `${c.name} ${c.phone} ${clientStyle(c)}`.toLowerCase().includes(search)).sort((a, b) => Number(!!b.lastVisit) - Number(!!a.lastVisit));
 }
 function localDate() { const date = new Date(); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; }
 export function updateClient(id, input) {
