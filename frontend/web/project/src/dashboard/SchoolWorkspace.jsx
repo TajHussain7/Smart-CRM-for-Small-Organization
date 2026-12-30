@@ -482,6 +482,7 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
                   key={item.href}
                   href={item.href}
                   aria-label={item.label}
+                  title={sidebarCollapsed ? item.label : undefined}
                   aria-current={item.match(route) ? 'page' : undefined}
                   onClick={closeMenu}
                 >
@@ -515,34 +516,30 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
         </div>
       </aside>
 
+      <button
+        type="button"
+        className="g-menu"
+        aria-controls="workspace-sidebar"
+        aria-label={menu ? 'Close navigation' : 'Open navigation'}
+        aria-expanded={menu}
+        onClick={() => setMenu(open => !open)}
+      >
+        <Icon name={menu ? 'chevronLeft' : 'chevronRight'} size={18} />
+      </button>
+
+      <button
+        type="button"
+        className="sidebar-toggle"
+        aria-controls="workspace-sidebar"
+        aria-expanded={!sidebarCollapsed}
+        aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        onClick={() => setSidebarCollapsed(collapsed => !collapsed)}
+      >
+        <Icon name={sidebarCollapsed ? 'chevronRight' : 'chevronLeft'} size={20} />
+      </button>
+
       <div className="g-main">
-        <header className="g-topbar">
-          <button
-            type="button"
-            className="g-menu"
-            aria-label="Toggle navigation menu"
-            aria-expanded={menu}
-            onClick={() => setMenu(open => !open)}
-          >
-            <Icon name={menu ? 'chevronLeft' : 'chevronRight'} size={18} />
-          </button>
-
-          <button
-            type="button"
-            className="sidebar-toggle"
-            aria-controls="workspace-sidebar"
-            aria-expanded={!sidebarCollapsed}
-            aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            onClick={() => setSidebarCollapsed(collapsed => !collapsed)}
-          >
-            <Icon name={sidebarCollapsed ? 'chevronRight' : 'chevronLeft'} size={20} />
-          </button>
-          <div className="g-topbar-workspace">
-            <strong>{workspaceName}</strong>
-          </div>
-        </header>
-
         <main className="g-content">
           {route === '#school-dashboard' ? (
             <SchoolDashboard />

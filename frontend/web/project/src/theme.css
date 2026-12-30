@@ -146,8 +146,6 @@
 }
 
 @media (max-width: 580px) {
-  .g-topbar { gap: 8px; }
-  .g-topbar-workspace strong { overflow: hidden; text-overflow: ellipsis; }
 }
 
 :root[data-theme] {
@@ -169,13 +167,6 @@
   color: inherit;
 }
 
-.school-web .g-topbar {
-  background: var(--g-bg);
-  border-bottom: 0;
-  justify-content: flex-start;
-}
-
-.school-web .g-topbar-workspace strong,
 .school-web .ws-kpi-value:not(.danger) {
   color: var(--color-primary-dark);
 }
