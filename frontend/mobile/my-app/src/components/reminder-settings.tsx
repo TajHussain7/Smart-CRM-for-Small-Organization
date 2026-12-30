@@ -43,7 +43,7 @@ type Rule = {
 };
 type Settings = {
   settings: Record<Category, Rule>;
-  meta: { isOwner: boolean; organizationName: string; timezone: string };
+  meta: { isOwner: boolean; organizationName: string; provider: string; timezone: string };
 };
 const load = () => request<Settings>('/alerts/settings');
 const details: Record<
@@ -226,13 +226,19 @@ export function ReminderSettings({
   }
   async function commit() {
     if (blocked || !changed || custom) return;
-    const ok = await submit(
-      () => save('/alerts/settings', { [key]: draft }, 'PATCH'),
-      'Saved',
-    );
+    let changes = '';
+    const ok = await submit(async () => {
+      const result = await save<{ reconciled: { cancelled: number; rescheduled: number } }>(
+        '/alerts/settings', { [key]: draft }, 'PATCH',
+      );
+      const { cancelled, rescheduled } = result.reconciled;
+      if (cancelled || rescheduled) {
+        changes = ' Pending reminders: ' + rescheduled + ' rescheduled, ' + cancelled + ' cancelled.';
+      }
+    }, '');
     if (ok) {
       reset();
-      setNotice(info.title + ' reminders saved.');
+      setNotice(info.title + ' reminders saved.' + changes);
       setSelected(null);
       onSaved();
     }
@@ -390,6 +396,9 @@ export function ReminderSettings({
                       Workspace time zone · {data.meta.timezone}
                     </Text>
                   </View>
+                  <Text style={u.note}>
+                    WhatsApp mode · {data.meta.provider === 'whatsapp' ? 'Meta Cloud API' : 'Mock (test only)'}
+                  </Text>
                 </>
               ) : (
                 <>

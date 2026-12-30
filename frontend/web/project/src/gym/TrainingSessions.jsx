@@ -3,7 +3,6 @@ import { createSession, getSessions, updateSessionStatus } from '../api/gym.js'
 import { getStudents } from '../api/school.js'
 import { useStudents, setStudents } from '../dashboard/students-store'
 import { recordTraining } from '../training-store'
-import { queueAlert } from '../alerts-store'
 import Icon from '../components/Icon'
 import { SectionHeader, LoadingState, ErrorState, EmptyState, StatusText } from '../components/WorkspaceUI'
 import banner from './gym-training.jpg'
@@ -229,7 +228,6 @@ function TrainingForm() {
   const [memberships, setMemberships] = useState(loadMemberships)
   const [selectedPlan, setSelectedPlan] = useState(membershipPlans[0])
 
-  const [contact, setContact] = useState('')
   const [studentId, setStudentId] = useState('')
   const [trainer, setTrainer] = useState(trainers[0].id)
   const [date, setDate] = useState('')
@@ -320,16 +318,6 @@ function TrainingForm() {
         type,
       })
 
-      queueAlert({
-        module: 'gym',
-        eventId: `training:${activeKey}:${date}:${time}`,
-        type: 'Appointment Reminder',
-        recipient: student.name,
-        contact: student.guardianPhone || contact,
-        channel: 'WHATSAPP',
-        message: `${type} for ${student.name} on ${date} at ${time} with trainer ${trainerName}.`,
-      })
-
       setBooking({
         date,
         time,
@@ -396,7 +384,6 @@ function TrainingForm() {
                       value={studentId}
                       onChange={event => {
                         setStudentId(event.target.value)
-                        setContact('')
                         setError('')
                       }}
                     >
@@ -485,10 +472,10 @@ function TrainingForm() {
                   />
                 </label>
                 <label style={{ gridColumn: '1 / -1' }}>
-                  Student / Guardian Phone (for reminders)
+                  Guardian phone on file
                   <input
-                    value={contact || student?.guardianPhone || ''}
-                    onChange={e => setContact(e.target.value)}
+                    value={student?.guardianPhone || ''}
+                    readOnly
                     placeholder="03001234567"
                   />
                 </label>
@@ -561,7 +548,7 @@ function TrainingForm() {
               <p>Student: {booking.student}</p>
               <p>{booking.type} with {booking.trainer}</p>
               <p>{booking.date} at {booking.time}</p>
-              <p>Reminder queued in Alerts.</p>
+              <p>Check Alerts for scheduled reminders.</p>
             </section>
           )}
         </aside>

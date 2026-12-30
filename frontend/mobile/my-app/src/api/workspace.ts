@@ -52,6 +52,11 @@ type Dashboard = {
 };
 type Payment = { _id: string; amount: number; paidAt: string; method: string };
 type Alert = {
+  module: 'school' | 'gym' | 'barber';
+  scheduledFor?: string;
+  sentAt?: string;
+  lastError?: string;
+  retryCount: number;
   _id: string;
   type: string;
   recipient: string;
@@ -77,16 +82,16 @@ export const save = <T = unknown>(
 ) => request<T>(path, { method, body: JSON.stringify(body) });
 
 export async function alerts() {
-  const rows: Alert[] = [];
+  const rows = new Map<string, Alert>();
   let page = 1;
   while (true) {
     const result = await request<{
       data: Alert[];
       pagination: { totalPages: number };
     }>('/alerts?limit=50&page=' + page);
-    rows.push(...result.data);
+    for (const alert of result.data) rows.set(alert._id, alert);
     if (page >= result.pagination.totalPages || !result.data.length)
-      return rows;
+      return [...rows.values()];
     page++;
   }
 }

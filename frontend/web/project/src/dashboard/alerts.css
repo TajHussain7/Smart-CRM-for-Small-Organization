@@ -109,6 +109,7 @@
 }
 
 .al-body {
+  overflow-wrap: anywhere;
   flex: 1;
   min-width: 0;
 }
@@ -218,4 +219,27 @@
   .invoice-form {
     grid-template-columns: 1fr;
   }
+}
+
+.al-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.al-controls select {
+  border: 1px solid var(--g-border);
+  background: var(--g-surface);
+  color: var(--g-ink);
+  padding: 0 10px;
+  min-height: 42px;
+  border-radius: 9px;
+}
+.alerts-page .al-tabs {
+  flex-wrap: wrap;
+}
+.al-body > small {
+  display: block;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
 }

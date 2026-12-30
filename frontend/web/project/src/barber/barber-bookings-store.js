@@ -1,4 +1,3 @@
-import { queueAlert } from '../alerts-store';
 import { useSyncExternalStore } from 'react';
 import { getBarber, services } from './barber-store';
 export const barbers = ['Hamza Malik', 'Bilal Ahmed'];
@@ -46,8 +45,6 @@ export function bookAppointment(clientId, serviceId, date, time, barber = barber
         return 'Select a barber.';
     const id = `booking-${Date.now()}`;
     bookings = [...bookings, { id, clientId, serviceId, date, time, barber, status: 'Confirmed' }];
-    const client = getBarber().clients.find(c => c.id === clientId);
-    queueAlert({ module: 'barber', eventId: id, type: 'Appointment Reminder', recipient: client.name, contact: client.phone, channel: 'SMS', message: `${services.find(s => s.id === serviceId)?.name} appointment for ${client.name} on ${date} at ${timeLabel(time)} with barber ${barber}.` });
     listeners.forEach(l => l());
     return '';
 }
