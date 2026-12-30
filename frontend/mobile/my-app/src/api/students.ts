@@ -11,4 +11,3 @@ export const listStudents = () => request<StudentRecord[]>('/school/students');
 export const getStudent = (id: string) => request<StudentRecord>('/school/students/' + encodeURIComponent(id));
 export const createStudent = (input: StudentInput) => request<StudentRecord>('/school/students', { method: 'POST', body: JSON.stringify(input) });
 export const editStudent = (id: string, input: Partial<StudentInput>) => request<StudentRecord>('/school/students/' + encodeURIComponent(id), { method: 'PATCH', body: JSON.stringify(input) });
-export const deleteStudent = (id: string) => request<StudentRecord>('/school/students/' + encodeURIComponent(id), { method: 'DELETE' });

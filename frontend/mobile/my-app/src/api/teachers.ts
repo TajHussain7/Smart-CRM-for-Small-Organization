@@ -7,7 +7,6 @@ export const getTeachers = (search = '') => request<TeacherRecord[]>('/school/te
 export const getTeacher = (id: string) => request<TeacherRecord>('/school/teachers/' + encodeURIComponent(id));
 export const createTeacher = (input: TeacherInput) => request<TeacherRecord>('/school/teachers', { method: 'POST', body: JSON.stringify(input) });
 export const updateTeacher = (id: string, input: TeacherInput) => request<TeacherRecord>('/school/teachers/' + encodeURIComponent(id), { method: 'PATCH', body: JSON.stringify(input) });
-export const deleteTeacher = (id: string) => request<TeacherRecord>('/school/teachers/' + encodeURIComponent(id), { method: 'DELETE' });
 export const getSchedule = () => request<ScheduleRecord[]>('/school/schedule');
 export const getScheduleByClass = (classLevel: string, section: string) => request<ScheduleRecord[]>(`/school/schedule/class/${encodeURIComponent(classLevel)}/section/${encodeURIComponent(section)}`);
 export const createSchedule = (input: ScheduleInput) => request<ScheduleRecord>('/school/schedule', { method: 'POST', body: JSON.stringify(input) });

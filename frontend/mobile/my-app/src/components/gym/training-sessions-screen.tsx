@@ -161,7 +161,7 @@ export default function TrainingSessionsScreen() {
           <View style={s.card}>
             <Pressable onPress={() => router.push('/gym-members')}>
               <Text style={s.trainerName}>
-                Gym Members &amp; Renewal{' '}
+                Gym Members{' '}
                 <Ionicons name="chevron-forward" size={16} />
               </Text>
             </Pressable>

@@ -34,8 +34,7 @@ export default function AdmissionPage() {
   return (
     <WorkspacePage title="Student Admission">
       <Text style={ui.note}>
-        Admit a student for School and Gym facilities. Student ID is
-        auto-generated upon admission.
+        Admit a student for School and Gym facilities.
       </Text>
       <View style={ui.card}>
         <View style={{ gap: 8 }}>
@@ -57,7 +56,7 @@ export default function AdmissionPage() {
           required
           value={draft.grade}
           options={studentGrades.map((value) => ({ value, label: value }))}
-          onChange={(grade) => setDraft({ ...draft, grade })}
+          onChange={(grade) => setDraft({ ...draft, grade, customFee: undefined })}
         />
         <Select
           label="Section"
@@ -113,14 +112,18 @@ export default function AdmissionPage() {
           </Text>
           <TextInput
             accessibilityLabel="Monthly Tuition Fee"
-            style={[ui.input, { backgroundColor: '#eef3fa' }]}
-            value={fee ? String(fee.monthlyFee) : ''}
-            editable={false}
+            style={ui.input}
+            keyboardType="decimal-pad"
+            value={draft.customFee ?? (fee ? String(fee.monthlyFee) : '')}
+            editable={!!fee}
+            onChangeText={(customFee) => setDraft({ ...draft, customFee })}
             placeholder="Select a class to calculate fee"
           />
           {fee && (
             <Text style={ui.note}>
-              {draft.kinship
+              {draft.customFee !== undefined && Number(draft.customFee) !== fee.monthlyFee
+                ? `Custom monthly fee. Suggested fee: Rs. ${fee.monthlyFee.toLocaleString()}`
+                : draft.kinship
                 ? `Base: Rs. ${fee.tuition.toLocaleString()} · Discount (10%): -Rs. ${fee.discount.toLocaleString()} · Final: Rs. ${fee.monthlyFee.toLocaleString()}`
                 : `Tuition: Rs. ${fee.tuition.toLocaleString()} · Admission: Rs. ${fee.admission.toLocaleString()} · Term: Rs. ${fee.term.toLocaleString()} · Annual package: Rs. ${fee.total.toLocaleString()}`}
             </Text>
@@ -130,7 +133,7 @@ export default function AdmissionPage() {
             <Switch
               accessibilityLabel="Kinship / sibling discount"
               value={draft.kinship}
-              onValueChange={(kinship) => setDraft({ ...draft, kinship })}
+              onValueChange={(kinship) => setDraft({ ...draft, kinship, customFee: undefined })}
             />
           </View>
         </View>

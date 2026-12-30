@@ -1,3 +1,5 @@
+import { VisitActions } from './StudentVisits'
+import { barberTabs as BARBER_TABS } from './tabs'
 import { useState, useEffect, useCallback } from 'react'
 import { useBarber, setClientsFromAPI, setServicesFromAPI, services as workspaceServices, visitLabel } from './barber-store'
 import {
@@ -7,7 +9,6 @@ import {
   monthDays,
   timeSlots,
   timeLabel,
-  cancelBooking,
 } from './barber-bookings-store'
 import {
   getAppointments,
@@ -21,11 +22,7 @@ import {
 import Icon from '../components/Icon'
 import { SectionHeader, LoadingState, ErrorState, StatusText } from '../components/WorkspaceUI'
 
-const BARBER_TABS = [
-  { id: '#barber-clients', href: '#barber-clients', label: 'Clients', icon: 'people' },
-  { id: '#barber-appointments', href: '#barber-appointments', label: 'Appointments', icon: 'calendar' },
-  { id: '#barber-payments', href: '#barber-payments', label: 'Record Service', icon: 'wallet' },
-]
+
 
 // Booking dates are calendar dates in Pakistan, independent of the browser timezone.
 function pakistanDate(now, nextOpen = false) {
@@ -189,16 +186,19 @@ export default function BarberAppointments() {
     }
   }
 
-  async function handleCancel(id) {
+  async function changeStatus(id, next) {
+    if (loading) return
+    setLoading(true)
     try {
-      await updateAppointmentStatus(id, 'CANCELLED')
-      cancelBooking(id)
+      await updateAppointmentStatus(id, next)
       setIsError(false)
-      setNotice('Appointment cancelled.')
+      setNotice('Appointment updated.')
       await loadData()
     } catch (err) {
       setIsError(true)
-      setNotice(err.message || 'Failed to cancel appointment.')
+      setNotice(err.message || 'Unable to update appointment.')
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -315,7 +315,7 @@ export default function BarberAppointments() {
                 <h2>Daily Overview</h2>
               </div>
               <div className="ba-statuses">
-                {['Confirmed', 'Completed', 'Cancelled'].map(status => (
+                {['Confirmed', 'IN_PROGRESS', 'Completed', 'NO_SHOW', 'Cancelled'].map(status => (
                   <span className={`ba-status ${status.toLowerCase()}`} key={status}>
                     {daily.filter(b => b.status === status).length} {status}
                   </span>
@@ -405,11 +405,8 @@ export default function BarberAppointments() {
                   <small>{timeLabel(b.time)} · {b.serviceName || services.find(s => s.id === b.serviceId || s._id === b.serviceId)?.name || 'Service'}</small>
                 </span>
                 <StatusText status={b.status} />
-                {b.status !== 'Cancelled' && (
-                  <button type="button" className="ws-text-btn danger" onClick={() => handleCancel(b._id || b.id)}>
-                    Cancel
-                  </button>
-                )}
+                <VisitActions client status={b.status.toUpperCase()} busy={loading}
+                  change={next => changeStatus(b._id || b.id, next)} />
               </div>
             ))}
           </section>

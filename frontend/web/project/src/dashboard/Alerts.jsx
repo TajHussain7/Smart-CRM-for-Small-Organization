@@ -1,6 +1,5 @@
-import { useState, useEffect, useCallback } from 'react'
-import { useAlerts, setAlertsFromAPI } from '../alerts-store'
-import { getAlerts, markAlertRead as apiMarkRead, retryAlert as apiRetry } from '../api/alerts.js'
+import { useState, useEffect } from 'react'
+import { loadAlerts, markAlertRead, markAllAlertsRead, retryAlert } from '../api/alerts.js'
 import Icon from '../components/Icon'
 import { SectionHeader, LoadingState, ErrorState, EmptyState, StatusText } from '../components/WorkspaceUI'
 import './alerts.css'
@@ -15,91 +14,89 @@ function alertIconName(type) {
 }
 
 export default function Alerts({ module }) {
-  const entries = useAlerts()
-  const [status, setStatus] = useState('Pending')
+  const [result, setResult] = useState(null)
+  const [status, setStatus] = useState('All')
   const [type, setType] = useState('All Types')
   const [search, setSearch] = useState('')
+  const [scope, setScope] = useState('')
+  const [channel, setChannel] = useState('')
+  const [unreadOnly, setUnreadOnly] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
   const [busyId, setBusyId] = useState('')
+  const [reload, setReload] = useState(0)
+  const [limit, setLimit] = useState(30)
 
-  const refreshAlerts = useCallback(async () => {
+  function refreshAlerts() {
     setLoading(true)
     setError('')
-    try {
-      const res = await getAlerts(module ? { module } : {})
-      const list = Array.isArray(res) ? res : res.data || []
-      setAlertsFromAPI(list)
-    } catch (err) {
-      setError(err.message || 'Unable to load alerts.')
-    } finally {
-      setLoading(false)
-    }
-  }, [module])
+    setReload(n => n + 1)
+  }
 
   useEffect(() => {
-    let mounted = true
-    getAlerts(module ? { module } : {})
-      .then(res => {
-        if (!mounted) return
-        const list = Array.isArray(res) ? res : res.data || []
-        setAlertsFromAPI(list)
-        setError('')
+    let active = true
+    loadAlerts(module)
+      .then(data => {
+        if (active) setResult(data)
       })
       .catch(err => {
-        if (mounted) setError(err.message || 'Unable to load alerts.')
+        if (active) setError(err.message || 'Unable to load alerts.')
       })
       .finally(() => {
-        if (mounted) setLoading(false)
+        if (active) setLoading(false)
       })
-    return () => { mounted = false }
-  }, [module])
+    return () => { active = false }
+  }, [module, reload])
 
-  async function handleMarkRead(id) {
+  async function perform(id, action) {
+    if (busyId || loading) return
     setBusyId(id)
+    setNotice('')
     try {
-      await apiMarkRead(id)
-      await refreshAlerts()
+      if (action === 'retry') {
+        const updated = await retryAlert(id)
+        setNotice(updated.status === 'FAILED'
+          ? 'Retry failed. Check the alert details.'
+          : 'Retry status: ' + updated.status)
+      } else if (action === 'all') {
+        await markAllAlertsRead()
+        setNotice('All workspace alerts marked as read.')
+      } else {
+        await markAlertRead(id)
+        setNotice('Alert marked as read.')
+      }
     } catch (err) {
-      setError(err.message || 'Failed to mark alert as read.')
+      setNotice(err.message || 'Unable to update alert.')
     } finally {
       setBusyId('')
+      refreshAlerts()
     }
   }
 
-  async function handleRetry(id) {
-    setBusyId(id)
-    try {
-      await apiRetry(id)
-      await refreshAlerts()
-    } catch (err) {
-      setError(err.message || 'Failed to retry alert.')
-    } finally {
-      setBusyId('')
-    }
-  }
+  const entries = result?.items ?? []
+  const sentCount = entries.filter(e => (e.status || '').toUpperCase() === 'SENT').length
+  const pendingCount = entries.filter(e => (e.status || '').toUpperCase() === 'PENDING').length
+  const failedCount = entries.filter(e => (e.status || '').toUpperCase() === 'FAILED').length
 
-  const filteredByModule = module ? entries.filter(e => e.module === module) : entries
-  const sentCount = filteredByModule.filter(e => (e.status || '').toUpperCase() === 'SENT').length
-  const pendingCount = filteredByModule.filter(e => (e.status || '').toUpperCase() === 'PENDING').length
-  const failedCount = filteredByModule.filter(e => (e.status || '').toUpperCase() === 'FAILED').length
-
-  const visible = filteredByModule.filter(e => {
+  const visible = entries.filter(e => {
     const normStatus = (e.status || '').toUpperCase()
-    const matchesStatus = normStatus === status.toUpperCase()
+    const matchesStatus = status === 'All' || normStatus === status.toUpperCase()
     const matchesType = type === 'All Types' || e.type === type
     const query = search.trim().toLowerCase()
-    const matchesSearch = !query || `${e.recipient} ${e.message} ${e.contact} ${e.module}`.toLowerCase().includes(query)
-    return matchesStatus && matchesType && matchesSearch
+    const matchesSearch = !query || `${e.recipient} ${e.message} ${e.contact} ${e.module} ${e.channel} ${e.type}`.toLowerCase().includes(query)
+    return matchesStatus && matchesType && matchesSearch &&
+      (!unreadOnly || !e.read) && (!scope || e.module === scope) &&
+      (!channel || e.channel === channel)
   })
 
   return (
     <div className="ws-section alerts-page">
       <SectionHeader
         title="Workspace Alerts"
-        subtitle="Track pending, delivered, and failed notifications across all services."
+        subtitle="Track notification status across your workspace. Sent does not confirm receipt."
         actions={
-          <button type="button" className="g-button secondary" disabled={loading} onClick={refreshAlerts}>
+          <button type="button" className="g-button secondary" disabled={loading || !!busyId} onClick={() => { setNotice(''); refreshAlerts() }}>
             <Icon name="refresh" size={16} />
             <span>{loading ? 'Refreshing…' : 'Refresh'}</span>
           </button>
@@ -112,27 +109,53 @@ export default function Alerts({ module }) {
             <span className="ws-kpi-label">Pending Queue</span>
             <Icon name="clock" size={18} />
           </div>
-          <strong className="ws-kpi-value">{pendingCount}</strong>
+          <strong className="ws-kpi-value">{result && !error ? pendingCount : '—'}</strong>
         </article>
         <article className="ws-kpi-card">
           <div className="ws-kpi-top">
-            <span className="ws-kpi-label">Delivered</span>
+            <span className="ws-kpi-label">Sent</span>
             <Icon name="checkCircle" size={18} />
           </div>
-          <strong className="ws-kpi-value">{sentCount}</strong>
+          <strong className="ws-kpi-value">{result && !error ? sentCount : '—'}</strong>
         </article>
         <article className="ws-kpi-card">
           <div className="ws-kpi-top">
             <span className="ws-kpi-label">Failed</span>
             <Icon name="alertCircle" size={18} />
           </div>
-          <strong className={`ws-kpi-value${failedCount > 0 ? ' danger' : ''}`}>{failedCount}</strong>
+          <strong className={`ws-kpi-value${failedCount > 0 ? ' danger' : ''}`}>{result && !error ? failedCount : '—'}</strong>
         </article>
       </div>
 
+      <div className="al-controls">
+        <button className={'g-button' + (unreadOnly ? '' : ' secondary')}
+          aria-pressed={unreadOnly} onClick={() => setUnreadOnly(value => !value)}>
+          Unread ({result?.count ?? '—'})
+        </button>
+        {!module && (
+          <select aria-label="Module" value={scope} onChange={e => setScope(e.target.value)}>
+            <option value="">All modules</option>
+            <option value="school">School</option>
+            <option value="gym">Gym</option>
+            <option value="barber">Barber</option>
+          </select>
+        )}
+        <select aria-label="Channel" value={channel} onChange={e => setChannel(e.target.value)}>
+          <option value="">All channels</option>
+          <option value="EMAIL">Email</option>
+          <option value="WHATSAPP">WhatsApp</option>
+          <option value="SMS">SMS</option>
+        </select>
+        {!module && (
+          <button className="g-button secondary" disabled={!result?.count || !!busyId || loading || !!error}
+            onClick={() => perform('all', 'all')}>Mark all workspace alerts as read</button>
+        )}
+        <a className="g-button secondary" href="#school-notification-settings">Notification settings</a>
+      </div>
+      {notice && <p role="status">{notice}</p>}
       <div className="al-toolbar">
         <div className="al-tabs" role="tablist" aria-label="Alert delivery status">
-          {['Pending', 'Sent', 'Failed'].map(tab => (
+          {['All', 'Pending', 'Processing', 'Sent', 'Failed', 'Cancelled'].map(tab => (
             <button
               type="button"
               key={tab}
@@ -178,14 +201,14 @@ export default function Alerts({ module }) {
       ) : visible.length === 0 ? (
         <EmptyState
           icon="alerts"
-          title={`No ${status.toLowerCase()} alerts`}
+          title="No matching alerts"
           description="Try switching tabs or adjusting your search query."
         />
       ) : (
         <div className="al-list">
-          {visible.map(entry => {
+          {visible.slice(0, limit).map(entry => {
             const id = entry._id || entry.id
-            const upperStatus = (entry.status || 'PENDING').toUpperCase()
+            const upperStatus = entry.status
             return (
               <article className={`al-card${entry.read ? ' read' : ''}`} key={id}>
                 <span className="al-icon">
@@ -198,6 +221,12 @@ export default function Alerts({ module }) {
                   </div>
                   <p>{entry.message}</p>
                   <small>To: {entry.recipient} · {entry.contact}</small>
+                  {entry.scheduledFor && upperStatus === 'PENDING' && (
+                    <small>Scheduled: {new Date(entry.scheduledFor).toLocaleString()}</small>
+                  )}
+                  {entry.sentAt && <small>Sent: {new Date(entry.sentAt).toLocaleString()}</small>}
+                  {entry.retryCount > 0 && <small>Retries: {entry.retryCount}</small>}
+                  {entry.lastError && upperStatus !== 'SENT' && <small>{entry.lastError}</small>}
                   <div className="al-meta">
                     <StatusText status={upperStatus} />
                     <span>{(entry.module || 'school').toUpperCase()}</span>
@@ -205,16 +234,16 @@ export default function Alerts({ module }) {
                     {upperStatus === 'FAILED' && (
                       <button
                         type="button"
-                        disabled={busyId === id}
-                        onClick={() => handleRetry(id)}
+                        disabled={!!busyId}
+                        onClick={() => perform(id, 'retry')}
                       >
                         Retry
                       </button>
                     )}
                     <button
                       type="button"
-                      onClick={() => handleMarkRead(id)}
-                      disabled={entry.read || busyId === id}
+                      onClick={() => perform(id, 'read')}
+                      disabled={entry.read || !!busyId}
                     >
                       {entry.read ? 'Read' : 'Mark read'}
                     </button>
@@ -223,6 +252,9 @@ export default function Alerts({ module }) {
               </article>
             )
           })}
+          {visible.length > limit && (
+            <button className="g-button secondary" onClick={() => setLimit(n => n + 30)}>Show more alerts</button>
+          )}
         </div>
       )}
     </div>

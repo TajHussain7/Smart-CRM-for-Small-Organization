@@ -17,6 +17,22 @@ export async function getAlerts(params = {}) {
   return request(`/alerts${qs ? `?${qs}` : ''}`);
 }
 
+export async function loadAlerts(module) {
+  const rows = new Map();
+  let page = 1;
+  while (true) {
+    const result = await getAlerts({ module, page, limit: 50 });
+    for (const alert of result.data) rows.set(alert._id, alert);
+    if (page >= result.pagination.totalPages || !result.data.length) break;
+    page++;
+  }
+  const items = [...rows.values()];
+  const count = module
+    ? items.filter(item => !item.read).length
+    : (await getUnreadCount()).count;
+  return { items, count };
+}
+
 export async function getUnreadCount() {
   return request('/alerts/unread-count');
 }

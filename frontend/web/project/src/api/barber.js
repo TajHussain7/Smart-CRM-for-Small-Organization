@@ -92,13 +92,17 @@ export async function updateAppointmentStatus(id, status) {
   });
 }
 
-// ─── Payments ──────────────────────────────────────────────────────────────
-export async function recordPayment(data) {
-  return request('/barber/payments', {
-    method: 'POST',
-    body: JSON.stringify(data),
-  });
-}
+const visitsPath = '/school/barber/appointments'
+export const listVisits = () => request(visitsPath)
+export const getVisit = id => request(visitsPath + '/' + encodeURIComponent(id))
+export const createVisit = data => request(visitsPath, {
+  method: 'POST',
+  body: JSON.stringify(data),
+})
+export const setVisitStatus = (id, status) => request(visitsPath + '/' + encodeURIComponent(id) + '/status', {
+  method: 'PATCH',
+  body: JSON.stringify({ status }),
+})
 
 // ─── Reports ───────────────────────────────────────────────────────────────
 export async function getBarberReports(today = new Date()) {

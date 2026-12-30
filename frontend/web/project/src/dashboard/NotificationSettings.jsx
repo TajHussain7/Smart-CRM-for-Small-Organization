@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
 import {
   getNotificationSettings,
   updateNotificationSettings,
@@ -18,12 +18,13 @@ function parseNumberList(raw, { min, max, label }) {
   const parts = cleaned
     .split(',')
     .map(p => p.trim())
-    .filter(Boolean)
 
+
+  if (parts.length > 10) return { error: label + ' allows up to 10 timings.' }
   const values = []
   for (const part of parts) {
     const n = Number(part)
-    if (!Number.isInteger(n) || n < min || n > max) {
+    if (!/^\d+$/.test(part) || !Number.isInteger(n) || n < min || n > max) {
       return {
         error: `${label} must be comma-separated whole numbers between ${min} and ${max}.`,
       }
@@ -34,25 +35,16 @@ function parseNumberList(raw, { min, max, label }) {
   return { values: Array.from(new Set(values)).sort((a, b) => b - a) }
 }
 
-const DEFAULT_DRAFT = {
-  attendance: { whatsappEnabled: true, emailEnabled: true, delayMinutes: 5 },
-  fees: {
-    whatsappEnabled: true,
-    emailEnabled: true,
-    daysBeforeText: '3, 1',
-    overdueEnabled: true,
-  },
-  membership: {
-    whatsappEnabled: true,
-    emailEnabled: true,
-    daysBeforeText: '7, 1',
-    expiredEnabled: true,
-  },
-  appointments: {
-    whatsappEnabled: true,
-    emailEnabled: true,
-    hoursBeforeText: '24, 2',
-  },
+function changedFields(saved, next) {
+  const patch = {}
+  for (const [section, fields] of Object.entries(next)) {
+    for (const [field, value] of Object.entries(fields)) {
+      if (JSON.stringify(value) === JSON.stringify(saved[section][field])) continue
+      patch[section] ??= {}
+      patch[section][field] = value
+    }
+  }
+  return patch
 }
 
 function toDraft(settings) {
@@ -83,51 +75,35 @@ function toDraft(settings) {
 }
 
 export default function NotificationSettings() {
-  const [draft, setDraft] = useState(DEFAULT_DRAFT)
-  const [meta, setMeta] = useState({
-    isOwner: true,
-    organizationName: '',
-    timezone: 'Asia/Karachi',
-    defaultCountryCode: '92',
-    provider: 'mock',
-  })
+  const [saved, setSaved] = useState(null)
+  const [draft, setDraft] = useState(null)
+  const [meta, setMeta] = useState(null)
+  const [version, setVersion] = useState(0)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
-  const loadSettings = useCallback(async () => {
+  function loadSettings() {
     setLoading(true)
+    setNotice('')
     setError('')
-    try {
-      const res = await getNotificationSettings()
-      const payload = res?.data || res
-      if (payload?.settings) {
-        setDraft(toDraft(payload.settings))
-      }
-      if (payload?.meta) {
-        setMeta(payload.meta)
-      }
-    } catch (err) {
-      setError(err.message || 'Unable to load notification settings.')
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+    setSaved(null)
+    setVersion(n => n + 1)
+  }
+
+  function applySettings(data) {
+    if (!data?.meta || !data.settings) throw new Error('Notification settings unavailable.')
+    setSaved(data.settings)
+    setDraft(toDraft(data.settings))
+    setMeta(data.meta)
+  }
 
   useEffect(() => {
     let active = true
     getNotificationSettings()
-      .then(res => {
-        if (!active) return
-        const payload = res?.data || res
-        if (payload?.settings) {
-          setDraft(toDraft(payload.settings))
-        }
-        if (payload?.meta) {
-          setMeta(payload.meta)
-        }
-        setError('')
+      .then(data => {
+        if (active) applySettings(data)
       })
       .catch(err => {
         if (active) setError(err.message || 'Unable to load notification settings.')
@@ -136,7 +112,7 @@ export default function NotificationSettings() {
         if (active) setLoading(false)
       })
     return () => { active = false }
-  }, [])
+  }, [version])
 
   function updateSection(section, key, value) {
     setNotice('')
@@ -148,13 +124,13 @@ export default function NotificationSettings() {
 
   async function handleSave(e) {
     e.preventDefault()
-    if (!meta.isOwner) return
+    if (!meta.isOwner || saving) return
 
     setError('')
     setNotice('')
 
     const delayMinutes = Number(draft.attendance.delayMinutes)
-    if (!Number.isInteger(delayMinutes) || delayMinutes < 0 || delayMinutes > 1440) {
+    if (draft.attendance.delayMinutes === '' || !Number.isInteger(delayMinutes) || delayMinutes < 0 || delayMinutes > 1440) {
       setError('Absence delay must be a whole number between 0 and 1440 minutes.')
       return
     }
@@ -214,13 +190,15 @@ export default function NotificationSettings() {
       },
     }
 
+    const patch = changedFields(saved, payload)
+    if (!Object.keys(patch).length) {
+      setNotice('No changes to save.')
+      return
+    }
     setSaving(true)
     try {
-      const res = await updateNotificationSettings(payload)
-      const data = res?.data || res
-      if (data?.settings) {
-        setDraft(toDraft(data.settings))
-      }
+      const data = await updateNotificationSettings(patch)
+      applySettings(data)
       const cancelled = data?.reconciled?.cancelled ?? 0
       const rescheduled = data?.reconciled?.rescheduled ?? 0
       const extras = []
@@ -237,7 +215,7 @@ export default function NotificationSettings() {
 
   if (loading) return <LoadingState message="Loading notification settings…" />
 
-  if (error && !meta.organizationName) {
+  if (!saved) {
     return <ErrorState message={error} onRetry={loadSettings} />
   }
 
@@ -264,7 +242,7 @@ export default function NotificationSettings() {
         <span><strong>Organisation:</strong> {meta.organizationName || 'Smart CRM'}</span>
         <span><strong>Timezone:</strong> {meta.timezone}</span>
         <span><strong>Country code:</strong> +{meta.defaultCountryCode}</span>
-        <span><strong>WhatsApp mode:</strong> {meta.provider === 'whatsapp' ? 'Meta Cloud API' : 'Mock (safe test)'}</span>
+        <span><strong>WhatsApp mode:</strong> {meta.provider === 'whatsapp' ? 'Meta Cloud API' : 'Test mode (no WhatsApp messages sent)'}</span>
       </div>
 
       {readOnly && (
@@ -290,7 +268,7 @@ export default function NotificationSettings() {
               <input
                 type="checkbox"
                 checked={draft.attendance.whatsappEnabled}
-                disabled={readOnly}
+                disabled={readOnly || saving}
                 onChange={e => updateSection('attendance', 'whatsappEnabled', e.target.checked)}
               />
               <span>WhatsApp</span>
@@ -299,7 +277,7 @@ export default function NotificationSettings() {
               <input
                 type="checkbox"
                 checked={draft.attendance.emailEnabled}
-                disabled={readOnly}
+                disabled={readOnly || saving}
                 onChange={e => updateSection('attendance', 'emailEnabled', e.target.checked)}
               />
               <span>Email</span>
@@ -311,9 +289,9 @@ export default function NotificationSettings() {
             <input
               id="ns-att-delay"
               type="number"
-              min={0}
+              required min={0}
               max={1440}
-              disabled={readOnly}
+              disabled={readOnly || saving}
               value={draft.attendance.delayMinutes}
               onChange={e => updateSection('attendance', 'delayMinutes', e.target.value)}
             />
@@ -335,7 +313,7 @@ export default function NotificationSettings() {
               <input
                 type="checkbox"
                 checked={draft.fees.whatsappEnabled}
-                disabled={readOnly}
+                disabled={readOnly || saving}
                 onChange={e => updateSection('fees', 'whatsappEnabled', e.target.checked)}
               />
               <span>WhatsApp</span>
@@ -344,7 +322,7 @@ export default function NotificationSettings() {
               <input
                 type="checkbox"
                 checked={draft.fees.emailEnabled}
-                disabled={readOnly}
+                disabled={readOnly || saving}
                 onChange={e => updateSection('fees', 'emailEnabled', e.target.checked)}
               />
               <span>Email</span>
@@ -356,19 +334,19 @@ export default function NotificationSettings() {
             <input
               id="ns-fee-days"
               type="text"
-              disabled={readOnly}
+              disabled={readOnly || saving}
               placeholder="e.g. 3, 1"
               value={draft.fees.daysBeforeText}
               onChange={e => updateSection('fees', 'daysBeforeText', e.target.value)}
             />
-            <small>Comma-separated days (default: 3, 1).</small>
+            <small>Up to 10 days from 0 to 60, separated by commas. Use 0 for the due date.</small>
           </div>
 
           <label className="ns-toggle">
             <input
               type="checkbox"
               checked={draft.fees.overdueEnabled}
-              disabled={readOnly}
+              disabled={readOnly || saving}
               onChange={e => updateSection('fees', 'overdueEnabled', e.target.checked)}
             />
             <span>Send overdue fee reminders</span>
@@ -378,7 +356,7 @@ export default function NotificationSettings() {
         <section className="g-panel ns-card">
           <div className="ns-card-head">
             <div>
-              <h3>Membership Renewals</h3>
+              <h3>Membership Expiry Reminders</h3>
               <p>Notify gym members before and after their plan expires.</p>
             </div>
             <Icon name="gym" size={18} />
@@ -389,7 +367,7 @@ export default function NotificationSettings() {
               <input
                 type="checkbox"
                 checked={draft.membership.whatsappEnabled}
-                disabled={readOnly}
+                disabled={readOnly || saving}
                 onChange={e => updateSection('membership', 'whatsappEnabled', e.target.checked)}
               />
               <span>WhatsApp</span>
@@ -398,7 +376,7 @@ export default function NotificationSettings() {
               <input
                 type="checkbox"
                 checked={draft.membership.emailEnabled}
-                disabled={readOnly}
+                disabled={readOnly || saving}
                 onChange={e => updateSection('membership', 'emailEnabled', e.target.checked)}
               />
               <span>Email</span>
@@ -410,19 +388,19 @@ export default function NotificationSettings() {
             <input
               id="ns-mem-days"
               type="text"
-              disabled={readOnly}
+              disabled={readOnly || saving}
               placeholder="e.g. 7, 1"
               value={draft.membership.daysBeforeText}
               onChange={e => updateSection('membership', 'daysBeforeText', e.target.value)}
             />
-            <small>Comma-separated days (default: 7, 1).</small>
+            <small>Up to 10 days from 0 to 90, separated by commas. Use 0 for the expiry date.</small>
           </div>
 
           <label className="ns-toggle">
             <input
               type="checkbox"
               checked={draft.membership.expiredEnabled}
-              disabled={readOnly}
+              disabled={readOnly || saving}
               onChange={e => updateSection('membership', 'expiredEnabled', e.target.checked)}
             />
             <span>Send expired membership reminders</span>
@@ -443,7 +421,7 @@ export default function NotificationSettings() {
               <input
                 type="checkbox"
                 checked={draft.appointments.whatsappEnabled}
-                disabled={readOnly}
+                disabled={readOnly || saving}
                 onChange={e => updateSection('appointments', 'whatsappEnabled', e.target.checked)}
               />
               <span>WhatsApp</span>
@@ -452,7 +430,7 @@ export default function NotificationSettings() {
               <input
                 type="checkbox"
                 checked={draft.appointments.emailEnabled}
-                disabled={readOnly}
+                disabled={readOnly || saving}
                 onChange={e => updateSection('appointments', 'emailEnabled', e.target.checked)}
               />
               <span>Email</span>
@@ -464,12 +442,12 @@ export default function NotificationSettings() {
             <input
               id="ns-appt-hours"
               type="text"
-              disabled={readOnly}
+              disabled={readOnly || saving}
               placeholder="e.g. 24, 2"
               value={draft.appointments.hoursBeforeText}
               onChange={e => updateSection('appointments', 'hoursBeforeText', e.target.value)}
             />
-            <small>Comma-separated hours (default: 24, 2).</small>
+            <small>Up to 10 timings from 1 to 168 hours, separated by commas.</small>
           </div>
         </section>
       </div>

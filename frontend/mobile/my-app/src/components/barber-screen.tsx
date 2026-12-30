@@ -224,7 +224,7 @@ function Directory({ page, clientId }: { page: string; clientId?: string }) {
                 {person.style || person.preferences?.join(', ')}
               </Text>
               <Text>{person.notes}</Text>
-              <Text>{person.loyaltyPoints} loyalty points</Text>
+              <Text>{person.loyaltyMember ? person.loyaltyTier : 'Not enrolled'} · {person.loyaltyPoints} loyalty points</Text>
               <Pressable style={ui.button} onPress={() => setEditing(true)}>
                 <Text style={ui.white}>Edit Client</Text>
               </Pressable>
@@ -251,10 +251,8 @@ function Directory({ page, clientId }: { page: string; clientId?: string }) {
   );
 }
 function Appointments({
-  record,
   initial,
 }: {
-  record: boolean;
   initial?: string;
 }) {
   const { data, control, feedback, submit, saving, loading } =
@@ -315,21 +313,19 @@ function Appointments({
   }
   return (
     <WorkspacePage
-      title={record ? 'Record Service' : 'Book Appointments'}
+      title="Client appointments"
       control={control}
     >
       {feedback}
-      {!record && (
-        <View style={ui.card}>
+      <View style={ui.card}>
           <Pressable style={ui.input} onPress={() => go('student-visits')}>
             <Text>School facility · Student appointments</Text>
           </Pressable>
           <Pressable style={ui.input} onPress={() => go('services')}>
             <Text>Manage barber services</Text>
           </Pressable>
-        </View>
-      )}
-      {!record && data && (
+      </View>
+      {data && (
         <View style={ui.card}>
           <Select
             label="Client"
@@ -396,12 +392,6 @@ function Appointments({
           </Pressable>
         </View>
       )}
-      {record && (
-        <Text style={ui.note}>
-          Completing a service updates appointment status only. Payments are not
-          recorded here.
-        </Text>
-      )}
       <Text style={ui.title}>Appointments</Text>
       {data?.visits.length === 0 && <Text>No appointments yet.</Text>}
       {data?.visits.map((b) => (
@@ -450,6 +440,6 @@ export default function BarberScreen({
   if (page === 'services') return <ManageServices />;
   if (page === 'student-visits') return <StudentBookings />;
   if (page === 'appointments' || page === 'payments')
-    return <Appointments record={page === 'payments'} initial={clientId} />;
+    return <Appointments initial={clientId} />;
   return <Directory page={page} clientId={clientId} />;
 }

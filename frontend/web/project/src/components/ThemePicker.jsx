@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 const storageKey = 'smart-crm-theme'
-const themes = ['Blue', 'Teal', 'Violet']
+const themes = ['Blue', 'Teal', 'Violet', 'Rose', 'Forest', 'Copper', 'Indigo', 'Slate']
 
 function readTheme() {
   try {
@@ -30,14 +30,28 @@ export default function ThemePicker() {
   }
 
   return (
-    <label className="crm-theme" title="Change theme">
-      <span aria-hidden="true" />
-      <select aria-label="Color theme" value={theme} onChange={changeTheme}>
-        {themes.map(name => <option key={name}>{name}</option>)}
-      </select>
-      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-        <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      </svg>
-    </label>
+    <div className="crm-palette" role="radiogroup" aria-labelledby="theme-title">
+      {themes.map(name => (
+        <label key={name} data-swatch={name}>
+          <input
+            type="radio"
+            name="crm-theme"
+            value={name}
+            checked={theme === name}
+            onChange={changeTheme}
+          />
+          <span className="palette-chip">
+            <span className="palette-dot" aria-hidden="true">
+              {theme === name && (
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                  <path d="m3 8 3 3 7-7" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              )}
+            </span>
+            {name}
+          </span>
+        </label>
+      ))}
+    </div>
   )
 }

@@ -27,12 +27,11 @@ const plans = [
 
 export default function Members() {
   const { data, submit, feedback, control, saving, loading } = useLive(members);
-  const [selected, setSelected] = useState('');
+  const [registering, setRegistering] = useState(false);
   const [query, setQuery] = useState('');
   const [plan, setPlan] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
-  const person = data?.find((m) => m._id === selected);
   const rows = data?.filter((m) =>
     [m.name, m.phone, m.membershipId]
       .join(' ')
@@ -42,18 +41,15 @@ export default function Members() {
   async function confirm() {
     if (!plan) return;
     const ok = await submit(
-      () =>
-        person
-          ? save('/gym/members/' + person._id + '/renew', { plan }, 'PATCH')
-          : save('/gym/members', {
-              name: name.trim(),
-              phone: phone.trim(),
-              plan,
-            }),
-      person ? 'Membership renewed.' : 'Member registered.',
+      () => save('/gym/members', {
+        name: name.trim(),
+        phone: phone.trim(),
+        plan,
+      }),
+      'Member registered.',
     );
     if (ok) {
-      setSelected('');
+      setRegistering(false);
       setPlan('');
       setName('');
       setPhone('');
@@ -73,13 +69,13 @@ export default function Members() {
       <Pressable
         style={ui.button}
         onPress={() => {
-          setSelected(selected === 'new' ? '' : 'new');
+          setRegistering(open => !open);
           setPlan('');
         }}
       >
-        <Text style={ui.white}>{selected === 'new' ? 'Close registration' : 'Register Member'}</Text>
+        <Text style={ui.white}>{registering ? 'Close registration' : 'Register Member'}</Text>
       </Pressable>
-      {selected === 'new' && (
+      {registering && (
         <View style={ui.card}>
           <TextInput
             style={ui.input}
@@ -138,41 +134,6 @@ export default function Members() {
           }>
             <Text>View profile</Text>
           </Pressable>
-          {selected === m._id ? (
-            <>
-              <Select
-                label="Renewal plan"
-                value={plan}
-                options={plans}
-                onChange={setPlan}
-              />
-              <Pressable
-                style={ui.button}
-                disabled={saving || loading || !plan}
-                onPress={confirm}
-              >
-                <Text style={ui.white}>Confirm Renewal</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                style={[ui.input, { alignItems: 'center' }]}
-                disabled={saving}
-                onPress={() => setSelected('')}
-              >
-                <Text>Cancel renewal</Text>
-              </Pressable>
-            </>
-          ) : (
-            <Pressable
-              style={ui.button}
-              onPress={() => {
-                setSelected(m._id);
-                setPlan(m.plan);
-              }}
-            >
-              <Text style={ui.white}>Renew Membership</Text>
-            </Pressable>
-          )}
         </RecordCard>
       ))}
     </WorkspacePage>

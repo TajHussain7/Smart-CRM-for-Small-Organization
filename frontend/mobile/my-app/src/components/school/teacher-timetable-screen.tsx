@@ -5,7 +5,6 @@ import {
   getSchedule,
   getScheduleByClass,
   createSchedule,
-  deleteTeacher,
 } from '@/api/teachers';
 import { classLevels, studentGrades, studentClassLevel } from '@/api/students';
 import { Select } from '@/components/workspace-ui';
@@ -76,7 +75,6 @@ export default function TeacherTimetableScreen({
   const currentLoad = useRef(0);
   const [classFilter, setClassFilter] = useState('');
   const [sectionFilter, setSectionFilter] = useState('A');
-  const [confirmDelete, setConfirmDelete] = useState(false);
   useFocusEffect(
     useCallback(() => {
       currentLoad.current = reload;
@@ -236,57 +234,6 @@ export default function TeacherTimetableScreen({
                 onSaved={() => setReload((value) => value + 1)}
               />
             </View>
-            <Pressable
-              style={[s.button, { flex: 1 }]}
-              disabled={saving}
-              onPress={() => {
-                setError('');
-                setConfirmDelete(true);
-              }}
-            >
-              <Text style={s.buttonText}>Delete Teacher</Text>
-            </Pressable>
-          </View>
-        )}
-        {confirmDelete && teacher && (
-          <View>
-            <Text style={s.caption}>
-              Delete {teacher.name}? Existing schedule entries will remain
-              without this teacher.
-            </Text>
-            <Pressable
-              style={s.button}
-              disabled={saving}
-              onPress={async () => {
-                setSaving(true);
-                setError('');
-                try {
-                  await deleteTeacher(teacher._id);
-                  setConfirmDelete(false);
-                  setSelected('');
-                  setNotice('Teacher deleted.');
-                  setReload((value) => value + 1);
-                } catch (error) {
-                  setError(
-                    error instanceof Error
-                      ? error.message
-                      : 'Unable to delete teacher.',
-                  );
-                } finally {
-                  setSaving(false);
-                }
-              }}
-            >
-              <Text style={s.buttonText}>
-                {saving ? 'Deleting...' : 'Confirm Delete'}
-              </Text>
-            </Pressable>
-            <Pressable
-              disabled={saving}
-              onPress={() => setConfirmDelete(false)}
-            >
-              <Text style={s.caption}>Cancel</Text>
-            </Pressable>
           </View>
         )}
         <Select
@@ -533,7 +480,6 @@ export default function TeacherTimetableScreen({
                     key={item.id}
                     onPress={() => {
                       setSelected(item.id);
-                      setConfirmDelete(false);
                       setNotice('');
                       setModal(null);
                     }}

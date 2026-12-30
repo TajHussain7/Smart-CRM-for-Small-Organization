@@ -1,0 +1,70 @@
+.attendance-page .attendance-filters,
+.attendance-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+  gap: 14px;
+}
+.attendance-filters label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 0;
+}
+.attendance-filters :is(select, input) {
+  width: 100%;
+  min-width: 0;
+  padding: 0 10px;
+  height: 44px;
+  border: 1px solid var(--g-border);
+  border-radius: 9px;
+  background: var(--g-surface);
+  color: var(--g-ink);
+  font: inherit;
+  font-weight: 400;
+}
+.attendance-summary { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.attendance-summary .g-panel { padding: 16px; }
+.attendance-summary strong { display: block; font-size: 22px; color: var(--g-blue); }
+.attendance-summary span, .attendance-row span, .attendance-row small {
+  display: block;
+  font-size: 13px;
+  color: var(--g-muted);
+}
+.attendance-actions, .attendance-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding-block: 14px;
+}
+.attendance-page .attendance-actions h2 { margin: 0 auto 0 0; font-size: 18px; }
+.attendance-row { border-top: 1px solid var(--g-border); }
+.attendance-row > div:first-child { flex: 1 1 165px; overflow-wrap: anywhere; }
+.attendance-row [role="group"] {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.attendance-row button {
+  min-height: 42px;
+  padding: 0 12px;
+  background: var(--g-surface);
+  border: 1px solid var(--g-border);
+  border-radius: 8px;
+  color: var(--g-ink);
+  cursor: pointer;
+  font: inherit;
+}
+.attendance-row button:hover { border-color: var(--g-blue); }
+.attendance-row button[aria-pressed="true"] {
+  color: white;
+  background: var(--g-blue);
+  border-color: var(--g-blue);
+}
+.attendance-page [role="alert"] { color: #a32933; }
+@media (max-width: 760px) {
+  .attendance-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .attendance-summary .g-panel:first-child { grid-column: 1 / -1; }
+  .attendance-row [role="group"] { width: 100%; grid-template-columns: repeat(2, 1fr); }
+}

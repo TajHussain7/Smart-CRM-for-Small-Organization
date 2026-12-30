@@ -3,17 +3,16 @@ import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { request } from '@/api/client';
 import { listStudents } from '@/api/students';
-import { save, staff, services, type Service, type Session } from '@/api/workspace';
+import { save, services, invoices, studentVisits, visitPath, visitTime, type Service } from '@/api/workspace';
 import { Action } from './api-actions';
 import { DateField } from './date-picker';
 import { useLive } from './live-data';
-import { displayDate, RecordCard } from './record-card';
+import { RecordCard } from './record-card';
 import { Text, TextInput } from './responsive-text';
 import { StatusActions } from './status-actions';
 import { Select, WorkspacePage, ui } from './workspace-ui';
 
 const servicePath = '/barber/services';
-const schoolPath = '/school/barber/appointments';
 const loadServices = () => services(false);
 
 function BackToBookings() {
@@ -112,10 +111,10 @@ export function VisitDetails({ path }: { path: string }) {
 }
 
 async function loadVisits() {
-  const [students, team, visits] = await Promise.all([
-    listStudents(), staff(), request<Session[]>(schoolPath),
+  const [students, bills, visits] = await Promise.all([
+    listStudents(), invoices(), studentVisits(),
   ]);
-  return { students, team, visits };
+  return { students, bills, visits };
 }
 
 export function StudentBookings() {
@@ -125,55 +124,81 @@ export function StudentBookings() {
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
   const [notes, setNotes] = useState('');
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState('');
   const busy = saving || loading;
+  const invoice = data?.bills.find(i => i.studentId?._id === studentId &&
+    i.year === Number(date.slice(0, 4)) && i.month === Number(date.slice(5, 7)));
+  const start = new Date(date + 'T' + time + ':00+05:00');
+  const conflict = data?.visits.some(v =>
+    ['CONFIRMED', 'IN_PROGRESS'].includes(v.status) &&
+    (v.studentId?._id === studentId || (barber.trim() && barber.trim() === v.staffName)) &&
+    Math.abs(Date.parse(v.scheduledAt) - start.getTime()) <= 30 * 60000);
+  const rows = data?.visits.filter(v => (!filter || filter === v.status) &&
+    [v.studentId?.name, v.staffName, v.notes, visitTime(v.scheduledAt)].join(' ')
+      .toLowerCase().includes(query.trim().toLowerCase()));
+  const ready = invoice?.status === 'PAID' && !conflict &&
+    data?.students.some(s => s._id === studentId) && /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
+
   async function book() {
+    if (!ready || busy) return;
     const ok = await submit(async () => {
-      const staffName = data?.team.find(item => item._id === barber)?.name;
-      if (!data?.students.some(s => s._id === studentId) || !staffName || !date ||
-          !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
-        throw new Error('Select a student, barber, date and valid 24-hour time.');
-      }
-      const start = new Date(date + 'T' + time);
       if (start.getTime() <= Date.now()) throw new Error('Select a future time.');
-      return save(schoolPath, { studentId, staffName, scheduledAt: start.toISOString(), notes: notes.trim() });
+      return save(visitPath, {
+        studentId,
+        staffName: barber.trim() || undefined,
+        scheduledAt: start.toISOString(),
+        notes: notes.trim() || undefined,
+      });
     }, 'Student appointment booked.');
     if (ok) {
       setTime('');
       setNotes('');
+      setQuery('');
+      setFilter('');
     }
   }
   return (
-    <WorkspacePage title="Student appointments" control={control}>
-      <BackToBookings />
-      <Text style={ui.note}>School facility only. The student needs a paid fee invoice for the visit month. These bookings are separate from client appointments.</Text>
+    <WorkspacePage title="Barber Management" control={control}>
+      <View style={ui.card}>
+        <Text style={ui.title}>Student appointments</Text>
+        <Text style={ui.note}>A paid school invoice is required for the visit month.</Text>
+        <Pressable style={ui.input} onPress={() => router.push('/barber/appointments')}>
+          <Text>Client bookings and services</Text>
+        </Pressable>
+      </View>
       {feedback}
       {data && <View style={ui.card}>
         <Select label="Student" required value={studentId} onChange={setStudent}
           options={data.students.map(s => ({ value: s._id, label: s.name + ' · ' + s.studentId }))} />
-        <Select label="Barber" required value={barber} onChange={setBarber}
-          options={data.team.map(b => ({ value: b._id, label: b.name }))} />
+        <TextInput style={ui.input} placeholder="Barber name (optional)" value={barber} onChangeText={setBarber} />
         <DateField label="Visit date" value={date} onChange={setDate} />
-        <TextInput style={ui.input} placeholder="Local time (14:30)" value={time} keyboardType="number-pad"
+        {!!studentId && !!date && <Text>Visit month fee: {invoice?.status || 'No invoice found'}</Text>}
+        <TextInput style={ui.input} placeholder="Time in PKT (14:30)" value={time} keyboardType="number-pad"
           maxLength={5} onChangeText={value => {
             const digits = value.replace(/\D/g, '').slice(0, 4);
             setTime(digits.length > 2 ? digits.slice(0, 2) + ':' + digits.slice(2) : digits);
           }} />
+        {conflict && <Text accessibilityRole="alert">Student or barber already booked within 30 minutes.</Text>}
         <TextInput style={ui.input} placeholder="Notes (optional)" value={notes} onChangeText={setNotes} />
-        <Pressable style={ui.button} disabled={busy} onPress={book}>
+        <Pressable style={[ui.button, (!ready || busy) && { opacity: 0.55 }]} disabled={!ready || busy} onPress={book}>
           <Text style={ui.white}>Book student appointment</Text>
         </Pressable>
       </View>}
-      {data?.visits.length === 0 && <Text>No student appointments yet.</Text>}
-      {data?.visits.map(v => (
+      <Text style={ui.title}>Appointment history</Text>
+      <TextInput style={ui.input} placeholder="Student, barber or date" value={query} onChangeText={setQuery} />
+      <Select label="Status" value={filter} onChange={setFilter}
+        options={['', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'NO_SHOW', 'CANCELLED'].map(value => ({
+          value, label: value.replaceAll('_', ' ') || 'All statuses',
+        }))} />
+      {rows?.length === 0 && <Text>No matching student appointments.</Text>}
+      {rows?.map(v => (
         <RecordCard key={v._id} title={v.studentId?.name || 'Student unavailable'}
           subtitle={v.staffName || 'Unassigned'} status={v.status}
-          details={[
-            ['calendar-outline', displayDate(new Date(v.scheduledAt))],
-            ['time-outline', new Date(v.scheduledAt).toLocaleTimeString()],
-          ]}>
-          <VisitDetails key={v.status} path={schoolPath + '/' + v._id} />
+          details={[['calendar-outline', visitTime(v.scheduledAt)]]}>
+          <VisitDetails key={v.status} path={visitPath + '/' + v._id} />
           <StatusActions status={v.status} disabled={busy} change={status =>
-            submit(() => save(schoolPath + '/' + v._id + '/status', { status }, 'PATCH'), 'Appointment updated.')
+            submit(() => save(visitPath + '/' + v._id + '/status', { status }, 'PATCH'), 'Appointment updated.')
           } />
         </RecordCard>
       ))}

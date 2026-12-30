@@ -13,7 +13,6 @@ export function getMemberProfile(id, name, plan) {
         planName: plan || "Standard Fitness",
         billingCycle: plan === "Annual Pass" ? "Yearly" : "Monthly",
         price,
-        autoRenew: false,
         payments: [],
     };
 }

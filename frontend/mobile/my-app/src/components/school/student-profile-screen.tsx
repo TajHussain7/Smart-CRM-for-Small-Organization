@@ -1,11 +1,10 @@
 import { RefreshButton } from '../mobile-ui';
 import { Attendance } from './attendance';
 import { invoices, invoiceStatus, type Invoice } from '@/api/workspace';
-import { getStudent, deleteStudent, studentGrades } from '@/api/students';
-import { addStudent, removeStudent } from './students-store';
+import { getStudent, studentGrades } from '@/api/students';
+import { addStudent } from './students-store';
 import { Select } from '@/components/workspace-ui';
 import {
-  SchoolMenuButton,
   SchoolBottomNav,
 } from '@/components/school/school-navigation';
 import { Text, TextInput } from '@/components/responsive-text';
@@ -62,7 +61,6 @@ export default function StudentProfileScreen({
   const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [reload, setReload] = useState(0);
   const currentLoad = useRef(0);
@@ -150,7 +148,6 @@ export default function StudentProfileScreen({
   return (
     <SafeAreaView style={s.safe}>
       <View style={s.header}>
-        <SchoolMenuButton />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Back to Tasks"
@@ -245,53 +242,6 @@ export default function StudentProfileScreen({
           <Text accessibilityRole="alert" style={s.error}>
             {error}
           </Text>
-        )}
-        <Pressable
-          style={s.button}
-          onPress={() => {
-            setError('');
-            setConfirmDelete(true);
-          }}
-        >
-          <Text style={s.buttonText}>Delete Student</Text>
-        </Pressable>
-        {confirmDelete && (
-          <View style={s.card}>
-            <Text style={s.note}>
-              Delete {student.name}? This cannot be undone.
-            </Text>
-            <Pressable
-              disabled={saving}
-              style={s.button}
-              onPress={async () => {
-                setSaving(true);
-                setError('');
-                try {
-                  await deleteStudent(student._id);
-                  removeStudent(student._id);
-                  router.replace('/students');
-                } catch (error) {
-                  setError(
-                    error instanceof Error
-                      ? error.message
-                      : 'Unable to delete student.',
-                  );
-                } finally {
-                  setSaving(false);
-                }
-              }}
-            >
-              <Text style={s.buttonText}>
-                {saving ? 'Deleting...' : 'Confirm Delete'}
-              </Text>
-            </Pressable>
-            <Pressable
-              disabled={saving}
-              onPress={() => setConfirmDelete(false)}
-            >
-              <Text style={s.note}>Cancel</Text>
-            </Pressable>
-          </View>
         )}
       </ScrollView>
       <SchoolBottomNav active="Profile" />

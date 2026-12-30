@@ -32,6 +32,10 @@ export default function AlertsScreen() {
   const data = result?.items;
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('All');
+  const [scope, setScope] = useState('All');
+  const [channel, setChannel] = useState('All');
+  const [limit, setLimit] = useState(25);
+  const [retryMessage, setRetryMessage] = useState('');
   const [settings, setSettings] = useState(false);
   const [type, setType] = useState('All');
   const [unreadOnly, setUnreadOnly] = useState(false);
@@ -39,17 +43,41 @@ export default function AlertsScreen() {
   const rows = data?.filter(
     (a) =>
       (!unreadOnly || !a.read) &&
+      (scope === 'All' || a.module === scope.toLowerCase()) &&
+      (channel === 'All' || a.channel === channel) &&
       (status === 'All' || a.status === status) &&
       (type === 'All' || a.type === type) &&
-      [a.message, a.contact, a.recipient, a.channel, a.type]
+      [a.message, a.contact, a.recipient, a.channel, a.type, a.module]
         .join(' ')
         .toLowerCase()
         .includes(search.trim().toLowerCase()),
   );
-  const filtering = !!search || status !== 'All' || type !== 'All';
+  const filtering = !!search || [status, type, scope, channel].some(value => value !== 'All');
+
+  function markRead(id?: string) {
+    setRetryMessage('');
+    const path = id ? '/alerts/' + id + '/read' : '/alerts/mark-all-read';
+    return submit(
+      () => save(path, {}, 'PATCH'),
+      id ? 'Marked as read.' : 'All alerts marked as read.',
+    );
+  }
+
+  function retry(id: string) {
+    setRetryMessage('');
+    return submit(async () => {
+      const result = await save<{ status: string }>('/alerts/' + id + '/retry', {});
+      setRetryMessage(result.status === 'FAILED'
+        ? 'Retry failed. Check the alert details.'
+        : 'Retry status: ' + result.status);
+    }, '');
+  }
   return (
     <SafeAreaView style={u.safe}>
-      <TopBar title="Alerts" busy={loading || saving} refresh={refresh}>
+      <TopBar title="Alerts" busy={loading || saving} refresh={() => {
+        setRetryMessage('');
+        void refresh();
+      }}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Reminder settings"
@@ -63,7 +91,7 @@ export default function AlertsScreen() {
       <ScrollView
         contentContainerStyle={u.content}
         keyboardShouldPersistTaps="handled"
-        refreshControl={control}
+        refreshControl={saving ? undefined : control}
       >
         <View
           style={{
@@ -118,8 +146,14 @@ export default function AlertsScreen() {
             icon="pricetags-outline"
             value={type}
             change={setType}
-            options={[...new Set(data?.map((a) => a.type))]}
+            options={['Fee Reminder', 'Membership Reminder', 'Appointment Reminder', 'Attendance Alert']}
           />
+        </View>
+        <View style={[u.row, { marginTop: 10 }]}>
+          <Filter label="Module" icon="grid-outline" value={scope} change={setScope}
+            options={['School', 'Gym', 'Barber']} />
+          <Filter label="Channel" icon="mail-outline" value={channel} change={setChannel}
+            options={['EMAIL', 'WHATSAPP', 'SMS']} />
         </View>
         <View
           style={[u.row, { minHeight: 56, justifyContent: 'space-between' }]}
@@ -136,6 +170,8 @@ export default function AlertsScreen() {
                 setSearch('');
                 setType('All');
                 setStatus('All');
+                setScope('All');
+                setChannel('All');
               }}
             >
               <Text style={u.link}>Clear filters</Text>
@@ -144,13 +180,8 @@ export default function AlertsScreen() {
             unread > 0 && (
               <Pressable
                 accessibilityRole="button"
-                disabled={saving}
-                onPress={() =>
-                  submit(
-                    () => save('/alerts/mark-all-read', {}, 'PATCH'),
-                    'All alerts marked as read.',
-                  )
-                }
+                disabled={saving || loading}
+                onPress={() => markRead()}
                 style={[u.row, { gap: 5 }]}
               >
                 <Ionicons
@@ -163,7 +194,12 @@ export default function AlertsScreen() {
             )
           )}
         </View>
+        <Text style={[u.note, { marginBottom: 10 }]}>
+          Sent is the backend status. It does not confirm receipt.
+        </Text>
         {feedback}
+        {!!retryMessage && <Text accessibilityLiveRegion="polite" style={u.note}>{retryMessage}</Text>}
+        {loading && !data && <Text style={u.note}>Loading alerts…</Text>}
         {rows?.length === 0 && (
           <Empty
             icon="notifications-off-outline"
@@ -176,7 +212,7 @@ export default function AlertsScreen() {
             }
           />
         )}
-        {rows?.map((a) => {
+        {rows?.slice(0, limit).map((a) => {
           const failed = a.status === 'FAILED';
           const sent = a.status === 'SENT';
           const color = failed ? '#b12737' : sent ? '#106845' : '#475d76';
@@ -217,6 +253,7 @@ export default function AlertsScreen() {
                 <View style={{ flex: 1, gap: 3 }}>
                   <Text style={[u.title, { fontSize: 16 }]}>{a.type}</Text>
                   <Text style={u.note}>{a.recipient}</Text>
+                  <Text style={u.note}>{a.contact}</Text>
                 </View>
                 <Text
                   style={[
@@ -242,15 +279,21 @@ export default function AlertsScreen() {
                   name={
                     a.channel.toLowerCase() === 'whatsapp'
                       ? 'logo-whatsapp'
-                      : 'mail-outline'
+                      : a.channel === 'SMS' ? 'chatbubble-outline' : 'mail-outline'
                   }
                   color={muted}
                   size={16}
                 />
                 <Text style={u.note}>
-                  {a.channel} · {new Date(a.createdAt).toLocaleString()}
+                  {a.module.toUpperCase()} · {a.channel} · {new Date(a.createdAt).toLocaleString()}
                 </Text>
               </View>
+              {a.scheduledFor && a.status === 'PENDING' && (
+                <Text style={u.note}>Scheduled: {new Date(a.scheduledFor).toLocaleString()}</Text>
+              )}
+              {!!a.sentAt && <Text style={u.note}>Sent: {new Date(a.sentAt).toLocaleString()}</Text>}
+              {a.retryCount > 0 && <Text style={u.note}>Retries: {a.retryCount}</Text>}
+              {!!a.lastError && !sent && <Text style={u.note}>{a.lastError}</Text>}
               {(!a.read || failed) && (
                 <View
                   style={[
@@ -266,13 +309,8 @@ export default function AlertsScreen() {
                   {!a.read && (
                     <Pressable
                       style={u.row}
-                      disabled={saving}
-                      onPress={() =>
-                        submit(
-                          () => save('/alerts/' + a._id + '/read', {}, 'PATCH'),
-                          'Marked as read.',
-                        )
-                      }
+                      disabled={saving || loading}
+                      onPress={() => markRead(a._id)}
                     >
                       <Ionicons
                         name="checkmark-outline"
@@ -285,13 +323,8 @@ export default function AlertsScreen() {
                   {failed && (
                     <Pressable
                       style={u.row}
-                      disabled={saving}
-                      onPress={() =>
-                        submit(
-                          () => save('/alerts/' + a._id + '/retry', {}),
-                          'Retry requested.',
-                        )
-                      }
+                      disabled={saving || loading}
+                      onPress={() => retry(a._id)}
                     >
                       <Ionicons name="reload-outline" size={16} color={blue} />
                       <Text style={u.link}>Retry</Text>
@@ -302,6 +335,11 @@ export default function AlertsScreen() {
             </View>
           );
         })}
+        {rows && rows.length > limit && (
+          <Pressable style={u.card} accessibilityRole="button" onPress={() => setLimit(n => n + 25)}>
+            <Text style={u.link}>Show more alerts</Text>
+          </Pressable>
+        )}
       </ScrollView>
       {settings && (
         <ReminderSettings

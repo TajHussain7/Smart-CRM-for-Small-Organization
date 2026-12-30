@@ -4,7 +4,7 @@ import { SectionHeader, LoadingState, ErrorState, EmptyState } from '../componen
 import { getSchoolDashboard, getStudents, getPayments, getInvoices } from '../api/school.js'
 import { outstandingInvoices } from './fee-status'
 import { getSessions } from '../api/gym.js'
-import { useBookings } from '../barber/barber-bookings-store'
+import { listVisits } from '../api/barber'
 import './dashboard.css'
 
 function buildRevenueSeries(payments, period) {
@@ -123,7 +123,7 @@ function StudentGrowth({ students, loading, error }) {
 }
 
 export default function SchoolDashboard() {
-  const bookings = useBookings()
+  const [activeBarberCount, setActiveBarberCount] = useState(null)
   const [period, setPeriod] = useState('monthly')
   const [selectedPoint, setSelectedPoint] = useState(5)
   const [expanded, setExpanded] = useState(false)
@@ -138,9 +138,12 @@ export default function SchoolDashboard() {
 
   useEffect(() => {
     let active = true
-    Promise.allSettled([getSchoolDashboard(), getPayments(), getStudents(), getSessions(), getInvoices()])
-      .then(([dashRes, payRes, stuRes, sessRes, invoiceRes]) => {
+    Promise.allSettled([getSchoolDashboard(), getPayments(), getStudents(), getSessions(), getInvoices(), listVisits()])
+      .then(([dashRes, payRes, stuRes, sessRes, invoiceRes, visitRes]) => {
         if (!active) return
+        setActiveBarberCount(visitRes.status === 'fulfilled'
+          ? visitRes.value.filter(v => ['CONFIRMED', 'IN_PROGRESS'].includes(v.status)).length
+          : null)
         setPendingInvoices(invoiceRes.status === 'fulfilled' ? outstandingInvoices(invoiceRes.value).length : null)
         if (dashRes.status === 'fulfilled') {
           setSummary(dashRes.value)
@@ -172,7 +175,7 @@ export default function SchoolDashboard() {
   const totalStudents = summary?.totalStudents ?? 0
   const monthlyCollection = summary?.fees?.monthlyCollection ?? 0
   const todayClasses = summary?.today?.classes ?? []
-  const activeBarberCount = bookings.filter(b => b.status !== 'Cancelled').length
+
 
   const series = buildRevenueSeries(payments, period)
   const safeSelected = Math.min(selectedPoint, series.length - 1)
@@ -264,16 +267,16 @@ export default function SchoolDashboard() {
                 {sessionCount === null ? 'Open →' : `${sessionCount} session${sessionCount === 1 ? '' : 's'} →`}
               </span>
             </a>
-            <a className="facility-link-card" href="#barber-clients">
+            <a className="facility-link-card" href="#barber-students">
               <div>
                 <span className="facility-link-icon"><Icon name="scissors" size={18} /></span>
                 <div>
                   <strong>Barber Management</strong>
-                  <small>Clients, appointments, and payments</small>
+                  <small>Student appointments and history</small>
                 </div>
               </div>
               <span className="facility-link-value">
-                {activeBarberCount > 0
+                {activeBarberCount !== null
                   ? `${activeBarberCount} active booking${activeBarberCount === 1 ? '' : 's'} →`
                   : 'Open →'}
               </span>

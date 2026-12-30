@@ -1,4 +1,4 @@
-import { kinshipNote } from './student-notes';
+import { customKinshipNote, kinshipNote } from './student-notes';
 import { tuitionFor } from './tuition';
 import { createStudent, studentClassLevel } from '@/api/students';
 import { addStudent } from './students-store';
@@ -11,6 +11,7 @@ export type Admission = {
   phone: string;
   email: string;
   kinship: boolean;
+  customFee?: string;
 };
 
 export async function admitStudent(input: Admission) {
@@ -34,6 +35,12 @@ export async function admitStudent(input: Admission) {
   }
   if (!fee) throw new Error('Select a supported class.');
 
+  const amount = input.customFee?.trim() ?? String(fee.monthlyFee);
+  const monthlyFee = Number(amount);
+  if (!/^(?:[0-9]+(?:[.][0-9]*)?|[.][0-9]+)$/.test(amount) || !Number.isFinite(monthlyFee)) {
+    throw new Error('Enter a monthly fee of zero or more.');
+  }
+
   const record = await createStudent({
     name,
     grade,
@@ -42,9 +49,9 @@ export async function admitStudent(input: Admission) {
     guardianName,
     guardianPhone,
     ...(guardianEmail ? { guardianEmail } : {}),
-    monthlyFee: fee.monthlyFee,
+    monthlyFee,
     ...(input.kinship
-      ? { notes: kinshipNote }
+      ? { notes: monthlyFee === fee.monthlyFee ? kinshipNote : customKinshipNote }
       : {}),
   });
   addStudent(record);

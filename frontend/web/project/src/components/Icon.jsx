@@ -58,8 +58,6 @@ const iconPaths = {
 
   // Gym Management
   gym: 'M2 9v6 M5 6v12 M8 8v8 M16 8v8 M19 6v12 M22 9v6 M8 12h8',
-  renewal: 'M20 4v6h-6 M4 20v-6h6 M5 9a7 7 0 0 1 12-4l3 5 M4 14l3 5a7 7 0 0 0 12-4',
-  renew: 'M20 4v6h-6 M4 20v-6h6 M5 9a7 7 0 0 1 12-4l3 5 M4 14l3 5a7 7 0 0 0 12-4',
   refresh: 'M20 4v6h-6 M4 20v-6h6 M5 9a7 7 0 0 1 12-4l3 5 M4 14l3 5a7 7 0 0 0 12-4',
 
   // Barber Management

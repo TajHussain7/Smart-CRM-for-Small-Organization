@@ -2,7 +2,7 @@ import { Advice, PdfButton } from '@/components/api-actions';
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { overview } from '@/api/workspace';
+import { overview, visitTime } from '@/api/workspace';
 import { Text, useCompactLayout } from '@/components/responsive-text';
 import { useLive } from '@/components/live-data';
 import { WorkspacePage } from '@/components/workspace-ui';
@@ -29,7 +29,7 @@ const label = (value: string) =>
     .toLowerCase()
     .replace(/^./, (c) => c.toUpperCase());
 
-function records(data: Data, section: Module, payments: boolean) {
+function records(data: Data, section: Module, payments: boolean, clients: boolean) {
   if (section === 'Gym')
     return data.training.map((t) => ({
       id: t._id,
@@ -38,6 +38,15 @@ function records(data: Data, section: Module, payments: boolean) {
       time: Date.parse(t.scheduledAt),
       when: new Date(t.scheduledAt).toLocaleString('en-GB'),
       detail: [t.staffName, t.notes].filter(Boolean).join(' · '),
+    }));
+  if (section === 'Barber' && !clients)
+    return data.visits.map(v => ({
+      id: v._id,
+      title: v.studentId?.name || 'Student unavailable',
+      tag: v.status,
+      time: Date.parse(v.scheduledAt),
+      when: visitTime(v.scheduledAt),
+      detail: v.staffName || 'Unassigned',
     }));
   if (section === 'Barber')
     return data.appointments.map((b) => ({
@@ -73,7 +82,8 @@ function ReportBody({ data, section }: { data: Data; section: Module }) {
   const [filter, setFilter] = useState('All');
   const [limit, setLimit] = useState(10);
   const school = section === 'School';
-  const rows = records(data, section, payments);
+  const [clients, setClients] = useState(false);
+  const rows = records(data, section, payments, clients);
   const options = Array.from(new Set(rows.map((r) => r.tag)));
   const selected = options.includes(filter) ? filter : 'All';
   const term = query.trim().toLowerCase();
@@ -97,7 +107,7 @@ function ReportBody({ data, section }: { data: Data; section: Module }) {
     : section === 'Gym'
       ? 'Training sessions'
       : 'Barber appointments';
-  const ids = new Set(matches.map((r) => r.id));
+
   return (
     <>
       <Advice
@@ -130,10 +140,10 @@ function ReportBody({ data, section }: { data: Data; section: Module }) {
           ))}
         </View>
       </View>
-      {school && (
+      {(school || section === 'Barber') && (
         <View style={u.row}>
-          {['Invoices', 'Payments'].map((name, index) => {
-            const active = payments === (index === 1);
+          {(school ? ['Invoices', 'Payments'] : ['Student visits', 'Client bookings']).map((name, index) => {
+            const active = (school ? payments : clients) === (index === 1);
             return (
               <Pressable
                 key={name}
@@ -145,7 +155,8 @@ function ReportBody({ data, section }: { data: Data; section: Module }) {
                   active && u.active,
                 ]}
                 onPress={() => {
-                  setPayments(index === 1);
+                  if (school) setPayments(index === 1);
+                  else setClients(index === 1);
                   setQuery('');
                   setFilter('All');
                   setLimit(10);
@@ -165,7 +176,7 @@ function ReportBody({ data, section }: { data: Data; section: Module }) {
               : 'Student or invoice'
             : section === 'Gym'
               ? 'Student or trainer'
-              : 'Client, barber or service'
+              : clients ? 'Client, barber or service' : 'Student or barber'
         }
         value={query}
         change={(v) => {
@@ -192,7 +203,7 @@ function ReportBody({ data, section }: { data: Data; section: Module }) {
       </View>
       {section === 'Barber' && matches.length > 0 && (
         <BarberReports
-          items={data.appointments.filter((b) => ids.has(b._id))}
+          items={matches} clients={clients}
         />
       )}
       {matches.length === 0 ? (
