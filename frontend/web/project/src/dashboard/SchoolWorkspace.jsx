@@ -20,6 +20,7 @@ import AccountSettings from './AccountSettings'
 import Attendance from './Attendance'
 import NotificationSettings from './NotificationSettings'
 import Icon from '../components/Icon'
+import AiAssistantDrawer from '../components/AiAssistantDrawer'
 import { SectionHeader, VerifiedBadge, LoadingState, ErrorState, EmptyState, StatusText } from '../components/WorkspaceUI'
 import { setStudents } from './students-store'
 import { getSchoolDashboard, getStudents, getPayments } from '../api/school.js'
@@ -589,6 +590,7 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
           )}
         </main>
       </div>
+      <AiAssistantDrawer />
     </div>
   )
 }
