@@ -1,0 +1,214 @@
+.ai-logo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--ai-logo-size, 56px);
+  height: var(--ai-logo-size, 56px);
+  border-radius: 50%;
+  flex-shrink: 0;
+  transition: transform 0.25s ease, filter 0.25s ease;
+}
+
+.ai-logo-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  display: block;
+}
+
+/* Soft ambient halo behind emblem */
+.ai-logo-halo {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(56, 189, 248, 0.34) 0%,
+    rgba(37, 99, 235, 0.16) 52%,
+    transparent 74%
+  );
+  opacity: 0;
+  transform: scale(0.86);
+  transition: opacity 0.28s ease, transform 0.28s ease;
+  pointer-events: none;
+}
+
+.ai-logo:hover .ai-logo-halo,
+.ai-logo.is-active .ai-logo-halo,
+.ai-logo.is-thinking .ai-logo-halo,
+.ai-fab-logo:hover .ai-logo-halo,
+.ai-fab-logo:focus-visible .ai-logo-halo {
+  opacity: 1;
+  transform: scale(1.12);
+}
+
+/* C arc subtle glow on hover / active */
+.ai-logo-arc {
+  transition: filter 0.25s ease;
+}
+
+.ai-logo:hover .ai-logo-arc,
+.ai-logo.is-active .ai-logo-arc,
+.ai-logo.is-thinking .ai-logo-arc,
+.ai-fab-logo:hover .ai-logo-arc,
+.ai-fab-logo:focus-visible .ai-logo-arc {
+  filter: drop-shadow(0 0 4px rgba(56, 189, 248, 0.8));
+}
+
+/* Pen-to-Chat-Bubble morph transition */
+.ai-logo-pen {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity 0.35s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  opacity: 1;
+  transform: translate(0, 0) scale(1) rotate(0deg);
+}
+
+.ai-logo-bubble {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity 0.38s ease 0.08s, transform 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.06s;
+  opacity: 0;
+  transform: scale(0.35) translate(-8px, 6px);
+}
+
+.ai-logo-sparkles {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity 0.35s ease 0.12s, transform 0.45s ease;
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+.ai-logo:hover .ai-logo-sparkles,
+.ai-fab-logo:hover .ai-logo-sparkles,
+.ai-fab-logo:focus-visible .ai-logo-sparkles {
+  opacity: 0.9;
+  transform: scale(1);
+}
+
+/* Active / Chatbot / Thinking / Done states morph pen -> chat bubble */
+.ai-logo.is-chatbot .ai-logo-pen,
+.ai-logo.is-active .ai-logo-pen,
+.ai-logo.is-thinking .ai-logo-pen,
+.ai-logo.is-done .ai-logo-pen,
+.ai-fab-logo:hover .ai-logo-pen,
+.ai-fab-logo:focus-visible .ai-logo-pen {
+  opacity: 0;
+  transform: translate(8px, -10px) scale(0.3) rotate(25deg);
+}
+
+.ai-logo.is-chatbot .ai-logo-bubble,
+.ai-logo.is-active .ai-logo-bubble,
+.ai-logo.is-thinking .ai-logo-bubble,
+.ai-logo.is-done .ai-logo-bubble,
+.ai-fab-logo:hover .ai-logo-bubble,
+.ai-fab-logo:focus-visible .ai-logo-bubble {
+  opacity: 1;
+  transform: scale(1) translate(0, 0);
+}
+
+.ai-logo.is-chatbot .ai-logo-sparkles,
+.ai-logo.is-active .ai-logo-sparkles,
+.ai-logo.is-thinking .ai-logo-sparkles,
+.ai-logo.is-done .ai-logo-sparkles {
+  opacity: 1;
+  transform: scale(1);
+  animation: ai-sparkle-twinkle 2.4s ease-in-out infinite;
+}
+
+/* Swooshing curve glow pulse */
+.ai-logo-curve {
+  transition: filter 0.3s ease;
+}
+
+.ai-logo.is-thinking .ai-logo-curve {
+  animation: ai-curve-pulse 1.6s ease-in-out infinite;
+}
+
+/* Typing dots inside bubble */
+.ai-logo-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.ai-logo.is-thinking .ai-logo-dot {
+  animation: ai-dot-bounce 1s ease-in-out infinite;
+}
+.ai-logo.is-thinking .ai-logo-dot:nth-child(2) {
+  animation-delay: 0.16s;
+}
+.ai-logo.is-thinking .ai-logo-dot:nth-child(3) {
+  animation-delay: 0.32s;
+}
+
+/* Checkmark overlay in "done" state */
+.ai-logo-dots-group {
+  transition: opacity 0.25s ease;
+}
+.ai-logo-check {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0.5);
+  transition: opacity 0.28s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ai-logo.is-done .ai-logo-dots-group {
+  opacity: 0;
+}
+.ai-logo.is-done .ai-logo-check {
+  opacity: 1;
+  transform: scale(1);
+}
+
+@keyframes ai-dot-bounce {
+  0%, 80%, 100% {
+    transform: translateY(0);
+    opacity: 0.55;
+  }
+  40% {
+    transform: translateY(-2.4px);
+    opacity: 1;
+  }
+}
+
+@keyframes ai-sparkle-twinkle {
+  0%, 100% {
+    opacity: 0.7;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes ai-curve-pulse {
+  0%, 100% {
+    filter: drop-shadow(0 0 2px rgba(56, 189, 248, 0.45));
+  }
+  50% {
+    filter: drop-shadow(0 0 7px rgba(56, 189, 248, 0.95));
+  }
+}
+
+/* Gentle idle breathing animation for the floating button */
+.ai-fab-logo {
+  animation: ai-fab-float 3.6s ease-in-out infinite;
+}
+
+.ai-fab-logo:hover,
+.ai-fab-logo:focus-visible {
+  animation-play-state: paused;
+}
+
+@keyframes ai-fab-float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
