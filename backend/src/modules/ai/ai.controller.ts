@@ -3,7 +3,23 @@ import {
   generateFollowUpRecommendation,
   generateOperationalSummary,
 } from "./ai.service";
+import { askCrmAssistant } from "./ai.assistant.service";
 import { sendSuccess } from "../../common/utils/apiResponse";
+
+export const assistant = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const workspaceId = req.user!.workspaceId;
+    const { message, history } = req.body;
+    const result = await askCrmAssistant(workspaceId, message, history || []);
+    return sendSuccess(res, 200, "Assistant response generated", result);
+  } catch (error) {
+    next(error);
+  }
+};
 
 export const followUp = async (
   req: Request,

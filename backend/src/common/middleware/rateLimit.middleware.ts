@@ -60,3 +60,15 @@ export const passwordResetRateLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
 });
+
+export const aiRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 30, // max 30 AI requests per 15 minutes per IP
+  message: {
+    success: false,
+    code: "RATE_LIMIT_EXCEEDED",
+    message: "Too many AI assistant requests. Please wait a few minutes and try again.",
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
