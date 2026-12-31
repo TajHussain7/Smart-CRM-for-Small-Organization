@@ -23,7 +23,7 @@ export const queueMembershipRemindersJob = async (
   now: Date = new Date()
 ): Promise<{ checked: number; queued: number }> => {
   const timeZone = getAppTimezone();
-  const workspaces = await Workspace.find({ gymEnabled: true })
+  const workspaces = await Workspace.find({})
     .select("_id name schoolEnabled gymEnabled barberEnabled subscription")
     .lean();
 

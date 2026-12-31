@@ -16,7 +16,11 @@ describe("Gym membership renewal reminders", () => {
     jest.spyOn(console, "log").mockImplementation(() => {});
     jest.spyOn(Workspace, "find").mockReturnValue({
       select: () => ({
-        lean: jest.fn().mockResolvedValue([{ _id: wsId, name: "IronFit Gym" }]),
+        // An older Basic record still has its gym flag stored as off.
+        lean: jest.fn().mockResolvedValue([{
+          _id: wsId, name: "IronFit Gym", gymEnabled: false,
+          subscription: { plan: "BASIC", status: "ACTIVE", expiresAt: new Date("2099-01-01"), revision: 1 },
+        }]),
       }),
     } as any);
     jest.spyOn(NotificationSettings, "findOne").mockReturnValue({
@@ -47,6 +51,7 @@ describe("Gym membership renewal reminders", () => {
     const stats = await queueMembershipRemindersJob(
       new Date("2026-12-27T04:15:00.000Z")
     );
+    expect(Workspace.find).toHaveBeenCalledWith({});
     expect(stats.checked).toBe(2);
     expect(stats.queued).toBe(3);
 

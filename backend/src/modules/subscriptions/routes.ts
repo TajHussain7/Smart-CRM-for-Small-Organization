@@ -6,14 +6,14 @@ import { BadRequestError, ForbiddenError, NotFoundError, ConflictError } from ".
 import { sendSuccess } from "../../common/utils/apiResponse";
 import { Workspace } from "../workspaces/workspace.model";
 import { Admin } from "../auth/admin.model";
-import { access, plans, transition, Subscription } from "./policy";
+import { access, transition, Subscription } from "./policy";
 import attendance from "./teacherAttendance";
 
 const router = Router();
 const months = z.union([z.literal(1), z.literal(12)]);
 const revision = z.number().int().nonnegative();
 const changes = z.union([
-  z.object({ action: z.literal("ACTIVATE"), plan: z.enum(plans), months, revision }).strict(),
+  z.object({ action: z.literal("ACTIVATE"), plan: z.literal("BASIC"), months, revision }).strict(),
   z.object({ action: z.literal("RENEW"), months, revision }).strict(),
   z.object({ action: z.enum(["RESUME", "EXPIRE", "SUSPEND"]), revision }).strict(),
 ]);

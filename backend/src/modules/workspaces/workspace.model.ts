@@ -22,6 +22,7 @@ const workspaceSchema = new Schema<IWorkspace>(
     ownerEmail: { type: String, default: "", trim: true, lowercase: true },
     subscription: {
       type: new Schema({
+        // STANDARD and PREMIUM are retired but may exist in stored records.
         plan: { type: String, enum: ["LEGACY", "TRIAL", "BASIC", "STANDARD", "PREMIUM"], required: true },
         status: { type: String, enum: ["ACTIVE", "SUSPENDED", "EXPIRED"], required: true },
         expiresAt: Date,
@@ -54,6 +55,7 @@ const workspaceSchema = new Schema<IWorkspace>(
       transform: (_doc, ret: Record<string, any>) => {
         const rights = access(_doc);
         if (ret.subscription) {
+          ret.subscription.plan = rights.plan;
           ret.subscription.status = rights.status;
           delete ret.subscription.changedBy;
           ret.gymEnabled = rights.gym;

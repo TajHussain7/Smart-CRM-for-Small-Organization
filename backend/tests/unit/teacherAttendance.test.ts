@@ -105,17 +105,18 @@ test("Activation writes plan flags once and rejects stale or invalid requests", 
   const update = jest.spyOn(Workspace, "findOneAndUpdate").mockReturnValue({
     lean: async () => workspace,
   } as never);
-  const change = { action: "ACTIVATE", plan: "STANDARD", months: 1, revision: 0 };
+  const change = { action: "ACTIVATE", plan: "BASIC", months: 1, revision: 0 };
   expect(await call("PATCH", "/" + school, change)).toBe(200);
   expect(update).toHaveBeenCalledWith(
     { _id: school, subscription: null },
     { $set: {
-      schoolEnabled: true, gymEnabled: true, barberEnabled: false,
-      subscription: expect.objectContaining({ changedBy: userId, revision: 1, plan: "STANDARD" }),
+      schoolEnabled: true, gymEnabled: true, barberEnabled: true,
+      subscription: expect.objectContaining({ changedBy: userId, revision: 1, plan: "BASIC" }),
     } },
     expect.objectContaining({ runValidators: true }),
   );
   expect(await call("PATCH", "/" + school, { ...change, revision: 2 })).toBe(409);
   expect(await call("PATCH", "/" + school, { ...change, months: 0 })).toBe(400);
+  expect(await call("PATCH", "/" + school, { ...change, plan: "PREMIUM" })).toBe(400);
   expect(update).toHaveBeenCalledTimes(1);
 });

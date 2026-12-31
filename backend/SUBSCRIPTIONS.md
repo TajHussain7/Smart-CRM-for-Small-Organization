@@ -12,7 +12,7 @@ Deploy the backend before the web and mobile clients. Both clients use the authe
 
 On web use Subscription or Teacher Attendance in the sidebar. On mobile open Subscription from the workspace menu and select a workspace and management mode.
 
-New workspaces get 14 days after email verification. Existing workspaces keep their module flags under LEGACY until a plan is assigned. BASIC includes School, STANDARD adds Gym, and PREMIUM adds Barber. This is manual activation without automatic billing or payment collection.
+New workspaces get a 14-day free trial with every module after email verification. Existing workspaces keep their module flags under LEGACY until a plan is assigned. BASIC is the only paid plan and includes School, Gym and Barber. Stored STANDARD and PREMIUM records from earlier versions are treated as BASIC and keep their expiry date. This is manual activation without automatic billing or payment collection.
 
 Activation replaces the current term immediately. Renewal adds 1 or 12 calendar months to the later of now and the current expiry. Month-end dates use the last valid day of the new month. Suspension does not stop the clock. Resume restores access only before expiry. Expiry is enforced at request time. Account sign-in, profile and plan details remain accessible. A suspended or expired Super Admin retains platform administration access.
 
@@ -21,7 +21,7 @@ Activation replaces the current term immediately. Renewal adds 1 or 12 calendar 
 All paths below use /api/v1 and Bearer authentication. GET /subscriptions/me is available to the signed-in workspace. Remaining routes require a Super Admin.
 
 - GET /subscriptions lists workspace IDs, names, access, expiry and revision.
-- PATCH /subscriptions/{workspaceId} accepts action and the latest numeric revision. ACTIVATE requires plan and months. RENEW requires months. SUSPEND, RESUME and EXPIRE take neither. Refresh after a 409 conflict.
+- PATCH /subscriptions/{workspaceId} accepts action and the latest numeric revision. ACTIVATE requires plan (BASIC) and months. RENEW requires months. SUSPEND, RESUME and EXPIRE take neither. Refresh after a 409 conflict.
 - GET /subscriptions/{workspaceId}/teacher-attendance?date=YYYY-MM-DD returns teachers and daily records.
 - POST to the same path without the query accepts teacherId, date, status and optional notes up to 500 characters. A unique database index limits each teacher to one record per school day. Ensure the index exists before accepting writes when automatic index creation is disabled.
 - PATCH /subscriptions/{workspaceId}/teacher-attendance/{id} updates status and optional notes.

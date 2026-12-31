@@ -4,11 +4,12 @@ import { request } from '../api/client'
 const base = '/subscriptions'
 const today = () => new Date(Date.now() + 18000000).toISOString().slice(0, 10)
 const write = (path, method, body) => request(path, { method, body: JSON.stringify(body) })
+const planName = plan => plan === 'TRIAL' ? 'Free trial' : readable(plan)
 const readable = value => value[0] + value.slice(1).toLowerCase()
 
 function Summary({ item }) {
   return <div>
-    <h3>{readable(item.plan)} · {readable(item.status)}</h3>
+    <h3>{planName(item.plan)} · {readable(item.status)}</h3>
     <p>{item.expiresAt ? 'Expiry ' + new Date(item.expiresAt).toLocaleString() : 'No scheduled expiry'}</p>
     <p>{['school', 'gym', 'barber'].filter(key => item[key]).map(readable).join(' + ') || 'Module access paused. Contact the subscription administrator.'}</p>
   </div>
@@ -20,7 +21,6 @@ export default function Subscriptions({ account, refresh, attendance }) {
   const [date, setDate] = useState(today)
   const [teacherId, choose] = useState('')
   const [roster, setRoster] = useState(null)
-  const [plan, setPlan] = useState('BASIC')
   const [months, term] = useState(1)
   const [notice, message] = useState('')
   const [error, fail] = useState('')
@@ -68,8 +68,8 @@ export default function Subscriptions({ account, refresh, attendance }) {
     finally { lock(false) }
   }
   function change(action) {
-    const extra = action === 'ACTIVATE' ? { plan, months } : action === 'RENEW' ? { months } : {}
-    const detail = action === 'ACTIVATE' ? plan + ' for ' + months + ' month(s) starting now. This replaces the existing term.' :
+    const extra = action === 'ACTIVATE' ? { plan: 'BASIC', months } : action === 'RENEW' ? { months } : {}
+    const detail = action === 'ACTIVATE' ? 'Basic for ' + months + ' month(s) starting now. This replaces the existing term.' :
       action === 'RENEW' ? 'Extend by ' + months + ' month(s).' : 'Access will change immediately.'
     if (window.confirm(readable(action) + ' ' + workspace.name + '? ' + detail)) {
       run(() => write(path, 'PATCH', { action, ...extra, revision: workspace.revision }), 'Subscription updated.')
@@ -96,12 +96,8 @@ export default function Subscriptions({ account, refresh, attendance }) {
     </section>
     {workspace && !attendance && <section className="g-panel g-form">
       <h3>Manage subscription</h3>
+      <p>Basic plan · School + Gym + Barber</p>
       <div className="g-form-grid">
-        <label>New plan<select value={plan} onChange={e => setPlan(e.target.value)}>
-          <option value="BASIC">Basic · School</option>
-          <option value="STANDARD">Standard · School + Gym</option>
-          <option value="PREMIUM">Premium · School + Gym + Barber</option>
-        </select></label>
         <label>Term<select value={months} onChange={e => term(Number(e.target.value))}>
           <option value={1}>1 month</option><option value={12}>12 months</option>
         </select></label>

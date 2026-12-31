@@ -1,5 +1,5 @@
-export const plans = ["BASIC", "STANDARD", "PREMIUM"] as const;
-export type PaidPlan = typeof plans[number];
+export type PaidPlan = "BASIC";
+export const TRIAL_DAYS = 14;
 export type Subscription = {
   plan: PaidPlan | "TRIAL" | "LEGACY";
   status: "ACTIVE" | "SUSPENDED" | "EXPIRED";
@@ -13,7 +13,7 @@ export type Change =
   | { action: "SUSPEND" | "EXPIRE" | "RESUME" };
 
 export function trial(now = new Date()): Subscription {
-  return { plan: "TRIAL", status: "ACTIVE", expiresAt: new Date(now.getTime() + 14 * 86400000), revision: 0 };
+  return { plan: "TRIAL", status: "ACTIVE", expiresAt: new Date(now.getTime() + TRIAL_DAYS * 86400000), revision: 0 };
 }
 
 export function access(workspace: {
@@ -25,7 +25,9 @@ export function access(workspace: {
   const current: Subscription = workspace.subscription ?? {
     plan: "LEGACY", status: "ACTIVE", expiresAt: null, revision: 0,
   };
-  const { plan, expiresAt, revision } = current;
+  const { expiresAt, revision } = current;
+  // Records may still hold the retired STANDARD and PREMIUM plans; they are Basic now.
+  const plan: Subscription["plan"] = current.plan === "TRIAL" || current.plan === "LEGACY" ? current.plan : "BASIC";
   const expired = expiresAt ? expiresAt <= now : plan !== "LEGACY";
   const status = expired ? "EXPIRED" : current.status;
   const active = status === "ACTIVE";
@@ -33,8 +35,8 @@ export function access(workspace: {
   return {
     plan, expiresAt, revision, status,
     school: active && (!legacy || workspace.schoolEnabled !== false),
-    gym: active && (legacy ? workspace.gymEnabled !== false : plan !== "BASIC"),
-    barber: active && (legacy ? workspace.barberEnabled !== false : plan === "TRIAL" || plan === "PREMIUM"),
+    gym: active && (!legacy || workspace.gymEnabled !== false),
+    barber: active && (!legacy || workspace.barberEnabled !== false),
   };
 }
 

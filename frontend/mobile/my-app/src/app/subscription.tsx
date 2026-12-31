@@ -11,7 +11,7 @@ const option = (value: string) => ({ value, label: value[0] + value.slice(1).toL
 
 function Info({ item }: { item: Access }) {
   return <View style={ui.card}>
-    <Text style={ui.title}>{item.plan} / {item.status}</Text>
+    <Text style={ui.title}>{item.plan === 'TRIAL' ? 'FREE TRIAL' : item.plan} / {item.status}</Text>
     <Text>{item.expiresAt ? 'Expiry ' + new Date(item.expiresAt).toLocaleString() : 'No scheduled expiry'}</Text>
     <Text>{[item.school && 'School', item.gym && 'Gym', item.barber && 'Barber'].filter(Boolean).join(' + ') || 'Access paused. Contact your Super Admin.'}</Text>
   </View>;
@@ -89,7 +89,6 @@ export default function SubscriptionPage() {
   const { data, control, feedback, submit, saving, loading } = useLive(management);
   const [id, select] = useState('');
   const [mode, setMode] = useState('SUBSCRIPTION');
-  const [plan, setPlan] = useState('BASIC');
   const [term, setTerm] = useState('1');
   const [action, setAction] = useState('');
   const school = data?.schools.find(w => w._id === id);
@@ -97,7 +96,7 @@ export default function SubscriptionPage() {
   async function commit() {
     if (!school || !action) return;
     const months = Number(term);
-    const extra = action === 'ACTIVATE' ? { plan, months } : action === 'RENEW' ? { months } : {};
+    const extra = action === 'ACTIVATE' ? { plan: 'BASIC', months } : action === 'RENEW' ? { months } : {};
     const ok = await submit(() => request('/subscriptions/' + id, {
       method: 'PATCH', body: JSON.stringify({ action, revision: school.revision, ...extra }),
     }), 'Subscription updated.');
@@ -125,11 +124,7 @@ export default function SubscriptionPage() {
           ...(school.status !== 'EXPIRED' ? ['EXPIRE'] : []),
         ].map(option)} />
         {action === 'ACTIVATE' && <>
-          <Select label="New plan" value={plan} onChange={setPlan} options={[
-            { value: 'BASIC', label: 'Basic / School' },
-            { value: 'STANDARD', label: 'Standard / School + Gym' },
-            { value: 'PREMIUM', label: 'Premium / School + Gym + Barber' },
-          ]} />
+          <Text>Basic plan / School + Gym + Barber</Text>
           <Text>Activation replaces the current term immediately.</Text>
         </>}
         {['ACTIVATE','RENEW'].includes(action) && <Select label="Term" value={term} onChange={setTerm}

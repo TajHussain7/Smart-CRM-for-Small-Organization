@@ -17,18 +17,23 @@ test("Trial lasts exactly 14 days and includes all modules", () => {
   });
 });
 
-test.each([
-  ["BASIC", false, false],
-  ["STANDARD", true, false],
-  ["PREMIUM", true, true],
-] as const)("Plan %s activates the correct modules and respects month end", (plan, gym, barber) => {
-  const result = transition(rights(), { action: "ACTIVATE", plan, months: 1 }, now);
-  expect(rights(result)).toMatchObject({ school: true, gym, barber, revision: 1 });
+test("Basic activates every module and respects month end", () => {
+  const result = transition(rights(), { action: "ACTIVATE", plan: "BASIC", months: 1 }, now);
+  expect(rights(result)).toMatchObject({ plan: "BASIC", school: true, gym: true, barber: true, revision: 1 });
   expect(result.expiresAt?.toISOString()).toBe("2027-02-28T10:00:00.000Z");
 });
 
+test.each(["STANDARD", "PREMIUM"])("Stored %s plans become Basic and keep their term", (plan) => {
+  const expiresAt = new Date("2027-06-01T00:00:00Z");
+  const old = { plan, status: "ACTIVE", expiresAt, revision: 3 } as unknown as Subscription;
+  expect(rights(old)).toMatchObject({ plan: "BASIC", status: "ACTIVE", expiresAt, school: true, gym: true, barber: true });
+  expect(transition(rights(old), { action: "RENEW", months: 1 }, now)).toMatchObject({
+    plan: "BASIC", expiresAt: new Date("2027-07-01T00:00:00Z"),
+  });
+});
+
 test("Renewal preserves remaining paid time and restarts expired plans from now", () => {
-  const plan = transition(rights(), { action: "ACTIVATE", plan: "STANDARD", months: 1 }, now);
+  const plan = transition(rights(), { action: "ACTIVATE", plan: "BASIC", months: 1 }, now);
   const renew = { action: "RENEW", months: 12 } as const;
   expect(transition(rights(plan), renew, now).expiresAt).toEqual(new Date("2028-02-28T10:00:00Z"));
   const later = new Date("2027-04-02T10:00:00Z");
