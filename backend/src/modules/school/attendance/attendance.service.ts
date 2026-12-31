@@ -171,20 +171,67 @@ export const markAttendance = async (input: MarkAttendanceInput) => {
   return attendance;
 };
 
+/** Saves a whole class in one write; nothing is saved if any student is invalid. */
 export const bulkMarkAttendance = async (input: BulkMarkAttendanceInput) => {
-  const results = [];
-  for (const record of input.records) {
-    const item = await markAttendance({
-      workspaceId: input.workspaceId,
-      markedById: input.markedById,
-      date: input.date,
-      studentId: record.studentId,
-      status: record.status,
-      note: record.note,
-    });
-    results.push(item);
+  const { workspaceId, markedById, date } = input;
+  const records = new Map(input.records.map((r) => [r.studentId.toLowerCase(), r]));
+  const ids = [...records.keys()];
+  if (!ids.every((id) => mongoose.isObjectIdOrHexString(id))) {
+    throw new BadRequestError("Invalid student ID");
   }
-  return results;
+
+  const students = await Student.find({ _id: { $in: ids }, workspaceId });
+  if (students.length !== ids.length) {
+    throw new NotFoundError("Student not found");
+  }
+
+  await Attendance.bulkWrite(
+    students.map((student) => {
+      const { status, note } = records.get(student._id.toString())!;
+      return {
+        updateOne: {
+          filter: { workspaceId, studentId: student._id, date },
+          update: {
+            $set: { status, markedById, ...(note !== undefined && { note }) },
+          },
+          upsert: true,
+        },
+      };
+    }) as unknown as Parameters<typeof Attendance.bulkWrite>[0]
+  );
+
+  const saved = await Attendance.find({
+    workspaceId,
+    date,
+    studentId: { $in: ids },
+  }).populate("studentId", "name studentId grade classLevel section");
+  const attendanceIds = new Map(
+    saved.map((item) => [item.studentId._id.toString(), item._id])
+  );
+
+  const absent = students.filter(
+    (s) => records.get(s._id.toString())!.status === AttendanceStatus.ABSENT
+  );
+  for (const student of absent) {
+    await scheduleAbsenceNotifications(
+      workspaceId,
+      student,
+      attendanceIds.get(student._id.toString())!,
+      date
+    );
+  }
+
+  // Cancel any pending absence alert corrected to Present/Late/Leave
+  await cancelPendingNotifications(
+    workspaceId,
+    "attendance",
+    saved
+      .filter((item) => item.status !== AttendanceStatus.ABSENT)
+      .map((item) => item._id),
+    "Cancelled: attendance no longer absent"
+  );
+
+  return saved;
 };
 
 export const getAttendance = async (

@@ -24,7 +24,7 @@
   font-weight: 400;
 }
 .attendance-summary { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.attendance-summary .g-panel { padding: 16px; }
+.attendance-summary .g-panel { padding: 16px; margin-bottom: 0; }
 .attendance-summary strong { display: block; font-size: 22px; color: var(--g-blue); }
 .attendance-summary span, .attendance-row span, .attendance-row small {
   display: block;
@@ -62,9 +62,40 @@
   background: var(--g-blue);
   border-color: var(--g-blue);
 }
+.attendance-row button[data-status="ABSENT"][aria-pressed="true"] {
+  background: #b91c1c;
+  border-color: #b91c1c;
+}
+.attendance-row button:disabled { cursor: default; }
+.gym-app .attendance-hint { margin: 0; color: var(--g-muted); text-align: center; }
+/* Save stays on screen while the teacher works down the class list. */
+.attendance-save {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 72px 12px 0;
+  background: var(--g-surface);
+  border-top: 1px solid var(--g-border);
+}
+.gym-app .attendance-save p { flex: 1 1 200px; margin: 0; font-size: 13px; color: var(--g-muted); }
 .attendance-page [role="alert"] { color: #a32933; }
 @media (max-width: 760px) {
-  .attendance-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .attendance-summary .g-panel:first-child { grid-column: 1 / -1; }
   .attendance-row [role="group"] { width: 100%; grid-template-columns: repeat(2, 1fr); }
+}
+.attendance-page .attendance-find { padding-bottom: 14px; }
+@media (max-width: 640px) {
+  /* Keep date, class, totals and the list on the first screen of a phone. */
+  .attendance-page .attendance-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .attendance-summary { gap: 6px; }
+  .attendance-summary .g-panel { padding: 8px 4px; text-align: center; }
+  .attendance-summary span { font-size: 11px; }
+  .attendance-summary strong { font-size: 16px; }
+  .attendance-page .attendance-register { padding-top: 6px; }
+  .attendance-summary strong { white-space: nowrap; }
+  .attendance-save { gap: 6px 8px; padding-block: 8px; }
+  .gym-app .attendance-save p { flex-basis: 100%; font-size: 12px; }
+  .attendance-save .g-button { padding-inline: 12px; }
 }

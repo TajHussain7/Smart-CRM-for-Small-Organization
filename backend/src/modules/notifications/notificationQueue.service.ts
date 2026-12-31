@@ -103,14 +103,14 @@ export async function enqueueNotification(
 export async function cancelPendingNotifications(
   workspaceId: string | Types.ObjectId,
   sourceType: NotificationSourceType,
-  sourceId: string | Types.ObjectId,
+  sourceId: string | Types.ObjectId | Types.ObjectId[],
   reason = "Cancelled because source record changed"
 ): Promise<number> {
   const result = await Notification.updateMany(
     {
       workspaceId,
       sourceType,
-      sourceId,
+      sourceId: Array.isArray(sourceId) ? { $in: sourceId } : sourceId,
       status: NotificationStatus.PENDING,
     },
     {
