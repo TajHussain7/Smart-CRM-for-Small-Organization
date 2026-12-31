@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
+import Subscriptions from './Subscriptions'
+import { useSubscription } from './useSubscription'
 import Alerts from './Alerts'
 import FeeInvoiceForm from './FeeInvoiceForm'
 import BarberApp from '../barber/BarberApp'
@@ -80,6 +82,8 @@ const navGroups = [
     label: 'System',
     items: [
       { href: '#school-alerts', label: 'Alerts', icon: 'alerts', match: r => r === '#school-alerts' },
+      { href: '#school-subscription', label: 'Subscription', icon: 'settings', match: r => r === '#school-subscription' },
+      { href: '#school-teacher-attendance', label: 'Teacher Attendance', icon: 'teachers', match: r => r === '#school-teacher-attendance' },
       { href: '#school-notification-settings', label: 'Notification Settings', icon: 'settings', match: r => r === '#school-notification-settings' },
       { href: '#school-reports', label: 'Reports', icon: 'reports', match: r => r === '#school-reports' },
       { href: '#school-settings', label: 'Profile & Settings', icon: 'settings', match: r => r === '#school-settings' },
@@ -88,6 +92,8 @@ const navGroups = [
 ]
 
 function getPageTitle(route) {
+  if (route === '#school-subscription') return 'Subscription'
+  if (route === '#school-teacher-attendance') return 'Teacher Attendance'
   if (route === '#school-dashboard') return 'Workspace Overview'
   if (route === '#school-attendance') return 'Attendance Management'
   if (route === '#students') return 'Student Management'
@@ -359,7 +365,7 @@ function GymReport() {
   )
 }
 
-function SharedReports({ initial }) {
+function SharedReports({ initial, access }) {
   const [section, setSection] = useState(initial)
 
   return (
@@ -371,7 +377,7 @@ function SharedReports({ initial }) {
           { id: 'School', label: 'School', icon: 'students' },
           { id: 'Gym', label: 'Gym', icon: 'gym' },
           { id: 'Barber', label: 'Barber', icon: 'scissors' },
-        ]}
+        ].filter(tab => access[tab.id.toLowerCase()])}
         currentTab={section}
         onTabSelect={setSection}
         actions={
@@ -390,6 +396,7 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
   const config = useWorkspace()
   const account = useAccount()
   const auth = useAuth()
+  const { data: access, error: accessError, refresh } = useSubscription()
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [menu, setMenu] = useState(false)
 
@@ -405,7 +412,15 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
       })
   }, [])
 
-  let route = requested
+  function allowed(path) {
+    if (path === '#school-teacher-attendance') return access?.superAdmin
+    if (['#school-settings', '#school-subscription'].includes(path)) return true
+    if (path.startsWith('#gym-')) return access?.gym
+    if (path.startsWith('#barber-')) return access?.barber
+    return access?.school
+  }
+
+  let route = allowed(requested) ? requested : '#school-subscription'
   if (['#gym-dashboard', '#barber-dashboard'].includes(route)) route = '#school-dashboard'
   if (['#gym-alerts', '#barber-alerts'].includes(route)) route = '#school-alerts'
   const reportTab = route === '#barber-reports' ? 'Barber' : route === '#gym-reports' ? 'Gym' : 'School'
@@ -482,7 +497,7 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
           {navGroups.map(group => (
             <div className="ws-nav-group" key={group.label}>
               <p className="ws-nav-group-label">{group.label}</p>
-              {group.items.map(item => (
+              {group.items.filter(item => allowed(item.href)).map(item => (
                 <a
                   key={item.href}
                   href={item.href}
@@ -546,14 +561,19 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
 
       <div className="g-main">
         <main className="g-content">
-          {route === '#school-dashboard' ? (
-            <SchoolDashboard />
+          {accessError ? (
+            <ErrorState message={accessError} onRetry={refresh} />
+          ) : !access ? <LoadingState message="Loading subscription..." /> :
+            route === '#school-subscription' || route === '#school-teacher-attendance' ? (
+              <Subscriptions key={route} account={access} refresh={refresh} attendance={route === '#school-teacher-attendance'} />
+          ) : route === '#school-dashboard' ? (
+            <SchoolDashboard access={access} />
           ) : route === '#school-attendance' ? (
             <Attendance />
           ) : route === '#students' ? (
             <Students />
           ) : route === '#school-admission' ? (
-            <Admission />
+            <Admission gym={access.gym} />
           ) : isStudentProfile ? (
             <StudentProfile key={route} studentId={decodeURIComponent(route.slice(9))} />
           ) : route === '#school-teachers' ? (
@@ -575,7 +595,7 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
           ) : route === '#school-notification-settings' ? (
             <NotificationSettings />
           ) : route === '#school-reports' ? (
-            <SharedReports key={reportTab} initial={reportTab} />
+            <SharedReports access={access} key={reportTab + access.plan} initial={reportTab} />
           ) : route === '#school-settings' ? (
             <AccountSettings />
           ) : route === '#school-settings/verify-email' ? (

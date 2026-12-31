@@ -1,3 +1,4 @@
+import { access } from "../modules/subscriptions/policy";
 import cron from "node-cron";
 import { Workspace } from "../modules/workspaces/workspace.model";
 import { BarberAppointment } from "../modules/school/barber/bookings/booking.model";
@@ -138,12 +139,14 @@ export const queueAppointmentRemindersJob = async (
   now: Date = new Date()
 ): Promise<{ checked: number; queued: number }> => {
   const timeZone = getAppTimezone();
-  const workspaces = await Workspace.find({}).select("_id name").lean();
+  const workspaces = await Workspace.find({}).select("_id name schoolEnabled gymEnabled barberEnabled subscription").lean();
 
   let checked = 0;
   let queued = 0;
 
   for (const ws of workspaces) {
+    const rights = access(ws);
+    if (!rights.gym && !rights.barber) continue;
     const workspaceId = ws._id.toString();
     const organizationName = ws.name || "Smart CRM";
     const settings = await getEffectiveNotificationSettings(workspaceId);
@@ -175,6 +178,7 @@ export const queueAppointmentRemindersJob = async (
       .populate("barberId", "name");
 
     for (const booking of barberBookings) {
+      if (!rights.barber) continue;
       checked += 1;
       const startTime = parseLocalDateTimeToUtc(booking.date, booking.time, timeZone);
       if (!startTime) continue;
@@ -225,6 +229,7 @@ export const queueAppointmentRemindersJob = async (
     }).populate("studentId", "name guardianName guardianPhone guardianEmail");
 
     for (const appt of schoolAppointments) {
+      if (!rights.barber) continue;
       checked += 1;
       const hoursRemaining =
         (appt.scheduledAt.getTime() - now.getTime()) / (60 * 60 * 1000);
@@ -271,6 +276,7 @@ export const queueAppointmentRemindersJob = async (
     }).populate("studentId", "name guardianName guardianPhone guardianEmail");
 
     for (const session of sessions) {
+      if (!rights.gym) continue;
       checked += 1;
       const hoursRemaining =
         (session.scheduledAt.getTime() - now.getTime()) / (60 * 60 * 1000);

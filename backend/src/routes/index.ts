@@ -1,4 +1,6 @@
 import { Router } from "express";
+import subscriptions, { requirePlan } from "../modules/subscriptions/routes";
+import { authenticate } from "../common/middleware/auth.middleware";
 import healthRoutes from "./health.routes";
 import authRoutes from "../modules/auth/auth.routes";
 import workspaceRoutes from "../modules/workspaces/workspace.routes";
@@ -30,6 +32,8 @@ const router = Router();
 router.use("/health", healthRoutes);
 router.use("/auth", authRoutes);
 router.use("/workspaces", workspaceRoutes);
+router.use("/subscriptions", subscriptions);
+router.use(authenticate, requirePlan);
 router.use("/alerts", alertRoutes);
 router.use("/ai", aiRoutes);
 

@@ -1,0 +1,30 @@
+# Workspace subscriptions and teacher attendance
+
+Deploy the backend before the web and mobile clients. Both clients use the authenticated subscription API.
+
+## Assign a Super Admin
+
+1. Sign in with the intended verified, non-demo account. Use the account's own GET /api/v1/auth/me response and copy data.userId. Do not use the workspace ID.
+2. In the backend environment, set SUPER_ADMIN_IDS to the approved admin ID or a comma-separated list of approved IDs. Restart the backend. Keep this server-side. Leave it empty to deny platform management to all accounts.
+3. Check GET /api/v1/subscriptions/me for superAdmin=true. A Super Admin can manage all non-demo schools. Demo accounts and accounts in workspaces whose name contains "demo" are excluded because the legacy demo sign-in can select them.
+
+## Manage access
+
+On web use Subscription or Teacher Attendance in the sidebar. On mobile open Subscription from the workspace menu and select a workspace and management mode.
+
+New workspaces get 14 days after email verification. Existing workspaces keep their module flags under LEGACY until a plan is assigned. BASIC includes School, STANDARD adds Gym, and PREMIUM adds Barber. This is manual activation without automatic billing or payment collection.
+
+Activation replaces the current term immediately. Renewal adds 1 or 12 calendar months to the later of now and the current expiry. Month-end dates use the last valid day of the new month. Suspension does not stop the clock. Resume restores access only before expiry. Expiry is enforced at request time. Account sign-in, profile and plan details remain accessible. A suspended or expired Super Admin retains platform administration access.
+
+## API
+
+All paths below use /api/v1 and Bearer authentication. GET /subscriptions/me is available to the signed-in workspace. Remaining routes require a Super Admin.
+
+- GET /subscriptions lists workspace IDs, names, access, expiry and revision.
+- PATCH /subscriptions/{workspaceId} accepts action and the latest numeric revision. ACTIVATE requires plan and months. RENEW requires months. SUSPEND, RESUME and EXPIRE take neither. Refresh after a 409 conflict.
+- GET /subscriptions/{workspaceId}/teacher-attendance?date=YYYY-MM-DD returns teachers and daily records.
+- POST to the same path without the query accepts teacherId, date, status and optional notes up to 500 characters. A unique database index limits each teacher to one record per school day. Ensure the index exists before accepting writes when automatic index creation is disabled.
+- PATCH /subscriptions/{workspaceId}/teacher-attendance/{id} updates status and optional notes.
+- DELETE at the same record URL permanently removes that attendance entry. The teacher profile remains intact.
+
+Valid attendance values are PRESENT, ABSENT, LATE and LEAVE. The selected school must have active School access.

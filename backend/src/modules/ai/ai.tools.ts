@@ -1,3 +1,4 @@
+import { allowedModules, workspaceAccess } from "../subscriptions/access";
 import { z } from "zod";
 import { Student } from "../school/students/student.model";
 import { Invoice } from "../school/invoices/invoice.model";
@@ -262,6 +263,11 @@ export async function executeTool(
   const args = parsed.success ? parsed.data : {};
   const now = new Date();
 
+  const rights = await workspaceAccess(workspaceId);
+  if ((!rights.gym && toolName === "get_gym_status") ||
+      (!rights.barber && toolName === "get_barber_overview")) {
+    return { toolName, data: { error: "Module unavailable on this subscription." }, links: [] };
+  }
   switch (toolName) {
     case "get_workspace_overview": {
       const [summary, gymActiveMembers, gymSessionsCount, studentBarberActive, clientBarberActive] =
@@ -290,9 +296,8 @@ export async function executeTool(
           fees: summary.fees,
           todayClassesCount: summary.today.classes.length,
           todayDay: summary.today.day,
-          gymActiveMembers,
-          activeGymSessions: gymSessionsCount,
-          activeBarberVisits: studentBarberActive + clientBarberActive,
+          ...(rights.gym && { gymActiveMembers, activeGymSessions: gymSessionsCount }),
+          ...(rights.barber && { activeBarberVisits: studentBarberActive + clientBarberActive }),
           currency: "PKR",
         },
         links: [
@@ -659,11 +664,12 @@ export async function executeTool(
     }
 
     case "get_recent_alerts": {
+      const scope = { workspaceId, module: { $in: allowedModules(rights) } };
       const [unreadCount, failedCount, pendingCount, latest] = await Promise.all([
-        Notification.countDocuments({ workspaceId, read: false }),
-        Notification.countDocuments({ workspaceId, status: NotificationStatus.FAILED }),
-        Notification.countDocuments({ workspaceId, status: NotificationStatus.PENDING }),
-        Notification.find({ workspaceId })
+        Notification.countDocuments({ ...scope, read: false }),
+        Notification.countDocuments({ ...scope, status: NotificationStatus.FAILED }),
+        Notification.countDocuments({ ...scope, status: NotificationStatus.PENDING }),
+        Notification.find(scope)
           .select("module type recipient channel status read createdAt")
           .sort({ createdAt: -1 })
           .limit(10)

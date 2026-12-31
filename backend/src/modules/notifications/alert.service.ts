@@ -1,3 +1,10 @@
+import { workspaceAccess, allowedModules } from "../subscriptions/access";
+
+async function scope(workspaceId: string, requested?: string) {
+  const modules = allowedModules(await workspaceAccess(workspaceId));
+  return { workspaceId, module: { $in: modules.filter(key => !requested || key === requested) } };
+}
+
 import { Notification } from "./notification.model";
 import { NotificationStatus } from "../../common/constants/notificationStatus";
 import { sendNotification } from "./notification.service";
@@ -17,8 +24,7 @@ export const getAlerts = async (
 ) => {
   const { module, status, read, page = 1, limit = 20 } = options;
 
-  const filter: Record<string, unknown> = { workspaceId };
-  if (module) filter.module = module;
+  const filter: Record<string, unknown> = await scope(workspaceId, module);
   if (status) filter.status = status;
   if (read !== undefined) filter.read = read;
 
@@ -44,12 +50,12 @@ export const getAlerts = async (
 };
 
 export const getUnreadCount = async (workspaceId: string) => {
-  return Notification.countDocuments({ workspaceId, read: false });
+  return Notification.countDocuments({ ...await scope(workspaceId), read: false });
 };
 
 export const markAlertRead = async (workspaceId: string, alertId: string) => {
   const alert = await Notification.findOneAndUpdate(
-    { _id: alertId, workspaceId },
+    { _id: alertId, ...await scope(workspaceId) },
     { read: true },
     { new: true }
   );
@@ -58,11 +64,11 @@ export const markAlertRead = async (workspaceId: string, alertId: string) => {
 };
 
 export const markAllAlertsRead = async (workspaceId: string) => {
-  await Notification.updateMany({ workspaceId, read: false }, { read: true });
+  await Notification.updateMany({ ...await scope(workspaceId), read: false }, { read: true });
 };
 
 export const retryAlert = async (workspaceId: string, alertId: string) => {
-  const alert = await Notification.findOne({ _id: alertId, workspaceId });
+  const alert = await Notification.findOne({ _id: alertId, ...await scope(workspaceId) });
   if (!alert) throw new NotFoundError("Alert not found");
 
   if (alert.status === NotificationStatus.SENT) {

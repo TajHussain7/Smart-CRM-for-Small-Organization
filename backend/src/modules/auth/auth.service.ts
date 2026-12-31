@@ -1,5 +1,6 @@
 import { Admin } from "./admin.model";
 import { EmailOtp } from "./otp.model";
+import { trial } from "../subscriptions/policy";
 import { Workspace } from "../workspaces/workspace.model";
 import { hashPassword, comparePassword } from "../../common/utils/password";
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from "../../common/utils/jwt";
@@ -171,11 +172,12 @@ export const verifyRegistrationOtp = async (rawEmail: string, otp: string) => {
 
     workspace = await Workspace.create({
       name: pending.businessName,
+      subscription: trial(),
       ownerName: pending.name,
       ownerEmail: email,
-      schoolEnabled: pending.schoolEnabled ?? true,
-      gymEnabled: pending.gymEnabled ?? true,
-      barberEnabled: pending.barberEnabled ?? true,
+      schoolEnabled: true,
+      gymEnabled: true,
+      barberEnabled: true,
     });
 
     try {

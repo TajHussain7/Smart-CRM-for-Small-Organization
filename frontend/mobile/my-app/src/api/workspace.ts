@@ -1,3 +1,4 @@
+import { subscription } from './subscription';
 import { request } from './client';
 import { listStudents } from './students';
 import type { ScheduleRecord } from './teachers';
@@ -130,17 +131,19 @@ export async function fees() {
 }
 
 export async function overview() {
+  const access = await subscription();
+  if (!access.school) throw new Error('School access inactive. Open Subscription in the menu.');
   const [summary, school, received, training, appointments, visits, workspace] =
     await Promise.all([
       request<Dashboard>('/school/dashboard'),
       fees(),
       payments(),
-      sessions(),
-      bookings(),
-      studentVisits(),
+      access.gym ? sessions() : [],
+      access.barber ? bookings() : [],
+      access.barber ? studentVisits() : [],
       request<Named>('/workspaces/me'),
     ]);
-  return { summary, ...school, received, training, appointments, visits, workspace };
+  return { access, summary, ...school, received, training, appointments, visits, workspace };
 }
 
 export function revenue(rows: Payment[], period: 'monthly' | 'weekly') {

@@ -304,6 +304,12 @@ describe("Attendance absence scheduling & cancellation", () => {
 describe("Pending alerts dispatcher reliability", () => {
   const wsId = new mongoose.Types.ObjectId();
 
+  beforeEach(() => {
+    jest.spyOn(Workspace, "findById").mockReturnValue({
+      lean: jest.fn().mockResolvedValue({ _id: wsId, schoolEnabled: true }),
+    } as never);
+  });
+
   test("recovers stuck PROCESSING alerts older than timeout", async () => {
     const updateSpy = jest.spyOn(Notification, "updateMany").mockResolvedValue({ modifiedCount: 2 } as any);
     const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
@@ -328,6 +334,7 @@ describe("Pending alerts dispatcher reliability", () => {
     const fakeAlert = {
       _id: new mongoose.Types.ObjectId(),
       workspaceId: wsId,
+      module: "school",
       channel: NotificationChannel.WHATSAPP,
       type: NotificationType.ATTENDANCE_ALERT,
       contact: "923001234567",
@@ -364,6 +371,7 @@ describe("Pending alerts dispatcher reliability", () => {
     const retryAlert = {
       _id: new mongoose.Types.ObjectId(),
       workspaceId: wsId,
+      module: "school",
       channel: NotificationChannel.WHATSAPP,
       type: NotificationType.ATTENDANCE_ALERT,
       contact: "923001234567",

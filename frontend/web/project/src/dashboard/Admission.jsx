@@ -10,7 +10,7 @@ const GYM_PLANS = [
   { value: 'ANNUAL', label: 'Annual Pass — Rs. 60,000' },
 ]
 
-export default function Admission() {
+export default function Admission({ gym }) {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [selectedGrade, setSelectedGrade] = useState('')
@@ -71,7 +71,7 @@ export default function Admission() {
         ]
           .filter(Boolean)
           .join(' · '),
-        ...(enrollGym
+        ...(gym && enrollGym
           ? {
               gymMembership: {
                 enabled: true,
@@ -187,7 +187,7 @@ export default function Admission() {
             </label>
           </div>
 
-          <div
+          {gym && <div
             style={{
               marginTop: 20,
               padding: 16,
@@ -230,7 +230,7 @@ export default function Admission() {
                 </label>
               </div>
             )}
-          </div>
+          </div>}
 
           {error && <p className="msg-banner msg-error" role="alert">{error}</p>}
 

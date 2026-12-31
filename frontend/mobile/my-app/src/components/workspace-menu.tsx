@@ -5,6 +5,8 @@ import { router, type Href } from 'expo-router';
 import { Text } from './responsive-text';
 import Icon from './school/school-icon';
 import { useWorkspace } from './workspace-store';
+import { subscription } from '@/api/subscription';
+import { useLive } from './live-data';
 const destinations = [
   ['Overview', 'dashboard', '/school-dashboard'],
   ['Students', 'students', '/students'],
@@ -18,6 +20,7 @@ const destinations = [
   ['Client Appointments', 'calendar', '/barber/appointments'],
   ['Alerts', 'alerts', '/alerts'],
   ['Reports', 'reports', '/reports'],
+  ['Subscription', 'fees', '/subscription'],
   ['Profile & Settings', 'profile', '/settings'],
 ];
 export default function WorkspaceMenu({
@@ -27,6 +30,13 @@ export default function WorkspaceMenu({
   onClose: () => void;
 }) {
   const workspace = useWorkspace();
+  const { data: rights } = useLive(subscription);
+  function allowed(route: string) {
+    if (route === '/subscription' || route === '/settings') return true;
+    if (route.startsWith('/gym')) return rights?.gym;
+    if (route.startsWith('/barber')) return rights?.barber;
+    return rights?.school;
+  }
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <View style={s.overlay}>
@@ -56,7 +66,7 @@ export default function WorkspaceMenu({
             </Pressable>
           </View>
           <ScrollView>
-            {destinations.map(([label, icon, route]) => (
+            {destinations.filter(item => allowed(item[2])).map(([label, icon, route]) => (
               <Pressable
                 key={route}
                 accessibilityRole="link"

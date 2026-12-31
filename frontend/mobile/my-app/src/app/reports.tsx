@@ -275,7 +275,8 @@ export default function Reports() {
   return (
     <WorkspacePage title="Reports" control={control}>
       <View style={s.tabs}>
-        {(Object.keys(modules) as Module[]).map((name) => {
+        {(Object.keys(modules) as Module[]).filter(name =>
+          name === 'School' || (name === 'Gym' ? data?.access.gym : data?.access.barber)).map((name) => {
           const active = section === name;
           return (
             <Pressable
