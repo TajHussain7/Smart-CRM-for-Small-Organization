@@ -3,6 +3,7 @@ import {
   getMembers,
   createMember,
   updateMember,
+  renewMember,
   getGymReports,
 } from '../api/gym.js'
 import Icon from '../components/Icon'
@@ -20,10 +21,18 @@ const GYM_TABS = [
 const money = value => `Rs. ${Math.round(value).toLocaleString()}`
 
 const plans = [
-  { name: 'STANDARD', label: 'Standard', price: 5000, description: 'Basic gym floor and cardio equipment access.' },
-  { name: 'PREMIUM', label: 'Premium', price: 8000, description: 'All access: strength machines, group classes, locker.' },
-  { name: 'ANNUAL', label: 'Annual Pass', price: 60000, description: 'Best value 1-year unlimited fitness pass.' },
+  { name: 'STANDARD', label: 'Standard', days: 30, price: 5000, description: 'Basic gym floor and cardio equipment access.' },
+  { name: 'PREMIUM', label: 'Premium', days: 90, price: 8000, description: 'All access: strength machines, group classes, locker.' },
+  { name: 'ANNUAL', label: 'Annual Pass', days: 365, price: 60000, description: 'Best value 1-year unlimited fitness pass.' },
 ]
+
+// Mirrors the backend: remaining days are kept, expired memberships restart today.
+function renewedExpiry(expiryDate, days) {
+  const start = Math.max(new Date(expiryDate).getTime(), Date.now())
+  return new Date(start + days * 24 * 60 * 60 * 1000).toISOString()
+}
+
+const day = iso => iso.split('T')[0]
 
 function Avatar({ member }) {
   const initials = (member.name || 'M')
@@ -119,6 +128,7 @@ function Members({ members }) {
                     <td>{m.expiryDate ? m.expiryDate.split('T')[0] : 'N/A'}</td>
                     <td><StatusText status={m.status || 'Active'} /></td>
                     <td>
+                      <a className="ws-text-btn" href={`#gym-renew-member/${m._id || m.id}`}>Renew</a>
                       <a className="ws-text-btn" href={`#gym-member/${m._id || m.id}`}>View profile →</a>
                     </td>
                   </tr>
@@ -249,6 +259,80 @@ function AddMember({ onAdd, member }) {
   )
 }
 
+function RenewMember({ member, onRenew }) {
+  const [plan, setPlan] = useState(member.plan)
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [renewed, setRenewed] = useState(null)
+  const name = member.studentId?.name || member.name
+  const profile = `#gym-member/${member._id}`
+
+  async function submit(e) {
+    e.preventDefault()
+    setError('')
+    setSaving(true)
+    try {
+      setRenewed(await onRenew(plan))
+    } catch (err) {
+      setError(err.message || 'Failed to renew membership.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (renewed) {
+    return (
+      <section className="g-panel">
+        <div className="g-panel-head"><h2>Membership Renewed</h2></div>
+        <p role="status" className="msg-banner msg-success">
+          {name}&apos;s membership is now valid until {day(renewed.expiryDate)}.
+        </p>
+        <div className="g-form-footer">
+          <a className="g-button secondary" href="#gym-members">Back to Members</a>
+          <a className="g-button" href={profile}>View Profile</a>
+        </div>
+      </section>
+    )
+  }
+
+  const selected = plans.find(p => p.name === plan)
+  return (
+    <section className="g-panel">
+      <div className="g-panel-head">
+        <h2>{name}</h2>
+        <StatusText status={member.status} />
+      </div>
+      <form className="g-form" onSubmit={submit}>
+        <label>
+          Renewal Plan
+          <select value={plan} disabled={saving} onChange={e => setPlan(e.target.value)}>
+            {plans.map(p => (
+              <option key={p.name} value={p.name}>
+                {p.label} · {p.days} days (Rs. {p.price.toLocaleString()})
+              </option>
+            ))}
+          </select>
+        </label>
+        <dl className="g-details" style={{ marginTop: 20 }}>
+          <div><dt>Membership ID</dt><dd>{member.membershipId}</dd></div>
+          <div><dt>Current expiry</dt><dd>{day(member.expiryDate)}</dd></div>
+          <div><dt>New expiry</dt><dd><strong>{day(renewedExpiry(member.expiryDate, selected.days))}</strong></dd></div>
+        </dl>
+        <p className="g-muted" style={{ marginTop: 12, fontSize: 13 }}>
+          Remaining days are kept. Expired memberships restart from today. Renewal does not record a payment.
+        </p>
+        {error && <p role="alert" className="msg-banner msg-error">{error}</p>}
+        <div className="g-form-footer">
+          <a className="g-button secondary" href={profile}>Cancel</a>
+          <button className="g-button" type="submit" disabled={saving}>
+            {saving ? 'Renewing…' : 'Renew Membership'}
+          </button>
+        </div>
+      </form>
+    </section>
+  )
+}
+
 function Profile({ member }) {
   const price = member.plan === 'PREMIUM' ? 8000 : member.plan === 'ANNUAL' ? 60000 : 5000
   const student = typeof member.studentId === 'object' ? member.studentId : null
@@ -263,6 +347,10 @@ function Profile({ member }) {
         </div>
         <StatusText status={member.status || 'Active'} />
         <div className="g-profile-hero-actions">
+          <a className="g-button" href={`#gym-renew-member/${member._id || member.id}`}>
+            <Icon name="refresh" size={16} />
+            <span>Renew</span>
+          </a>
           <a className="g-button secondary" href={`#gym-edit-member/${member._id || member.id}`}>
             <Icon name="edit" size={16} />
             <span>Edit Plan</span>
@@ -429,6 +517,7 @@ export default function GymApp({ route }) {
     'add-member': { title: 'Add Students as Members', subtitle: 'Select eligible registered students to enroll in a gym membership plan.', tab: '#gym-members' },
     member: { title: 'Gym Member Profile', subtitle: 'Student details, fee status, and membership plan.', tab: '#gym-members' },
     'edit-member': { title: 'Update Gym Membership', subtitle: 'Update membership plan and notes for this student.', tab: '#gym-members' },
+    'renew-member': { title: 'Renew Gym Membership', subtitle: 'Choose a plan and confirm the new expiry date.', tab: '#gym-members' },
     reports: { title: 'Gym Reports', subtitle: 'Membership distribution and activity metrics.', tab: '#gym-sessions' },
   }
 
@@ -442,13 +531,20 @@ export default function GymApp({ route }) {
     location.hash = '#gym-members'
   }
 
+  async function handleRenew(plan) {
+    const updated = await renewMember(member, plan)
+    const { expiryDate, status } = updated
+    setMembers(list => list.map(m => m._id === member._id ? { ...m, plan: updated.plan, expiryDate, status } : m))
+    return updated
+  }
+
   const actions =
     page === 'members' ? (
       <a href="#gym-add-member" className="g-button">
         <Icon name="plus" size={16} />
         <span>Add Students as Members</span>
       </a>
-    ) : ['add-member', 'edit-member', 'member'].includes(page) ? (
+    ) : ['add-member', 'edit-member', 'renew-member', 'member'].includes(page) ? (
       <a href="#gym-members" className="g-button secondary">
         <Icon name="back" size={16} />
         <span>Back to Members</span>
@@ -501,6 +597,8 @@ export default function GymApp({ route }) {
             location.hash = `#gym-member/${member._id || member.id}`
           }}
         />
+      ) : page === 'renew-member' && member ? (
+        <RenewMember key={member._id} member={member} onRenew={handleRenew} />
       ) : page === 'member' && member ? (
         <Profile key={member._id || member.id} member={member} />
       ) : page === 'reports' ? (

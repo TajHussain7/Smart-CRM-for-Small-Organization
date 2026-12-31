@@ -56,6 +56,25 @@ export async function updateMember(id, data) {
   });
 }
 
+/**
+ * Renewing twice extends the membership twice. When the outcome is unknown
+ * (connection lost or server error), check the member before reporting failure.
+ */
+export async function renewMember(member, plan) {
+  try {
+    return await request(`/gym/members/${member._id}/renew`, {
+      method: 'PATCH',
+      body: JSON.stringify({ plan }),
+    });
+  } catch (error) {
+    if (error.status >= 400 && error.status < 500) throw error;
+    const latest = await getMemberById(member._id).catch(() => null);
+    if (!latest) throw new Error('Could not confirm the renewal. Check the expiry date before trying again.', { cause: error });
+    if (latest.expiryDate !== member.expiryDate) return latest;
+    throw error;
+  }
+}
+
 // ─── Training Sessions ─────────────────────────────────────────────────────
 export async function getSessions(params = {}) {
   const query = new URLSearchParams();

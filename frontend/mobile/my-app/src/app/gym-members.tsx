@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { request } from '@/api/client';
 import { createGymMember, type GymPlan, type StudentRecord } from '@/api/students';
 import type { Named } from '@/api/workspace';
+import { gymPlans } from '@/components/gym/plans';
 import { StudentPicker } from '@/components/gym/student-picker';
 import { useLive } from '@/components/live-data';
 import { Text, TextInput } from '@/components/responsive-text';
@@ -16,16 +17,11 @@ export type Member = Named & {
   notes?: string;
   phone: string;
   membershipId: string;
-  plan: string;
+  plan: GymPlan;
   expiryDate: string;
   status: string;
 };
 const members = () => request<Member[]>('/gym/members');
-const plans: { value: GymPlan; label: string }[] = [
-  { value: 'STANDARD', label: 'Standard · 30 days' },
-  { value: 'PREMIUM', label: 'Premium · 90 days' },
-  { value: 'ANNUAL', label: 'Annual · 365 days' },
-];
 
 export default function Members() {
   const { data, submit, feedback, control, saving, loading } = useLive(members);
@@ -77,7 +73,7 @@ export default function Members() {
           <StudentPicker student={student} onChange={setStudent} />
           <Select
             label="Plan"
-            options={plans}
+            options={gymPlans}
             value={plan}
             onChange={(value) => setPlan(value as GymPlan)}
           />
@@ -114,6 +110,11 @@ export default function Members() {
             router.push({ pathname: '/gym-member/[id]', params: { id: m._id } })
           }>
             <Text>View profile</Text>
+          </Pressable>
+          <Pressable style={ui.input} onPress={() =>
+            router.push({ pathname: '/gym-renew/[id]', params: { id: m._id } })
+          }>
+            <Text>Renew membership</Text>
           </Pressable>
         </RecordCard>
       ))}
