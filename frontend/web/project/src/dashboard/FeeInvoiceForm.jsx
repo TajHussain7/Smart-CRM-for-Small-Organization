@@ -479,14 +479,14 @@ export default function FeeInvoiceForm() {
                     const balance = Math.max(0, (inv.amountDue || 0) - (inv.amountPaid || 0))
                     return (
                       <tr key={inv._id}>
-                        <td><strong>{inv.invoiceNumber}</strong></td>
-                        <td>{inv.studentId?.name || 'Student'}</td>
-                        <td>{inv.month}/{inv.year}</td>
-                        <td>Rs. {(inv.amountDue || 0).toLocaleString()}</td>
-                        <td>Rs. {(inv.amountPaid || 0).toLocaleString()}</td>
-                        <td>Rs. {balance.toLocaleString()}</td>
-                        <td><StatusText status={inv.status} /></td>
-                        <td>
+                        <td data-label="Invoice #"><strong>{inv.invoiceNumber}</strong></td>
+                        <td data-label="Student">{inv.studentId?.name || 'Student'}</td>
+                        <td data-label="Period">{inv.month}/{inv.year}</td>
+                        <td data-label="Amount Due">Rs. {(inv.amountDue || 0).toLocaleString()}</td>
+                        <td data-label="Paid">Rs. {(inv.amountPaid || 0).toLocaleString()}</td>
+                        <td data-label="Balance">Rs. {balance.toLocaleString()}</td>
+                        <td data-label="Status"><StatusText status={inv.status} /></td>
+                        <td data-label="Action">
                           {inv.status !== 'PAID' ? (
                             <button
                               type="button"
@@ -528,12 +528,12 @@ export default function FeeInvoiceForm() {
               <tbody>
                 {filteredStudents.map(student => (
                   <tr key={student._id || student.id}>
-                    <td><strong>{student.name}</strong></td>
-                    <td>{student.id}</td>
-                    <td>{student.grade}</td>
-                    <td>{student.section || 'A'}</td>
-                    <td><StatusText status={student.status} /> <small>{student.feePeriod}</small></td>
-                    <td>
+                    <td data-label="Student"><strong>{student.name}</strong></td>
+                    <td data-label="ID">{student.id}</td>
+                    <td data-label="Grade">{student.grade}</td>
+                    <td data-label="Section">{student.section || 'A'}</td>
+                    <td data-label="Status"><StatusText status={student.status} /> <small>{student.feePeriod}</small></td>
+                    <td data-label="Action">
                       <a className="ws-text-btn" href={`#student/${encodeURIComponent(student._id || student.id)}`}>
                         View profile →
                       </a>

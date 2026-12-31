@@ -113,7 +113,7 @@ function Members({ members }) {
                 const student = typeof m.studentId === 'object' ? m.studentId : null
                 return (
                   <tr key={m._id || m.id}>
-                    <td>
+                    <td data-label="Student">
                       <div className="g-person">
                         <Avatar member={m} />
                         <div>
@@ -122,14 +122,16 @@ function Members({ members }) {
                         </div>
                       </div>
                     </td>
-                    <td>{student?.grade ? `Class ${student.grade}-${student.section || 'A'}` : '—'}</td>
-                    <td>{m.plan}</td>
-                    <td>{student?.feeStatus ? <StatusText status={student.feeStatus} /> : <span className="g-muted">—</span>}</td>
-                    <td>{m.expiryDate ? m.expiryDate.split('T')[0] : 'N/A'}</td>
-                    <td><StatusText status={m.status || 'Active'} /></td>
-                    <td>
-                      <a className="ws-text-btn" href={`#gym-renew-member/${m._id || m.id}`}>Renew</a>
-                      <a className="ws-text-btn" href={`#gym-member/${m._id || m.id}`}>View profile →</a>
+                    <td data-label="Class">{student?.grade ? `Class ${student.grade}-${student.section || 'A'}` : '—'}</td>
+                    <td data-label="Plan">{m.plan}</td>
+                    <td data-label="Fee Status">{student?.feeStatus ? <StatusText status={student.feeStatus} /> : <span className="g-muted">—</span>}</td>
+                    <td data-label="Expiry Date">{m.expiryDate ? m.expiryDate.split('T')[0] : 'N/A'}</td>
+                    <td data-label="Membership"><StatusText status={m.status || 'Active'} /></td>
+                    <td data-label="Action">
+                      <div className="ws-row-actions">
+                        <a className="ws-text-btn" href={`#gym-renew-member/${m._id || m.id}`}>Renew</a>
+                        <a className="ws-text-btn" href={`#gym-member/${m._id || m.id}`}>View profile →</a>
+                      </div>
                     </td>
                   </tr>
                 )

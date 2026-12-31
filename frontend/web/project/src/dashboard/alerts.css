@@ -203,10 +203,17 @@
     align-items: stretch;
   }
   .al-toolbar .ws-search-field {
+    flex: 0 0 auto;
     max-width: none;
   }
   .al-tabs {
     width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .al-meta button {
+    min-height: 40px;
+    padding-inline: 8px;
   }
   .al-tabs button {
     flex: 1;

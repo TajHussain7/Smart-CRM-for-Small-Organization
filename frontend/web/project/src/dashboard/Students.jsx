@@ -229,7 +229,7 @@ export default function Students() {
                     const targetId = encodeURIComponent(student._id || student.studentId)
                     return (
                       <tr key={student._id || student.studentId}>
-                        <td>
+                        <td data-label="Student">
                           <a
                             className="g-person"
                             href={`#student/${targetId}`}
@@ -246,18 +246,18 @@ export default function Students() {
                             </div>
                           </a>
                         </td>
-                        <td>{student.studentId}</td>
-                        <td>{student.grade}</td>
-                        <td>{student.section || 'A'}</td>
-                        <td>
+                        <td data-label="Student ID">{student.studentId}</td>
+                        <td data-label="Grade">{student.grade}</td>
+                        <td data-label="Section">{student.section || 'A'}</td>
+                        <td data-label="Gym">
                           {student.isGymMember ? (
                             <StatusText status={student.gymMembership?.plan || 'Member'} tone="good" />
                           ) : (
                             <span className="g-muted" style={{ fontSize: 12 }}>—</span>
                           )}
                         </td>
-                        <td><StatusText status={student.feeStatus || 'Pending'} /></td>
-                        <td>
+                        <td data-label="Fee Status"><StatusText status={student.feeStatus || 'Pending'} /></td>
+                        <td data-label="Actions">
                           <a className="ws-text-btn" href={`#student/${targetId}`}>
                             View profile →
                           </a>

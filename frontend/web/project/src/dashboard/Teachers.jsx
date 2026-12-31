@@ -177,17 +177,17 @@ export default function Teachers() {
                     .toUpperCase()
                   return (
                     <tr key={teacher._id || teacher.id}>
-                      <td>
+                      <td data-label="Teacher">
                         <div className="g-person">
                           <span className="g-avatar">{initials}</span>
                           <strong>{teacher.name}</strong>
                         </div>
                       </td>
-                      <td>{teacher.subject}</td>
-                      <td>{teacher.email}</td>
-                      <td>{teacher.phone || '—'}</td>
-                      <td>{classCount}</td>
-                      <td>
+                      <td data-label="Subject">{teacher.subject}</td>
+                      <td data-label="Email">{teacher.email}</td>
+                      <td data-label="Phone">{teacher.phone || '—'}</td>
+                      <td data-label="Classes / Week">{classCount}</td>
+                      <td data-label="Actions">
                         <div className="ws-row-actions">
                           <a className="ws-text-btn" href={`#school-timetable/${teacher._id || teacher.id}`}>
                             <Icon name="calendar" size={14} />

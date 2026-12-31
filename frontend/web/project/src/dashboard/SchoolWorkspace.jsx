@@ -233,10 +233,10 @@ function SchoolReports() {
               <tbody>
                 {buckets.map(bucket => (
                   <tr key={bucket.key}>
-                    <td><strong>{bucket.month}</strong></td>
-                    <td>{bucket.count}</td>
-                    <td>Rs. {bucket.total.toLocaleString()}</td>
-                    <td style={{ minWidth: 180 }}>
+                    <td data-label="Month"><strong>{bucket.month}</strong></td>
+                    <td data-label="Payments">{bucket.count}</td>
+                    <td data-label="Amount Collected">Rs. {bucket.total.toLocaleString()}</td>
+                    <td data-label="Relative Share" style={{ minWidth: 180 }}>
                       <div className="g-track">
                         <span style={{ width: `${(bucket.total / maxTotal) * 100}%` }} />
                       </div>
@@ -342,11 +342,11 @@ function GymReport() {
                   const dateObj = s.scheduledAt ? new Date(s.scheduledAt) : null
                   return (
                     <tr key={s._id || s.id}>
-                      <td><strong>{studentName}</strong></td>
-                      <td>{trainerName}</td>
-                      <td>{s.notes || 'Training session'}</td>
-                      <td>{dateObj ? dateObj.toLocaleString() : '—'}</td>
-                      <td><StatusText status={(s.status || 'CONFIRMED').replaceAll('_', ' ')} /></td>
+                      <td data-label="Student"><strong>{studentName}</strong></td>
+                      <td data-label="Trainer">{trainerName}</td>
+                      <td data-label="Session Notes">{s.notes || 'Training session'}</td>
+                      <td data-label="Scheduled">{dateObj ? dateObj.toLocaleString() : '—'}</td>
+                      <td data-label="Status"><StatusText status={(s.status || 'CONFIRMED').replaceAll('_', ' ')} /></td>
                     </tr>
                   )
                 })}
@@ -537,6 +537,10 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
         </div>
       </aside>
 
+      <div className="g-mobile-bar" aria-hidden="true">
+        <img src="/crm-logo.png" alt="" />
+        <span>Smart CRM</span>
+      </div>
       <button
         type="button"
         className="g-menu"
@@ -545,7 +549,7 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
         aria-expanded={menu}
         onClick={() => setMenu(open => !open)}
       >
-        <Icon name={menu ? 'chevronLeft' : 'chevronRight'} size={18} />
+        <Icon name={menu ? 'close' : 'menu'} size={20} />
       </button>
 
       <button

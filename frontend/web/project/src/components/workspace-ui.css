@@ -448,6 +448,11 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  /* An odd last card fills its row instead of leaving a hole. */
+  .ws-kpi-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
   .ws-sidebar-backdrop.open {
     display: block;
     position: fixed;
@@ -459,6 +464,15 @@
 }
 
 @media (max-width: 640px) {
+  /* The grid gap alone spaces sections, so child margins do not add to it. */
+  .gym-app .ws-section {
+    gap: 16px;
+  }
+
+  .gym-app .ws-section > * {
+    margin-block: 0;
+  }
+
   .ws-page-header {
     flex-direction: column;
     align-items: stretch;
@@ -467,8 +481,29 @@
     margin-bottom: 20px;
   }
 
+  /* In a column, a flex-basis meant as a width becomes empty height. */
+  .ws-page-title-block,
+  .ws-search-field {
+    flex: 0 0 auto;
+  }
+
   .ws-page-header h1 {
     font-size: 23px;
+  }
+
+  .ws-subnav a,
+  .ws-subnav button {
+    min-height: 44px;
+    padding-inline: 10px;
+  }
+
+  .ws-text-btn,
+  .ws-kpi-link {
+    min-height: 40px;
+  }
+
+  .ws-kpi-link {
+    margin-block: -8px -10px;
   }
 
   .ws-page-actions {
@@ -484,8 +519,16 @@
 
   .ws-kpi-grid,
   .ws-kpi-grid.cols-3 {
-    grid-template-columns: 1fr;
-    gap: 12px;
+    gap: 10px;
+  }
+
+  .ws-kpi-card {
+    padding: 14px;
+  }
+
+  .ws-kpi-value {
+    font-size: 20px;
+    overflow-wrap: anywhere;
   }
 
   .ws-toolbar {
@@ -496,5 +539,25 @@
   .ws-toolbar select {
     width: 100% !important;
     min-width: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  /* Text-only tabs keep every section reachable without scrolling. */
+  .ws-subnav svg {
+    display: none;
+  }
+}
+
+@media (max-width: 340px) {
+  .ws-kpi-grid,
+  .ws-kpi-grid.cols-3 {
+    grid-template-columns: 1fr;
+  }
+
+  .ws-subnav a,
+  .ws-subnav button {
+    padding-inline: 8px;
+    font-size: 12px;
   }
 }

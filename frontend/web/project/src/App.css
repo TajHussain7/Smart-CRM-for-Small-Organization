@@ -126,3 +126,13 @@ input::placeholder { color: #a9acb7; opacity: 1; }
 .auth-topline .auth-mobile-brand:hover {
   color: var(--color-primary);
 }
+
+/* Comfortable touch targets without moving the layout. */
+@media (max-width: 900px) {
+  .auth-topline > a,
+  .auth-shell .forgot,
+  .auth-shell .footer a {
+    padding-block: 12px;
+    margin-block: -12px;
+  }
+}

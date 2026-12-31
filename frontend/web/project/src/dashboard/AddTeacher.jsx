@@ -169,7 +169,7 @@ function TeacherDialog({ close, onCreated, teacher, navigateOnCreate }) {
       </div>
       <form className="student-form" onSubmit={save}>
         <label>
-          Full Name<span className="required-mark" aria-hidden="true">*</span>
+          <span>Full Name<span className="required-mark" aria-hidden="true">*</span></span>
           <input
             name="name"
             value={name}
@@ -181,7 +181,7 @@ function TeacherDialog({ close, onCreated, teacher, navigateOnCreate }) {
           />
         </label>
         <label>
-          Email Address<span className="required-mark" aria-hidden="true">*</span>
+          <span>Email Address<span className="required-mark" aria-hidden="true">*</span></span>
           <input
             name="email"
             value={email}
@@ -193,7 +193,7 @@ function TeacherDialog({ close, onCreated, teacher, navigateOnCreate }) {
           />
         </label>
         <label>
-          Subject / Speciality<span className="required-mark" aria-hidden="true">*</span>
+          <span>Subject / Speciality<span className="required-mark" aria-hidden="true">*</span></span>
           <input name="subject" defaultValue={teacher?.subject} required maxLength={100} placeholder="Mathematics" />
         </label>
         <label>
