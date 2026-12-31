@@ -6,7 +6,7 @@ Deploy the backend before the web and mobile clients. Both clients use the authe
 
 1. Sign in with the intended verified, non-demo account. Use the account's own GET /api/v1/auth/me response and copy data.userId. Do not use the workspace ID.
 2. In the backend environment, set SUPER_ADMIN_IDS to the approved admin ID or a comma-separated list of approved IDs. Restart the backend. Keep this server-side. Leave it empty to deny platform management to all accounts.
-3. Check GET /api/v1/subscriptions/me for superAdmin=true. A Super Admin can manage all non-demo schools. Demo accounts and accounts in workspaces whose name contains "demo" are excluded because the legacy demo sign-in can select them.
+3. Check GET /api/v1/subscriptions/me for superAdmin=true. A Super Admin can manage all non-demo schools. Demo accounts and accounts in workspaces whose name contains "demo" are excluded as an extra safeguard. The demo sign-in itself only opens a workspace with isDemo set to true, never one matched by name.
 
 ## Manage access
 

@@ -585,12 +585,9 @@ export const refreshAccessToken = async (refreshToken: string) => {
 };
 
 export const loginDemoAdmin = async () => {
-  // Find the designated demo workspace (by isDemo: true or fallback to name DEMO_WORKSPACE)
-  let workspace = await Workspace.findOne({ isDemo: true });
-  if (!workspace) {
-    workspace = await Workspace.findOne({ name: /demo/i });
-  }
-
+  // No password is required here, so only the explicit flag counts.
+  // Never match by name: a customer's workspace name may contain "demo".
+  const workspace = await Workspace.findOne({ isDemo: true });
   if (!workspace) {
     throw new UnauthorizedError("Demo Workspace is not initialized yet. Please seed demo data in MongoDB Atlas.");
   }
