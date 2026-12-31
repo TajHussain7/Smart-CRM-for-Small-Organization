@@ -9,6 +9,60 @@ import { Workspace } from "../../workspaces/workspace.model";
 import { cancelPendingNotifications } from "../../notifications/notificationQueue.service";
 const DUE_DAY_OF_MONTH = 10;
 
+const mapInvoiceStatusToFeeStatus = (
+  status: InvoiceStatus
+): "Paid" | "Pending" | "Overdue" => {
+  if (status === InvoiceStatus.PAID) return "Paid";
+  if (status === InvoiceStatus.OVERDUE) return "Overdue";
+  return "Pending";
+};
+
+export const syncStudentFeeStatus = async (
+  workspaceId: string,
+  studentId?: string | { toString(): string } | null
+) => {
+  if (!studentId) return null;
+  const normalizedStudentId = String(studentId);
+  const latestInvoice = await Invoice.findOne({ workspaceId, studentId: normalizedStudentId })
+    .sort({ year: -1, month: -1, createdAt: -1 })
+    .select("status")
+    .lean();
+
+  if (!latestInvoice) return null;
+
+  const feeStatus = mapInvoiceStatusToFeeStatus(latestInvoice.status);
+  await Student.updateOne(
+    { _id: normalizedStudentId, workspaceId },
+    { $set: { feeStatus } }
+  );
+  return feeStatus;
+};
+
+export const getLatestFeeStatusMap = async (
+  workspaceId: string,
+  studentIds: Array<string | { toString(): string }>
+): Promise<Map<string, "Paid" | "Pending" | "Overdue">> => {
+  const result = new Map<string, "Paid" | "Pending" | "Overdue">();
+  if (!studentIds.length) return result;
+
+  const normalizedIds = studentIds.map((id) => String(id));
+  const invoices = await Invoice.find({
+    workspaceId,
+    studentId: { $in: normalizedIds },
+  })
+    .sort({ year: -1, month: -1, createdAt: -1 })
+    .select("studentId status year month")
+    .lean();
+
+  for (const inv of invoices) {
+    const key = String(inv.studentId);
+    if (!result.has(key)) {
+      result.set(key, mapInvoiceStatusToFeeStatus(inv.status));
+    }
+  }
+  return result;
+};
+
 interface GenerateInvoicesInput {
   workspaceId: string;
   month: number;
@@ -51,6 +105,7 @@ export const generateMonthlyInvoices = async (input: GenerateInvoicesInput) => {
         });
         created++;
         createdForStudent = true;
+        await syncStudentFeeStatus(input.workspaceId, student._id);
         break;
       } catch (err: any) {
         if (err?.code === 11000) {
@@ -116,6 +171,8 @@ export const recordFeePayment = async (input: RecordPaymentInput) => {
     invoice.amountPaid >= invoice.amountDue ? InvoiceStatus.PAID : InvoiceStatus.PARTIAL;
   await invoice.save();
 
+  const syncedFeeStatus = await syncStudentFeeStatus(input.workspaceId, invoice.studentId);
+
   if (invoice.status === InvoiceStatus.PAID) {
     await cancelPendingNotifications(
       input.workspaceId,
@@ -126,10 +183,11 @@ export const recordFeePayment = async (input: RecordPaymentInput) => {
   }
 
   return {
-  payment,
-  invoice,
-  remainingBalance: invoice.amountDue - invoice.amountPaid,
-};
+    payment,
+    invoice,
+    remainingBalance: invoice.amountDue - invoice.amountPaid,
+    studentFeeStatus: syncedFeeStatus,
+  };
 };
 
 export const getInvoices = async (workspaceId: string) => {

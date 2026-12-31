@@ -3,6 +3,7 @@ import { Student } from "./student.model";
 import { Teacher } from "../teachers/teacher.model";
 import { Member } from "../gym/members/member.model";
 import { createMember } from "../gym/members/member.service";
+import { getLatestFeeStatusMap } from "../invoices/invoice.service";
 import { ClassLevel } from "../../../common/constants/classLevel";
 import { Section } from "../../../common/constants/section";
 import { MembershipPlan } from "../../../common/constants/membershipPlan";
@@ -216,11 +217,14 @@ export const searchStudents = async (
   ]);
 
   const studentIds = students.map((s) => s._id);
-  const memberships = studentIds.length
-    ? await Member.find({ workspaceId, studentId: { $in: studentIds } })
-        .select("studentId membershipId plan expiryDate")
-        .lean()
-    : [];
+  const [memberships, feeStatusMap] = await Promise.all([
+    studentIds.length
+      ? Member.find({ workspaceId, studentId: { $in: studentIds } })
+          .select("studentId membershipId plan expiryDate")
+          .lean()
+      : [],
+    getLatestFeeStatusMap(workspaceId, studentIds),
+  ]);
   const memberByStudent = new Map(
     memberships.map((m) => [
       String(m.studentId),
@@ -238,6 +242,7 @@ export const searchStudents = async (
     const gymMembership = memberByStudent.get(String(s._id)) || null;
     return {
       ...s,
+      feeStatus: feeStatusMap.get(String(s._id)) ?? s.feeStatus,
       isGymMember: Boolean(gymMembership),
       gymMembership,
     };

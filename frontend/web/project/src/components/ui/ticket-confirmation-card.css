@@ -1,0 +1,241 @@
+/* Ticket Confirmation Card styles matching the supplied shadcn/Tailwind template */
+
+.tcc-confetti-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.tcc-confetti-piece {
+  position: absolute;
+  width: 0.5rem;
+  height: 1rem;
+}
+
+@keyframes tcc-fall {
+  0% {
+    transform: translateY(-10vh) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(110vh) rotate(720deg);
+    opacity: 0;
+  }
+}
+
+@keyframes tcc-card-enter {
+  0% {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes tcc-zoom-in-50 {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes tcc-zoom-in-75 {
+  0% {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.tcc-card {
+  position: relative;
+  width: 100%;
+  max-width: 24rem;
+  background: var(--color-surface, #ffffff);
+  color: var(--g-ink, #0f172a);
+  border-radius: 1rem;
+  box-shadow: 0 10px 15px -3px rgba(15, 23, 42, 0.1), 0 4px 6px -4px rgba(15, 23, 42, 0.1);
+  border: 1px solid var(--color-border, #e2e8f0);
+  font-family: inherit;
+  z-index: 10;
+  animation: tcc-card-enter 500ms ease-out both;
+  margin-inline: auto;
+}
+
+.tcc-cutout {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9999px;
+  background: var(--color-bg, #f8fafc);
+}
+
+.tcc-cutout-left {
+  left: -1rem;
+}
+
+.tcc-cutout-right {
+  right: -1rem;
+}
+
+.tcc-header {
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.tcc-icon-badge {
+  padding: 0.75rem;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--color-primary, #064bcb) 10%, transparent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: tcc-zoom-in-50 500ms ease-out 300ms both;
+}
+
+.tcc-check-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  color: var(--color-primary, #064bcb);
+  animation: tcc-zoom-in-75 500ms ease-out 500ms both;
+}
+
+.tcc-title {
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 600;
+  margin: 1rem 0 0;
+  color: var(--g-ink, #0f172a);
+}
+
+.tcc-subtitle {
+  color: var(--color-text-muted, #64748b);
+  margin: 0.25rem 0 0;
+  font-size: 0.9375rem;
+}
+
+.tcc-body {
+  padding: 0 2rem 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.tcc-dashed-line {
+  width: 100%;
+  border-top: 2px dashed var(--color-border, #e2e8f0);
+}
+
+.tcc-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  text-align: left;
+}
+
+.tcc-grid-right {
+  text-align: right;
+}
+
+.tcc-label {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--color-text-muted, #64748b);
+  text-transform: uppercase;
+  margin: 0 0 0.25rem;
+}
+
+.tcc-ticket-id {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 500;
+  margin: 0;
+  word-break: break-all;
+}
+
+.tcc-amount {
+  font-weight: 600;
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  margin: 0;
+}
+
+.tcc-date {
+  font-weight: 500;
+  margin: 0;
+}
+
+.tcc-holder-box {
+  background: color-mix(in srgb, var(--color-bg, #f1f5f9) 85%, var(--color-border, #e2e8f0) 15%);
+  padding: 1rem;
+  border-radius: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.tcc-holder-name {
+  font-weight: 600;
+  margin: 0;
+}
+
+.tcc-last4 {
+  color: var(--color-text-muted, #64748b);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.875rem;
+  letter-spacing: 0.05em;
+  margin: 0.125rem 0 0;
+}
+
+.tcc-barcode-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.5rem 0;
+}
+
+.tcc-barcode-svg {
+  fill: currentColor;
+  color: var(--g-ink, #0f172a);
+  max-width: 100%;
+  height: auto;
+}
+
+.tcc-barcode-value {
+  font-size: 0.875rem;
+  color: var(--color-text-muted, #64748b);
+  letter-spacing: 0.3em;
+  margin: 0.5rem 0 0;
+  word-break: break-all;
+  text-align: center;
+}
+
+@media (max-width: 480px) {
+  .tcc-header {
+    padding: 1.5rem;
+  }
+
+  .tcc-body {
+    padding: 0 1.5rem 1.5rem;
+  }
+
+  .tcc-barcode-value {
+    letter-spacing: 0.18em;
+    font-size: 0.75rem;
+  }
+}
