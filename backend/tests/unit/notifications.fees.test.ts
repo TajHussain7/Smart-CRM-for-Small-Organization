@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { Workspace } from "../../src/modules/workspaces/workspace.model";
 import { Invoice } from "../../src/modules/school/invoices/invoice.model";
 import { FeePayment } from "../../src/modules/school/invoices/payment.model";
+import { Student } from "../../src/modules/school/students/student.model";
 import { Notification } from "../../src/modules/notifications/notification.model";
 import { NotificationSettings } from "../../src/modules/notifications/notificationSettings.model";
 import { queueFeeRemindersJob } from "../../src/jobs/queueFeeReminders.job";
@@ -125,14 +126,28 @@ describe("Fee payment reminders", () => {
 
   test("recordFeePayment cancels pending reminders when invoice becomes PAID", async () => {
     const invoiceId = new mongoose.Types.ObjectId();
+    const studentId = new mongoose.Types.ObjectId();
     const fakeInvoice = {
       _id: invoiceId,
+      studentId,
       amountDue: 5000,
       amountPaid: 2000,
       status: InvoiceStatus.PARTIAL,
       save: jest.fn().mockResolvedValue(true),
     };
-    jest.spyOn(Invoice, "findOne").mockResolvedValue(fakeInvoice as any);
+    jest
+      .spyOn(Invoice, "findOne")
+      .mockResolvedValueOnce(fakeInvoice as any)
+      .mockReturnValueOnce({
+        sort: () => ({
+          select: () => ({
+            lean: jest.fn().mockResolvedValue({ status: InvoiceStatus.PAID }),
+          }),
+        }),
+      } as any);
+    const studentUpdateSpy = jest
+      .spyOn(Student, "updateOne")
+      .mockResolvedValue({ modifiedCount: 1 } as any);
     jest.spyOn(FeePayment, "countDocuments").mockResolvedValue(5);
     jest.spyOn(FeePayment, "create").mockResolvedValue({ _id: new mongoose.Types.ObjectId() } as any);
     const cancelSpy = jest
@@ -147,6 +162,10 @@ describe("Fee payment reminders", () => {
     });
 
     expect(fakeInvoice.status).toBe(InvoiceStatus.PAID);
+    expect(studentUpdateSpy).toHaveBeenCalledWith(
+      { _id: studentId.toString(), workspaceId: wsId.toString() },
+      { $set: { feeStatus: "Paid" } }
+    );
     expect(cancelSpy).toHaveBeenCalledWith(
       {
         workspaceId: wsId.toString(),

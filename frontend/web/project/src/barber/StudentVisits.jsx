@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { SectionHeader, LoadingState, ErrorState, StatusText } from '../components/WorkspaceUI'
+import { AnimatedTicket } from '../components/ui/ticket-confirmation-card'
 import { getStudents, getInvoices } from '../api/school'
 import { getBarbers, listVisits, getVisit, createVisit, setVisitStatus } from '../api/barber'
 import { barberTabs } from './tabs'
@@ -43,6 +44,7 @@ export default function StudentVisits({ report = false }) {
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState('')
   const [detail, setDetail] = useState(null)
+  const [confirmedTicket, setConfirmedTicket] = useState(null)
 
   useEffect(() => {
     let active = true
@@ -78,8 +80,11 @@ export default function StudentVisits({ report = false }) {
   }
 
   if (!data) return error ? <ErrorState message={error} onRetry={refresh} /> : <LoadingState message="Loading student appointments…" />
-  const invoice = data.invoices?.find(i => i.studentId?._id === studentId &&
-    i.year === Number(date.slice(0, 4)) && i.month === Number(date.slice(5, 7)))
+  const invoice = data.invoices?.find(i => {
+    const invoiceStudentId = i.studentId?._id ?? i.studentId
+    return String(invoiceStudentId) === String(studentId) &&
+      i.year === Number(date.slice(0, 4)) && i.month === Number(date.slice(5, 7))
+  })
   const start = new Date(date + 'T' + time + ':00+05:00')
   const conflict = data.visits.some(v =>
     ['CONFIRMED', 'IN_PROGRESS'].includes(v.status) &&
@@ -95,8 +100,19 @@ export default function StudentVisits({ report = false }) {
     if (!ready) return
     if (start.getTime() <= Date.now()) return setError('Choose a future date and time.')
     submit(async () => {
-      await createVisit({ studentId, staffName: staffName.trim() || undefined,
+      const selectedStudent = data.students.find(s => s._id === studentId)
+      const created = await createVisit({ studentId, staffName: staffName.trim() || undefined,
         scheduledAt: start.toISOString(), notes: notes.trim() || undefined })
+      const savedId = String(created?._id || created?.id || `${studentId}-${Date.now()}`)
+      const rawIdentifier = String(selectedStudent?.studentId || savedId)
+      setConfirmedTicket({
+        ticketId: savedId,
+        amount: 0,
+        date: new Date(created?.scheduledAt || start.toISOString()),
+        cardHolder: selectedStudent?.name || 'Student',
+        last4Digits: rawIdentifier.slice(-4),
+        barcodeValue: savedId,
+      })
       setTime('')
       setNotes('')
       setQuery('')
@@ -112,6 +128,19 @@ export default function StudentVisits({ report = false }) {
         actions={<button className="g-button secondary" disabled={busy} onClick={refresh}>Refresh</button>} />}
       {notice && <p className="msg-banner msg-success" role="status">{notice}</p>}
       {error && <p className="msg-banner msg-error" role="alert">{error}</p>}
+      {!report && confirmedTicket && (
+        <div style={{ margin: '16px 0' }} role="status">
+          <AnimatedTicket
+            key={confirmedTicket.ticketId}
+            ticketId={confirmedTicket.ticketId}
+            amount={confirmedTicket.amount}
+            date={confirmedTicket.date}
+            cardHolder={confirmedTicket.cardHolder}
+            last4Digits={confirmedTicket.last4Digits}
+            barcodeValue={confirmedTicket.barcodeValue}
+          />
+        </div>
+      )}
       {!report && (
         <form className="g-panel g-form" onSubmit={book}>
           <h2>Book student appointment</h2>

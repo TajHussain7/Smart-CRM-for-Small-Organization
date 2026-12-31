@@ -6,6 +6,7 @@ import {
   getGymReports,
 } from '../api/gym.js'
 import Icon from '../components/Icon'
+import StudentSearchSelect from '../components/StudentSearchSelect'
 import { SectionHeader, LoadingState, ErrorState, EmptyState, StatusText } from '../components/WorkspaceUI'
 import './gym.css'
 import TrainingSessions from './TrainingSessions'
@@ -40,7 +41,9 @@ function Members({ members }) {
 
   const filtered = members.filter(
     m =>
-      `${m.name} ${m.membershipId} ${m.phone}`.toLowerCase().includes(search.toLowerCase()) &&
+      `${m.name} ${m.membershipId} ${m.phone} ${m.studentId?.studentId || ''}`
+        .toLowerCase()
+        .includes(search.toLowerCase()) &&
       (plan === 'All plans' || m.plan === plan)
   )
 
@@ -72,12 +75,12 @@ function Members({ members }) {
         <EmptyState
           icon="users"
           title="No gym members found"
-          description={members.length === 0 ? 'Add your first member to manage membership plans.' : 'Adjust your search or plan filter.'}
+          description={members.length === 0 ? 'Add registered students to enroll them in gym memberships.' : 'Adjust your search or plan filter.'}
           action={
             members.length === 0 ? (
               <a className="g-button" href="#gym-add-member">
                 <Icon name="plus" size={16} />
-                <span>Add Member</span>
+                <span>Add Students as Members</span>
               </a>
             ) : undefined
           }
@@ -87,35 +90,40 @@ function Members({ members }) {
           <table>
             <thead>
               <tr>
-                <th>Member</th>
+                <th>Student</th>
+                <th>Class</th>
                 <th>Plan</th>
-                <th>Phone</th>
+                <th>Fee Status</th>
                 <th>Expiry Date</th>
-                <th>Status</th>
+                <th>Membership</th>
                 <th>Action</th>
               </tr>
             </thead>
             <tbody>
-              {filtered.map(m => (
-                <tr key={m._id || m.id}>
-                  <td>
-                    <div className="g-person">
-                      <Avatar member={m} />
-                      <div>
-                        <strong>{m.name}</strong>
-                        <small>{m.membershipId}</small>
+              {filtered.map(m => {
+                const student = typeof m.studentId === 'object' ? m.studentId : null
+                return (
+                  <tr key={m._id || m.id}>
+                    <td>
+                      <div className="g-person">
+                        <Avatar member={m} />
+                        <div>
+                          <strong>{student?.name || m.name}</strong>
+                          <small>{student?.studentId ? `${student.studentId} · ` : ''}{m.membershipId}</small>
+                        </div>
                       </div>
-                    </div>
-                  </td>
-                  <td>{m.plan}</td>
-                  <td>{m.phone}</td>
-                  <td>{m.expiryDate ? m.expiryDate.split('T')[0] : 'N/A'}</td>
-                  <td><StatusText status={m.status || 'Active'} /></td>
-                  <td>
-                    <a className="ws-text-btn" href={`#gym-member/${m._id || m.id}`}>View profile →</a>
-                  </td>
-                </tr>
-              ))}
+                    </td>
+                    <td>{student?.grade ? `Class ${student.grade}-${student.section || 'A'}` : '—'}</td>
+                    <td>{m.plan}</td>
+                    <td>{student?.feeStatus ? <StatusText status={student.feeStatus} /> : <span className="g-muted">—</span>}</td>
+                    <td>{m.expiryDate ? m.expiryDate.split('T')[0] : 'N/A'}</td>
+                    <td><StatusText status={m.status || 'Active'} /></td>
+                    <td>
+                      <a className="ws-text-btn" href={`#gym-member/${m._id || m.id}`}>View profile →</a>
+                    </td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </div>
@@ -125,29 +133,41 @@ function Members({ members }) {
 }
 
 function AddMember({ onAdd, member }) {
+  const [selectedStudent, setSelectedStudent] = useState(null)
+  const [plan, setPlan] = useState(member?.plan || 'STANDARD')
+  const [notes, setNotes] = useState(member?.notes || '')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
   async function submit(e) {
     e.preventDefault()
     setError('')
-    setLoading(true)
 
-    const form = new FormData(e.currentTarget)
-    const name = form.get('name')?.trim()
-    const phone = form.get('phone')?.trim()
-    const email = form.get('email')?.trim()
-    const plan = form.get('plan')
-
-    if (!name || !phone || phone.replace(/\D/g, '').length < 10) {
-      setLoading(false)
-      return setError('Enter a valid name and phone number (min 10 digits).')
+    if (member) {
+      setLoading(true)
+      try {
+        await onAdd({ plan, notes: notes.trim() || undefined })
+      } catch (err) {
+        setError(err.message || 'Failed to update member.')
+      } finally {
+        setLoading(false)
+      }
+      return
     }
 
+    if (!selectedStudent) {
+      return setError('Select a registered student to enroll as a gym member.')
+    }
+
+    setLoading(true)
     try {
-      await onAdd({ name, phone, email: email || undefined, plan })
+      await onAdd({
+        studentId: selectedStudent._id || selectedStudent.studentId,
+        plan,
+        notes: notes.trim() || undefined,
+      })
     } catch (err) {
-      setError(err.message || 'Failed to save member.')
+      setError(err.message || 'Failed to enroll student.')
     } finally {
       setLoading(false)
     }
@@ -157,25 +177,40 @@ function AddMember({ onAdd, member }) {
     <div className="g-form-layout">
       <section className="g-panel">
         <div className="g-panel-head">
-          <h2>{member ? 'Edit Member Details' : 'Member Registration'}</h2>
+          <h2>{member ? 'Update Gym Membership' : 'Add Students as Members'}</h2>
         </div>
         <form className="g-form" onSubmit={submit}>
+          {member ? (
+            <div className="g-form-grid">
+              <label>
+                Student Name
+                <input type="text" value={member.studentId?.name || member.name || ''} readOnly />
+              </label>
+              <label>
+                Membership ID
+                <input type="text" value={member.membershipId || ''} readOnly />
+              </label>
+            </div>
+          ) : (
+            <StudentSearchSelect
+              mode="eligible-gym"
+              value={selectedStudent}
+              onSelect={student => {
+                setSelectedStudent(student)
+                setError('')
+              }}
+              label="Registered Student"
+              placeholder="Search eligible students by name, ID, or guardian phone…"
+              emptyTitle="No eligible students found"
+              emptyDescription="All matching registered students may already be gym members, or add a new student in Student Management."
+              required
+            />
+          )}
+
           <div className="g-form-grid">
             <label>
-              Full Name<span className="required-mark" aria-hidden="true">*</span>
-              <input name="name" defaultValue={member?.name} type="text" minLength={2} required maxLength={100} placeholder="Usman Ali" />
-            </label>
-            <label>
-              Phone Number<span className="required-mark" aria-hidden="true">*</span>
-              <input name="phone" defaultValue={member?.phone} type="tel" minLength={10} required placeholder="03001234567" />
-            </label>
-            <label>
-              Email Address (Optional)
-              <input name="email" defaultValue={member?.email} type="email" placeholder="usman@example.com" />
-            </label>
-            <label>
               Membership Plan<span className="required-mark" aria-hidden="true">*</span>
-              <select name="plan" required defaultValue={member?.plan || 'STANDARD'}>
+              <select name="plan" required value={plan} onChange={e => setPlan(e.target.value)}>
                 {plans.map(p => (
                   <option key={p.name} value={p.name}>
                     {p.label} (Rs. {p.price.toLocaleString()})
@@ -183,21 +218,31 @@ function AddMember({ onAdd, member }) {
                 ))}
               </select>
             </label>
+            <label>
+              Notes (Optional)
+              <input
+                name="notes"
+                type="text"
+                value={notes}
+                onChange={e => setNotes(e.target.value)}
+                placeholder="Fitness goals or schedule notes"
+              />
+            </label>
           </div>
           {error && <p role="alert" className="msg-banner msg-error">{error}</p>}
           <div className="g-form-footer">
             <a className="g-button secondary" href="#gym-members">Cancel</a>
-            <button className="g-button" type="submit" disabled={loading}>
-              {loading ? 'Saving…' : member ? 'Save Changes' : 'Add Member'}
+            <button className="g-button" type="submit" disabled={loading || (!member && !selectedStudent)}>
+              {loading ? 'Saving…' : member ? 'Save Changes' : 'Add Student as Member'}
             </button>
           </div>
         </form>
       </section>
       <section className="g-panel">
         <span className="g-large-icon"><Icon name="users" size={24} /></span>
-        <h2>Membership Benefits</h2>
+        <h2>Registered Students Only</h2>
         <p className="g-muted" style={{ marginTop: 8, fontSize: 13 }}>
-          Members can book personal training, track scheduled workouts, and receive automated session reminders.
+          Only registered school students who are not already enrolled can be added as gym members. Duplicate memberships are automatically prevented.
         </p>
       </section>
     </div>
@@ -206,32 +251,37 @@ function AddMember({ onAdd, member }) {
 
 function Profile({ member }) {
   const price = member.plan === 'PREMIUM' ? 8000 : member.plan === 'ANNUAL' ? 60000 : 5000
+  const student = typeof member.studentId === 'object' ? member.studentId : null
 
   return (
     <>
       <div className="g-profile-hero">
         <Avatar member={member} />
         <div>
-          <h2>{member.name}</h2>
-          <p>{member.membershipId} · Joined {member.startDate ? member.startDate.split('T')[0] : 'Recently'}</p>
+          <h2>{student?.name || member.name}</h2>
+          <p>{student?.studentId ? `${student.studentId} · ` : ''}{member.membershipId} · Joined {member.startDate ? member.startDate.split('T')[0] : 'Recently'}</p>
         </div>
         <StatusText status={member.status || 'Active'} />
         <div className="g-profile-hero-actions">
           <a className="g-button secondary" href={`#gym-edit-member/${member._id || member.id}`}>
             <Icon name="edit" size={16} />
-            <span>Edit Member</span>
+            <span>Edit Plan</span>
           </a>
         </div>
       </div>
       <div className="g-columns">
         <section className="g-panel">
           <div className="g-panel-head">
-            <h2>Personal Information</h2>
+            <h2>Student Information</h2>
           </div>
           <dl className="g-details">
             {[
-              ['Email', member.email || 'Not provided'],
-              ['Phone', member.phone],
+              ['Student ID', student?.studentId || '—'],
+              ['Class', student?.grade ? `Class ${student.grade}-${student.section || 'A'}` : '—'],
+              ['Guardian', student?.guardianName || '—'],
+              ['Phone', student?.guardianPhone || member.phone],
+              ['Email', student?.guardianEmail || member.email || 'Not provided'],
+              ['Fee Status', student?.feeStatus ? <StatusText status={student.feeStatus} /> : '—'],
               ['Membership ID', member.membershipId],
               ['Expires', member.expiryDate ? member.expiryDate.split('T')[0] : 'N/A'],
             ].map(([label, value]) => (
@@ -375,10 +425,10 @@ export default function GymApp({ route }) {
   }
 
   const pageMeta = {
-    members: { title: 'Gym Members', subtitle: 'Directory of registered gym members and plan status.', tab: '#gym-members' },
-    'add-member': { title: 'Add Gym Member', subtitle: 'Register a new gym membership plan.', tab: '#gym-members' },
-    member: { title: 'Gym Member Profile', subtitle: 'Personal details and membership status.', tab: '#gym-members' },
-    'edit-member': { title: 'Edit Gym Member', subtitle: 'Update member contact details and plan.', tab: '#gym-members' },
+    members: { title: 'Gym Members', subtitle: 'Directory of registered students enrolled as gym members and their plan status.', tab: '#gym-members' },
+    'add-member': { title: 'Add Students as Members', subtitle: 'Select eligible registered students to enroll in a gym membership plan.', tab: '#gym-members' },
+    member: { title: 'Gym Member Profile', subtitle: 'Student details, fee status, and membership plan.', tab: '#gym-members' },
+    'edit-member': { title: 'Update Gym Membership', subtitle: 'Update membership plan and notes for this student.', tab: '#gym-members' },
     reports: { title: 'Gym Reports', subtitle: 'Membership distribution and activity metrics.', tab: '#gym-sessions' },
   }
 
@@ -387,7 +437,7 @@ export default function GymApp({ route }) {
 
   async function handleAddMember(data) {
     const created = await createMember(data)
-    setNotice(`Member ${created.name} added successfully.`)
+    setNotice(`Student ${created.name} added as a gym member.`)
     await loadGymData()
     location.hash = '#gym-members'
   }
@@ -396,7 +446,7 @@ export default function GymApp({ route }) {
     page === 'members' ? (
       <a href="#gym-add-member" className="g-button">
         <Icon name="plus" size={16} />
-        <span>Add Member</span>
+        <span>Add Students as Members</span>
       </a>
     ) : ['add-member', 'edit-member', 'member'].includes(page) ? (
       <a href="#gym-members" className="g-button secondary">

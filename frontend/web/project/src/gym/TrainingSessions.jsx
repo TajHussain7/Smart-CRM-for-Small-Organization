@@ -3,6 +3,7 @@ import { createMember, createSession, getSessions, updateSessionStatus } from '.
 import { recordTraining } from '../training-store'
 import Icon from '../components/Icon'
 import StudentSearchSelect from '../components/StudentSearchSelect'
+import { AnimatedTicket } from '../components/ui/ticket-confirmation-card'
 import { SectionHeader, LoadingState, ErrorState, EmptyState, StatusText } from '../components/WorkspaceUI'
 import banner from './gym-training.jpg'
 import './training.css'
@@ -20,6 +21,7 @@ const trainers = [
 
 const types = ['Strength Training', 'Personal Training', 'Cardio & HIIT', 'Flexibility & Yoga']
 const membershipPlans = ['STANDARD', 'PREMIUM', 'ANNUAL']
+const planPrices = { STANDARD: 5000, PREMIUM: 8000, ANNUAL: 60000 }
 
 export default function TrainingSessions({ sessionsOnly = false }) {
   return sessionsOnly ? <SessionList /> : <TrainingForm />
@@ -284,7 +286,7 @@ function TrainingForm() {
     const studentObjectId = student._id || student.id
 
     try {
-      await createSession({
+      const created = await createSession({
         studentId: studentObjectId,
         staffName: trainerName,
         scheduledAt: scheduledIso,
@@ -301,12 +303,15 @@ function TrainingForm() {
         type,
       })
 
+      const savedId = String(created?._id || created?.id || `${studentObjectId}-${Date.now()}`)
+      const rawIdentifier = String(student.studentId || student.id || savedId)
       setBooking({
-        date,
-        time,
-        type,
-        student: `${student.name} (${student.studentId || student.id} · Class ${student.grade})`,
-        trainer: trainerName,
+        ticketId: savedId,
+        amount: planPrices[studentMembership?.plan] ?? 0,
+        date: new Date(created?.scheduledAt || scheduledIso),
+        cardHolder: student.name,
+        last4Digits: rawIdentifier.slice(-4),
+        barcodeValue: savedId,
       })
     } catch (err) {
       setError(err.message || 'Failed to record session.')
@@ -506,13 +511,17 @@ function TrainingForm() {
           </section>
 
           {booking && (
-            <section className="g-panel training-success" role="status">
-              <h2>Session Confirmed</h2>
-              <p>Student: {booking.student}</p>
-              <p>{booking.type} with {booking.trainer}</p>
-              <p>{booking.date} at {booking.time}</p>
-              <p>Check Alerts for scheduled reminders.</p>
-            </section>
+            <div style={{ marginTop: 16 }} role="status">
+              <AnimatedTicket
+                key={booking.ticketId}
+                ticketId={booking.ticketId}
+                amount={booking.amount}
+                date={booking.date}
+                cardHolder={booking.cardHolder}
+                last4Digits={booking.last4Digits}
+                barcodeValue={booking.barcodeValue}
+              />
+            </div>
           )}
         </aside>
       </div>

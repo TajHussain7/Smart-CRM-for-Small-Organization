@@ -571,7 +571,7 @@ export default function App() {
               {[
                 'School — students, admission, fees and timetable',
                 'Gym — student training sessions',
-                'Barber — clients, appointments and services',
+                'Barber — student appointments and services',
               ].map((label) => (
                 <div key={label} className="auth-included">
                   <span>{label}</span><strong>Included ✓</strong>

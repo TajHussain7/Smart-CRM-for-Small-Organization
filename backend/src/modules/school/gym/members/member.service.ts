@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { Member } from "./member.model";
 import { Student } from "../../students/student.model";
+import { getLatestFeeStatusMap } from "../../invoices/invoice.service";
 import { Workspace } from "../../../workspaces/workspace.model";
 import {
   getEffectiveNotificationSettings,
@@ -168,7 +169,7 @@ export const getEligibleStudents = async (
     }
   }
 
-  const [items, total] = await Promise.all([
+  const [rawItems, total] = await Promise.all([
     Student.find(query)
       .select(STUDENT_POPULATE_FIELDS)
       .sort({ name: 1, studentId: 1 })
@@ -177,6 +178,15 @@ export const getEligibleStudents = async (
       .lean(),
     Student.countDocuments(query),
   ]);
+
+  const feeStatusMap = await getLatestFeeStatusMap(
+    workspaceId,
+    rawItems.map((s) => s._id)
+  );
+  const items = rawItems.map((s) => ({
+    ...s,
+    feeStatus: feeStatusMap.get(String(s._id)) ?? s.feeStatus,
+  }));
 
   const totalPages = Math.max(1, Math.ceil(total / limit));
   return {
@@ -214,10 +224,24 @@ export const getMembers = async (
     .populate("studentId", STUDENT_POPULATE_FIELDS)
     .sort({ createdAt: -1 });
 
-  const mapped = members.map((member) => ({
-    ...member.toObject(),
-    status: getMembershipStatus(member.expiryDate),
-  }));
+  const studentIds = members
+    .map((m) => (m.studentId as any)?._id || m.studentId)
+    .filter(Boolean);
+  const feeStatusMap = await getLatestFeeStatusMap(workspaceId, studentIds);
+
+  const mapped = members.map((member) => {
+    const obj = member.toObject() as any;
+    if (obj.studentId && typeof obj.studentId === "object" && obj.studentId._id) {
+      const liveStatus = feeStatusMap.get(String(obj.studentId._id));
+      if (liveStatus) {
+        obj.studentId.feeStatus = liveStatus;
+      }
+    }
+    return {
+      ...obj,
+      status: getMembershipStatus(member.expiryDate),
+    };
+  });
 
   if (filters.status) {
     return mapped.filter((m) => m.status === filters.status);
@@ -237,8 +261,16 @@ export const getMemberById = async (workspaceId: string, memberId: string) => {
   if (!member) {
     throw new NotFoundError("Member not found");
   }
+  const obj = member.toObject() as any;
+  if (obj.studentId && typeof obj.studentId === "object" && obj.studentId._id) {
+    const feeStatusMap = await getLatestFeeStatusMap(workspaceId, [obj.studentId._id]);
+    const liveStatus = feeStatusMap.get(String(obj.studentId._id));
+    if (liveStatus) {
+      obj.studentId.feeStatus = liveStatus;
+    }
+  }
   return {
-    ...member.toObject(),
+    ...obj,
     status: getMembershipStatus(member.expiryDate),
   };
 };
