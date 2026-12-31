@@ -3,7 +3,9 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { request } from '@/api/client';
-import { save, type Named } from '@/api/workspace';
+import { createGymMember, type GymPlan, type StudentRecord } from '@/api/students';
+import type { Named } from '@/api/workspace';
+import { StudentPicker } from '@/components/gym/student-picker';
 import { useLive } from '@/components/live-data';
 import { Text, TextInput } from '@/components/responsive-text';
 import { Select, WorkspacePage, ui } from '@/components/workspace-ui';
@@ -19,7 +21,7 @@ export type Member = Named & {
   status: string;
 };
 const members = () => request<Member[]>('/gym/members');
-const plans = [
+const plans: { value: GymPlan; label: string }[] = [
   { value: 'STANDARD', label: 'Standard · 30 days' },
   { value: 'PREMIUM', label: 'Premium · 90 days' },
   { value: 'ANNUAL', label: 'Annual · 365 days' },
@@ -29,9 +31,8 @@ export default function Members() {
   const { data, submit, feedback, control, saving, loading } = useLive(members);
   const [registering, setRegistering] = useState(false);
   const [query, setQuery] = useState('');
-  const [plan, setPlan] = useState('');
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
+  const [plan, setPlan] = useState<GymPlan | ''>('');
+  const [student, setStudent] = useState<StudentRecord | null>(null);
   const rows = data?.filter((m) =>
     [m.name, m.phone, m.membershipId]
       .join(' ')
@@ -39,20 +40,15 @@ export default function Members() {
       .includes(query.trim().toLowerCase()),
   );
   async function confirm() {
-    if (!plan) return;
+    if (!student || !plan) return;
     const ok = await submit(
-      () => save('/gym/members', {
-        name: name.trim(),
-        phone: phone.trim(),
-        plan,
-      }),
+      () => createGymMember({ studentId: student._id, plan }),
       'Member registered.',
     );
     if (ok) {
       setRegistering(false);
       setPlan('');
-      setName('');
-      setPhone('');
+      setStudent(null);
     }
   }
   return (
@@ -71,38 +67,23 @@ export default function Members() {
         onPress={() => {
           setRegistering(open => !open);
           setPlan('');
+          setStudent(null);
         }}
       >
         <Text style={ui.white}>{registering ? 'Close registration' : 'Register Member'}</Text>
       </Pressable>
       {registering && (
         <View style={ui.card}>
-          <TextInput
-            style={ui.input}
-            accessibilityLabel="Member name"
-            placeholder="Full name"
-            value={name}
-            onChangeText={setName}
-          />
-          <TextInput
-            style={ui.input}
-            accessibilityLabel="Phone number"
-            placeholder="Phone number"
-            keyboardType="phone-pad"
-            value={phone}
-            onChangeText={setPhone}
-          />
+          <StudentPicker student={student} onChange={setStudent} />
           <Select
             label="Plan"
             options={plans}
             value={plan}
-            onChange={setPlan}
+            onChange={(value) => setPlan(value as GymPlan)}
           />
           <Pressable
             style={ui.button}
-            disabled={
-              saving || loading || !name.trim() || !phone.trim() || !plan
-            }
+            disabled={saving || loading || !student || !plan}
             onPress={confirm}
           >
             <Text style={ui.white}>Save Member</Text>
