@@ -155,6 +155,7 @@ export default function App() {
   const [route, setRoute] = useState(location.hash)
   const [notice, setNotice] = useState('')
   const [passwordValue, setPasswordValue] = useState('')
+  const [showRules, setShowRules] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [unverifiedEmail, setUnverifiedEmail] = useState('')
 
@@ -533,6 +534,12 @@ export default function App() {
                 name="password"
                 type={showPassword ? 'text' : 'password'}
                 value={passwordValue}
+                onFocus={() => setShowRules(isWorkspacePage)}
+                onBlur={() => setShowRules(false)}
+                onKeyDown={e => {
+                  if (e.key === 'Escape') setShowRules(false)
+                }}
+                aria-describedby={isWorkspacePage && showRules ? 'signup-rules' : undefined}
                 onChange={(e) => setPasswordValue(e.target.value)}
                 minLength={isWorkspacePage ? 8 : undefined}
                 placeholder={isWorkspacePage ? 'Create a strong password' : '••••••••'}
@@ -549,13 +556,14 @@ export default function App() {
                 <Icon name={showPassword ? 'eyeOff' : 'eye'} size={18} />
               </button>
             </Field>
-            {isWorkspacePage && (
-              <ul className="password-rules" aria-live="polite" aria-label="Password requirements">
+            {isWorkspacePage && showRules && (
+              <ul id="signup-rules" className="password-rules signup-rules" role="tooltip" aria-live="polite" aria-label="Password requirements">
                 {passwordRules.map((rule) => {
                   const met = rule.test(passwordValue)
                   return (
                     <li key={rule.id} className={met ? 'is-met' : 'is-unmet'}>
                       <span aria-hidden="true">{met ? '✓' : '○'}</span>
+                      <span className="rule-state">{met ? 'Met' : 'Required'}</span>
                       <span>{rule.label}</span>
                     </li>
                   )
@@ -640,7 +648,7 @@ export default function App() {
     <main className={`auth-shell ${isWorkspacePage ? 'auth-setup' : 'auth-login'}`}>
       <aside className="auth-story">
         <a href="#" className="auth-logo">
-          <img src="/logo.png" alt="Smart CRM" width="44" height="44" />Smart CRM
+          <img src="/crm-logo.png" alt="" width="44" height="44" />Smart CRM
         </a>
         <div className="auth-story-content">
           <span className="auth-eyebrow">YOUR SCHOOL. ONE WORKSPACE.</span>
@@ -672,7 +680,7 @@ export default function App() {
 
       <div className="auth-form-pane">
         <header className="auth-topline">
-          <a href="#" className="auth-mobile-brand"><img src="/logo.png" alt="Smart CRM" width="34" height="34" />Smart CRM</a>
+          <a href="#" className="auth-mobile-brand"><img src="/crm-logo.png" alt="" width="34" height="34" />Smart CRM</a>
           <span>{isWorkspacePage ? 'Already have a workspace?' : 'New to Smart CRM?'}</span>
           <a href={isWorkspacePage ? '#login' : '#create-workspace'}>
             {isWorkspacePage ? 'Sign in' : 'Create a workspace'} →
