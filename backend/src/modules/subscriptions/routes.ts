@@ -1,3 +1,5 @@
+import { checkIn, deviceAnalytics } from "./deviceAnalytics";
+import rateLimit from "express-rate-limit";
 import { workspaceAccess } from "./access";
 import { Router, Request, RequestHandler } from "express";
 import { z } from "zod";
@@ -56,6 +58,11 @@ export const requirePlan: RequestHandler = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
+// Anonymous write-only reports include installations that haven't signed in.
+router.post("/devices/check-in", rateLimit({
+  windowMs: 60000, max: 120, standardHeaders: true, legacyHeaders: false,
+}), checkIn);
+
 router.use(authenticate);
 router.get("/me", async (req, res, next) => {
   try {
@@ -72,6 +79,8 @@ router.use(async (req, res, next) => {
     next();
   } catch (error) { next(error); }
 });
+
+router.get("/devices", deviceAnalytics);
 
 router.get("/", async (req, res, next) => {
   try {

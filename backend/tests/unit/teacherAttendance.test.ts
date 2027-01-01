@@ -54,6 +54,7 @@ const staff = (method: string, url = "/", body = {}) => call(method, url, body, 
 
 test("Non-super admins cannot list workspaces, manage plans", async () => {
   process.env.SUPER_ADMIN_IDS = "";
+  expect(await call("GET", "/devices")).toBe(403);
   expect(await call("GET", "/")).toBe(403);
   expect(await call("PATCH", "/" + school)).toBe(403);
   expect(await call("PUT", "/price", { monthlyPrice: 5000 })).toBe(403);

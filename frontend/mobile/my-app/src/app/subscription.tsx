@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { request } from '@/api/client';
 import { management, readable, type Owner } from '@/api/subscription';
+import DeviceAnalytics from '@/components/device-analytics';
 import PlanCard, { rupees } from '@/components/plan-card';
 import { Text, TextInput } from '@/components/responsive-text';
 import { useLive } from '@/components/live-data';
@@ -75,6 +76,7 @@ export default function SubscriptionPage() {
   )}>
     {account && <PlanCard account={account} />}
     {account?.superAdmin && <>
+      <DeviceAnalytics />
       <View style={ui.card}>
         <Text style={ui.title}>Basic plan price</Text>
         <Text>Price per month (PKR)</Text>

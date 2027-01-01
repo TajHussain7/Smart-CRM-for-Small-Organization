@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { request } from '../api/client'
+import DeviceAnalytics from './DeviceAnalytics'
 import Icon from '../components/Icon'
 import { planName, readable, rupees } from './plan-format'
 
@@ -64,6 +65,7 @@ export default function SuperAdmin({ monthlyPrice, refresh }) {
   }
 
   return <>
+    <DeviceAnalytics />
     <form className="g-panel g-form" onSubmit={savePrice}>
       <h2>Basic plan price</h2>
       <div className="g-form-grid">
