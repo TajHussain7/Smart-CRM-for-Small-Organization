@@ -523,11 +523,11 @@ export default function AuthScreen({
                 {isReset ? 'Change Email' : 'Back'}
               </Text>
             </Pressable>
-            <View style={s.content}>
-              <Text accessibilityRole="header" style={s.title}>
+            <View style={[s.content, s.middle]}>
+              <Text accessibilityRole="header" style={[s.title, s.centered]}>
                 {isReset ? 'Verify Reset Code' : 'Verify Your Email'}
               </Text>
-              <Text style={s.subtitle}>
+              <Text style={[s.subtitle, s.centered]}>
                 Enter the 6-digit code sent to {target}
               </Text>
               <View style={s.expiryPill}>
@@ -640,11 +640,11 @@ export default function AuthScreen({
               <Ionicons name="arrow-back" size={22} color={blue} />
               <Text style={s.backText}>Back to Login</Text>
             </Pressable>
-            <View style={s.content}>
-              <Text accessibilityRole="header" style={s.title}>
+            <View style={[s.content, s.middle]}>
+              <Text accessibilityRole="header" style={[s.title, s.centered]}>
                 Forgot Password
               </Text>
-              <Text style={s.subtitle}>
+              <Text style={[s.subtitle, s.centered]}>
                 Enter your email and we&apos;ll send a 6-digit password reset
                 code.
               </Text>
@@ -689,14 +689,14 @@ export default function AuthScreen({
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
           <ScrollView
-            contentContainerStyle={s.page}
+            contentContainerStyle={[s.page, s.centeredPage]}
             keyboardShouldPersistTaps="handled"
           >
             <View style={s.content}>
-              <Text accessibilityRole="header" style={s.title}>
+              <Text accessibilityRole="header" style={[s.title, s.centered]}>
                 New Password
               </Text>
-              <Text style={s.subtitle}>
+              <Text style={[s.subtitle, s.centered]}>
                 Choose a strong new password for {resetEmail}.
               </Text>
               <View style={s.form}>
@@ -745,12 +745,12 @@ export default function AuthScreen({
   if (step === 'reset-done') {
     return (
       <SafeAreaView style={s.safe}>
-        <ScrollView contentContainerStyle={s.page}>
+        <ScrollView contentContainerStyle={[s.page, s.centeredPage]}>
           <View style={s.content}>
-            <Text accessibilityRole="header" style={s.title}>
+            <Text accessibilityRole="header" style={[s.title, s.centered]}>
               Password Updated
             </Text>
-            <Text style={s.subtitle}>
+            <Text style={[s.subtitle, s.centered]}>
               Your password has been reset successfully. You can now sign in
               with your new password.
             </Text>
@@ -782,7 +782,7 @@ export default function AuthScreen({
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <ScrollView
-          contentContainerStyle={[s.page, !workspace && s.loginPage]}
+          contentContainerStyle={[s.page, !workspace && s.centeredPage]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
@@ -1014,8 +1014,10 @@ const s = StyleSheet.create({
     paddingTop: 16,
     paddingBottom: 32,
   },
-  loginPage: { justifyContent: 'center', paddingTop: 32 },
+  centeredPage: { justifyContent: 'center', paddingTop: 32 },
   content: { width: '100%', maxWidth: 430 },
+  // Bottom padding balances the back button so the form sits mid-screen.
+  middle: { flexGrow: 1, justifyContent: 'center', paddingBottom: 40 },
   centered: { textAlign: 'center' },
   brand: { alignSelf: 'center', width: 88, height: 88, marginBottom: 20 },
   title: {
@@ -1065,7 +1067,7 @@ const s = StyleSheet.create({
     fontWeight: '600',
   },
   expiryPill: {
-    alignSelf: 'flex-start',
+    alignSelf: 'center',
     marginTop: 14,
     paddingHorizontal: 12,
     paddingVertical: 6,
