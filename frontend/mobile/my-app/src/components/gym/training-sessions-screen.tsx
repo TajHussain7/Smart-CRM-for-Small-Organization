@@ -2,8 +2,12 @@ import { RecordCard, displayDate } from '@/components/record-card';
 import { Calendar } from '@/components/date-picker';
 import { RefreshButton } from '../mobile-ui';
 import { Text, TextInput } from '@/components/responsive-text';
-import { listStudents } from '@/api/students';
-import { sessions, staff, save } from '@/api/workspace';
+import { createGymMember, listStudents, type GymPlan } from '@/api/students';
+import { sessions, save } from '@/api/workspace';
+import { members } from '@/app/gym-members';
+import { TimeField, validTime } from '../time-field';
+import { Select } from '../workspace-ui';
+import { gymPlans } from './plans';
 import { useLive } from '../live-data';
 import { StatusActions } from '../status-actions';
 import { SchoolBottomNav } from '../school/school-navigation';
@@ -26,43 +30,28 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 async function training() {
-  const [students, users, items] = await Promise.all([
+  const [students, memberships, items] = await Promise.all([
     listStudents(),
-    staff(),
+    members(),
     sessions(),
   ]);
-  return { students, users, items };
+  return { students, memberships, items };
 }
+// Keep trainers and session types in step with the web app:
+// web/project/src/gym/TrainingSessions.jsx
+const trainers = [
+  { id: 'trainer-1', name: 'Zubair Butt', initials: 'ZB', role: 'Head Fitness Trainer' },
+  { id: 'trainer-2', name: 'Ayesha Tariq', initials: 'AT', role: 'Aerobics & Strength Coach' },
+];
 const types = [
   'Strength Training',
   'Personal Training',
-  'Yoga & Pilates',
-  'Cardio Training',
+  'Cardio & HIIT',
+  'Flexibility & Yoga',
 ];
-const times = [
-  '07:00 AM',
-  '08:00 AM',
-  '09:00 AM',
-  '10:00 AM',
-  '11:00 AM',
-  '12:00 PM',
-  '01:00 PM',
-  '02:00 PM',
-  '03:00 PM',
-  '04:00 PM',
-  '05:00 PM',
-  '06:00 PM',
-];
-
 export default function TrainingSessionsScreen() {
   const { data, control, feedback, submit, saving, refresh, loading } =
     useLive(training);
-  const trainers = (data?.users ?? []).map((user) => ({
-    id: user._id,
-    name: user.name,
-    role: 'Workspace staff',
-    initials: user.name.slice(0, 2),
-  }));
   const studentList = (data?.students ?? []).map((student) => ({
     ...student,
     id: student._id,
@@ -76,32 +65,44 @@ export default function TrainingSessionsScreen() {
   const [studentId, setStudentId] = useState('');
   const [query, setQuery] = useState('');
   const student = studentList.find((item) => item.id === studentId);
+  const membership = data?.memberships.find((m) => m.studentId?._id === studentId);
+  const active = !!membership && membership.status !== 'Expired';
+  const [plan, setPlan] = useState<GymPlan>('STANDARD');
+  const count = (status: string) =>
+    data?.items.filter((item) => item.status === status).length ?? '—';
   const term = query.trim().toLowerCase();
   const matchingStudents = term
     ? studentList.filter((item) =>
-        (item.name + ' ' + item.studentCode).toLowerCase().includes(term),
+        (item.name + ' ' + item.studentCode + ' ' + item.guardianPhone).toLowerCase().includes(term),
       )
     : [];
   const [date, setDate] = useState<Date | null>(null);
   const [calendarOpen, setCalendarOpen] = useState(false);
-  const [time, setTime] = useState('10:00 AM');
-  const [trainer, setTrainer] = useState('');
+  const [time, setTime] = useState('10:00');
+  const [trainer, setTrainer] = useState(trainers[0].id);
   const [type, setType] = useState(types[0]);
-  const [picker, setPicker] = useState<'time' | 'type' | null>(null);
+  const [picker, setPicker] = useState(false);
   const [error, setError] = useState('');
   async function book() {
     if (!student) {
       setError('Select a student from student records.');
       return;
     }
+    if (!membership || !active) {
+      setError('Only students with an active gym membership can be assigned a trainer.');
+      return;
+    }
     if (!date) {
       setError('Select a session date.');
       return;
     }
+    if (!validTime(time)) {
+      setError('Select a session time.');
+      return;
+    }
     const parsed = new Date(date.getTime());
-    const [clock, period] = time.split(' ');
-    const [hours, minutes] = clock.split(':').map(Number);
-    parsed.setHours((hours % 12) + (period === 'PM' ? 12 : 0), minutes);
+    const [hours, minutes] = time.split(':').map(Number);
+    parsed.setHours(hours, minutes);
     if (parsed <= new Date()) {
       setError('Choose a future session date and time.');
       return;
@@ -118,7 +119,7 @@ export default function TrainingSessionsScreen() {
           studentId: student._id,
           staffName: chosen.name,
           scheduledAt: parsed.toISOString(),
-          notes: type,
+          notes: `${type} session (${membership.plan} membership)`,
         }),
       'Session booked.',
     );
@@ -158,6 +159,21 @@ export default function TrainingSessionsScreen() {
             <View style={s.bannerShade} />
             <Text style={s.bannerTitle}>Schedule Personal Training</Text>
           </View>
+          <View style={s.stats}>
+            {(
+              [
+                ['Total', data?.items.length ?? '—'],
+                ['Confirmed', count('CONFIRMED')],
+                ['In progress', count('IN_PROGRESS')],
+                ['Completed', count('COMPLETED')],
+              ] as const
+            ).map(([label, value]) => (
+              <View key={label} style={s.stat}>
+                <Text style={s.statValue}>{value}</Text>
+                <Text style={s.statLabel}>{label}</Text>
+              </View>
+            ))}
+          </View>
           <View style={s.card}>
             <Pressable onPress={() => router.push('/gym-members')}>
               <Text style={s.trainerName}>
@@ -168,8 +184,8 @@ export default function TrainingSessionsScreen() {
             <Text style={s.section}>SELECT STUDENT</Text>
             <View style={s.inputWrap}>
               <TextInput
-                accessibilityLabel="Search students by name or ID"
-                placeholder="Search name or student ID"
+                accessibilityLabel="Search students by name, ID or guardian phone"
+                placeholder="Search name, student ID or phone"
                 style={s.input}
                 value={query}
                 onChangeText={(text) => {
@@ -238,6 +254,59 @@ export default function TrainingSessionsScreen() {
                 ? `Selected: ${student.name} · ${student.studentCode}`
                 : 'Search by name or ID to select a student.'}
             </Text>
+            {student && data && (
+              <View style={s.membership}>
+                <Text style={s.label}>Guardian phone: {student.guardianPhone}</Text>
+                <Text style={[s.memberStatus, { color: active ? '#116544' : '#a33136' }]}>
+                  {active
+                    ? `Active membership (${membership.plan})`
+                    : membership
+                      ? 'Gym membership expired'
+                      : 'No gym membership'}
+                </Text>
+                {!membership && (
+                  <>
+                    <Select
+                      label="Membership plan"
+                      value={plan}
+                      options={gymPlans}
+                      onChange={(value) => setPlan(value as GymPlan)}
+                    />
+                    <Pressable
+                      accessibilityRole="button"
+                      style={[s.secondary, saving && { opacity: 0.5 }]}
+                      disabled={saving}
+                      onPress={() => {
+                        setError('');
+                        submit(
+                          () =>
+                            createGymMember({
+                              studentId: student._id,
+                              plan,
+                              notes: 'Enrolled from Training Session booking',
+                            }),
+                          'Gym membership added. You can book the session now.',
+                        );
+                      }}
+                    >
+                      <Text style={s.secondaryText}>Enroll in Gym Membership</Text>
+                    </Pressable>
+                  </>
+                )}
+                {membership && !active && (
+                  <Pressable
+                    accessibilityRole="button"
+                    style={s.secondary}
+                    onPress={() =>
+                      router.push({ pathname: '/gym-renew/[id]', params: { id: membership._id } })
+                    }
+                  >
+                    <Text style={s.secondaryText}>Renew membership</Text>
+                  </Pressable>
+                )}
+                {feedback}
+              </View>
+            )}
           </View>
           <View style={s.card}>
             <Text style={s.section}>SELECT DATE & TIME</Text>
@@ -269,15 +338,7 @@ export default function TrainingSessionsScreen() {
               />
             )}
             <Text style={s.label}>Session Time</Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Session time: ${time}`}
-              style={s.inputWrap}
-              onPress={() => setPicker('time')}
-            >
-              <Text style={s.inputText}>{time}</Text>
-              <Ionicons name="time-outline" size={21} color="#717b90" />
-            </Pressable>
+            <TimeField label="Session time" value={time} onChange={setTime} />
           </View>
           <View style={s.card}>
             <Text style={s.section}>BOOKING DETAILS</Text>
@@ -322,7 +383,7 @@ export default function TrainingSessionsScreen() {
               accessibilityRole="button"
               accessibilityLabel={`Session type: ${type}`}
               style={s.inputWrap}
-              onPress={() => setPicker('type')}
+              onPress={() => setPicker(true)}
             >
               <Text style={s.inputText}>{type}</Text>
               <Ionicons name="chevron-down" size={20} color="#717b90" />
@@ -335,14 +396,14 @@ export default function TrainingSessionsScreen() {
           )}
           <Pressable
             accessibilityRole="button"
-            style={({ pressed }) => [s.book, pressed && { opacity: 0.8 }]}
-            disabled={saving}
+            style={({ pressed }) => [s.book, pressed && { opacity: 0.8 }, !active && { opacity: 0.5 }]}
+            disabled={saving || !active}
             onPress={book}
           >
             <Ionicons name="calendar-outline" size={21} color="white" />
             <Text style={s.bookText}>Book Session</Text>
           </Pressable>
-          {feedback}
+          {!student && feedback}
           <Text style={s.section}>TRAINING SESSIONS</Text>
           {data?.items.length === 0 && <Text>No sessions yet.</Text>}
           {data?.items.map((item) => (
@@ -380,45 +441,42 @@ export default function TrainingSessionsScreen() {
         </ScrollView>
         <SchoolBottomNav />
         <Modal
-          visible={picker !== null}
+          visible={picker}
           transparent
           animationType="fade"
-          onRequestClose={() => setPicker(null)}
+          onRequestClose={() => setPicker(false)}
         >
           <View style={s.overlay}>
             <View style={s.dialog} accessibilityViewIsModal>
               <View style={s.dialogHeader}>
                 <Text style={s.headerTitle}>
-                  {picker === 'time'
-                    ? 'Select Session Time'
-                    : 'Select Session Type'}
+                  Select Session Type
                 </Text>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Close options"
                   style={s.back}
-                  onPress={() => setPicker(null)}
+                  onPress={() => setPicker(false)}
                 >
                   <Ionicons name="close" size={24} />
                 </Pressable>
               </View>
               <ScrollView>
-                {(picker === 'time' ? times : types).map((value) => (
+                {types.map((value) => (
                   <Pressable
                     accessibilityRole="radio"
                     accessibilityState={{
-                      checked: value === (picker === 'time' ? time : type),
+                      checked: value === type,
                     }}
                     style={s.option}
                     key={value}
                     onPress={() => {
-                      if (picker === 'time') setTime(value);
-                      else setType(value);
-                      setPicker(null);
+                      setType(value);
+                      setPicker(false);
                     }}
                   >
                     <Text style={s.inputText}>{value}</Text>
-                    {value === (picker === 'time' ? time : type) && (
+                    {value === type && (
                       <Ionicons name="checkmark" color="#0754d5" size={20} />
                     )}
                   </Pressable>
@@ -486,6 +544,30 @@ const s = StyleSheet.create({
     padding: 15,
     boxShadow: '0 2px 4px #20385808',
   },
+  stats: { flexDirection: 'row', gap: 8 },
+  stat: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 3,
+    paddingVertical: 12,
+    paddingHorizontal: 4,
+    backgroundColor: 'white',
+    borderWidth: 1,
+    borderColor: '#d3dbea',
+    borderRadius: 9,
+  },
+  statValue: { fontSize: 20, fontWeight: '700', color: '#0754d5' },
+  statLabel: { fontSize: 11, color: '#5c6880', textAlign: 'center' },
+  membership: { gap: 10, marginTop: 4 },
+  memberStatus: { fontSize: 14, fontWeight: '600' },
+  secondary: {
+    minHeight: 46,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 8,
+    backgroundColor: '#e7efff',
+  },
+  secondaryText: { color: '#0754d5', fontSize: 14, fontWeight: '600' },
   section: {
     fontSize: 11,
     letterSpacing: 1,

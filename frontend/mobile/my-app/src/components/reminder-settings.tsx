@@ -43,7 +43,7 @@ type Rule = {
 };
 type Settings = {
   settings: Record<Category, Rule>;
-  meta: { isOwner: boolean; organizationName: string; provider: string; timezone: string; defaultCountryCode: string };
+  meta: { isOwner: boolean; organizationName: string; timezone: string; defaultCountryCode: string };
 };
 const load = () => request<Settings>('/alerts/settings');
 const details: Record<
@@ -349,11 +349,6 @@ export function ReminderSettings({
                   <Text style={u.note}>
                     {data.meta.timezone} / +{data.meta.defaultCountryCode}
                   </Text>
-                  <Text style={u.note}>
-                    {data.meta.provider === 'whatsapp'
-                      ? 'WhatsApp uses Meta Cloud API.'
-                      : 'WhatsApp is in test mode. No WhatsApp messages are sent.'}
-                  </Text>
                   <Text style={u.title}>Reminder schedules</Text>
                   {categories.map((category) => {
                     const item = data.settings[category];
@@ -404,9 +399,6 @@ export function ReminderSettings({
                       Workspace time zone · {data.meta.timezone}
                     </Text>
                   </View>
-                  <Text style={u.note}>
-                    WhatsApp mode · {data.meta.provider === 'whatsapp' ? 'Meta Cloud API' : 'Mock (test only)'}
-                  </Text>
                 </>
               ) : (
                 <>

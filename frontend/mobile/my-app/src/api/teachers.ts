@@ -10,3 +10,5 @@ export const updateTeacher = (id: string, input: TeacherInput) => request<Teache
 export const getSchedule = () => request<ScheduleRecord[]>('/school/schedule');
 export const getScheduleByClass = (classLevel: string, section: string) => request<ScheduleRecord[]>(`/school/schedule/class/${encodeURIComponent(classLevel)}/section/${encodeURIComponent(section)}`);
 export const createSchedule = (input: ScheduleInput) => request<ScheduleRecord>('/school/schedule', { method: 'POST', body: JSON.stringify(input) });
+export const updateSchedule = (id: string, input: ScheduleInput) => request<ScheduleRecord>('/school/schedule/' + encodeURIComponent(id), { method: 'PATCH', body: JSON.stringify(input) });
+export const deleteSchedule = (id: string) => request<ScheduleRecord>('/school/schedule/' + encodeURIComponent(id), { method: 'DELETE' });

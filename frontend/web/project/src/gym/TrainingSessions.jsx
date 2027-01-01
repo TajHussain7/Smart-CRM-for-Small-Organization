@@ -232,7 +232,7 @@ function TrainingForm() {
   const [loading, setLoading] = useState(false)
 
   const studentMembership = student?.gymMembership || null
-  const hasMembership = Boolean(student?.isGymMember && studentMembership?.status !== 'EXPIRED')
+  const hasMembership = Boolean(student?.isGymMember && studentMembership?.status !== 'Expired')
 
   async function enrollSelectedStudent() {
     if (!student) return

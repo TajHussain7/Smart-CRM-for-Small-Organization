@@ -6,7 +6,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { Text } from '../responsive-text';
 import { u, blue, muted, TopBar, Search, Filter, Empty } from '../mobile-ui';
 import { SchoolBottomNav } from './school-navigation';
-import AddTeacherButton from './add-teacher-button';
 import { setStudents, useStudents } from './students-store';
 import { fees, todayAttendance } from '@/api/workspace';
 import { studentGrades } from '@/api/students';
@@ -127,27 +126,13 @@ export default function StudentsScreen() {
                 ))}
               </View>
             </View>
-            <View style={[u.row, { marginTop: 14, alignItems: 'stretch' }]}>
-              <Pressable
-                accessibilityRole="button"
-                style={[u.action, { flex: 1 }]}
-                onPress={() => router.push('/admission')}
-              >
-                <Ionicons name="person-outline" color="white" size={19} />
-                <Text style={u.actionText}>Add Student</Text>
-              </Pressable>
-              <View style={{ flex: 1 }}>
-                <AddTeacherButton compact />
-              </View>
-            </View>
             <Pressable
               accessibilityRole="button"
-              style={[u.row, { minHeight: 48, justifyContent: 'center' }]}
-              onPress={() => router.push('/teacher-timetable')}
+              style={[u.action, { marginTop: 14 }]}
+              onPress={() => router.push('/admission')}
             >
-              <Ionicons name="calendar-outline" color={blue} size={17} />
-              <Text style={u.link}>Teacher Timetable</Text>
-              <Ionicons name="chevron-forward" color={blue} size={15} />
+              <Ionicons name="person-outline" color="white" size={19} />
+              <Text style={u.actionText}>Add Student</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"

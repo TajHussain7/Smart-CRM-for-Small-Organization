@@ -4,7 +4,6 @@ import {
   createMember,
   updateMember,
   renewMember,
-  getGymReports,
 } from '../api/gym.js'
 import Icon from '../components/Icon'
 import StudentSearchSelect from '../components/StudentSearchSelect'
@@ -395,82 +394,6 @@ function Profile({ member }) {
   )
 }
 
-function Reports() {
-  const [reports, setReports] = useState(null)
-  const [error, setError] = useState('')
-  const [reload, setReload] = useState(0)
-
-  useEffect(() => {
-    let active = true
-    getGymReports()
-      .then(res => {
-        if (active) setReports(res)
-      })
-      .catch(err => {
-        if (active) setError(err.message || 'Failed to load gym reports.')
-      })
-    return () => { active = false }
-  }, [reload])
-
-  if (error) return <ErrorState message={error} onRetry={() => { setError(''); setReload(v => v + 1) }} />
-  if (!reports) return <LoadingState message="Loading gym reports…" />
-
-  const totalMembers = reports?.totalMembers ?? 0
-  const newSignups = reports?.newSignups30Days ?? 0
-  const activeMembers = reports?.activeMembers ?? 0
-
-  return (
-    <>
-      <div className="ws-kpi-grid cols-3">
-        <article className="ws-kpi-card">
-          <div className="ws-kpi-top">
-            <span className="ws-kpi-label">Total Registered</span>
-            <Icon name="users" size={18} />
-          </div>
-          <strong className="ws-kpi-value">{totalMembers}</strong>
-        </article>
-        <article className="ws-kpi-card">
-          <div className="ws-kpi-top">
-            <span className="ws-kpi-label">Active Members</span>
-            <Icon name="checkCircle" size={18} />
-          </div>
-          <strong className="ws-kpi-value">{activeMembers}</strong>
-        </article>
-        <article className="ws-kpi-card">
-          <div className="ws-kpi-top">
-            <span className="ws-kpi-label">New Signups (30d)</span>
-            <Icon name="trend" size={18} />
-          </div>
-          <strong className="ws-kpi-value">{newSignups}</strong>
-        </article>
-      </div>
-
-      <div className="g-columns">
-        <section className="g-panel">
-          <div className="g-panel-head"><h2>Training Sessions</h2></div>
-          <p className="g-muted">Manage scheduled sessions and completion status.</p>
-          <a className="ws-text-btn" href="#gym-sessions">Open training sessions →</a>
-        </section>
-        <section className="g-panel">
-          <div className="g-panel-head"><h2>Plan Distribution</h2></div>
-          {(reports?.planBreakdown || []).map(p => (
-            <div className="g-growth" key={p.plan}>
-              <div>
-                <span>{p.plan}</span>
-                <strong>{p.count}</strong>
-              </div>
-              <div className="g-track">
-                <span style={{ width: `${Math.min(100, (p.count / Math.max(1, totalMembers)) * 100)}%` }} />
-              </div>
-            </div>
-          ))}
-          {!reports?.planBreakdown?.length && <p className="g-empty">No plan records yet.</p>}
-        </section>
-      </div>
-    </>
-  )
-}
-
 export default function GymApp({ route }) {
   const [members, setMembers] = useState([])
   const [notice, setNotice] = useState('')
@@ -520,7 +443,6 @@ export default function GymApp({ route }) {
     member: { title: 'Gym Member Profile', subtitle: 'Student details, fee status, and membership plan.', tab: '#gym-members' },
     'edit-member': { title: 'Update Gym Membership', subtitle: 'Update membership plan and notes for this student.', tab: '#gym-members' },
     'renew-member': { title: 'Renew Gym Membership', subtitle: 'Choose a plan and confirm the new expiry date.', tab: '#gym-members' },
-    reports: { title: 'Gym Reports', subtitle: 'Membership distribution and activity metrics.', tab: '#gym-sessions' },
   }
 
   const meta = pageMeta[page] || { title: 'Gym Management', subtitle: 'Manage gym members, plans, and sessions.', tab: '#gym-sessions' }
@@ -603,8 +525,6 @@ export default function GymApp({ route }) {
         <RenewMember key={member._id} member={member} onRenew={handleRenew} />
       ) : page === 'member' && member ? (
         <Profile key={member._id || member.id} member={member} />
-      ) : page === 'reports' ? (
-        <Reports />
       ) : (
         <EmptyState
           icon="alertCircle"

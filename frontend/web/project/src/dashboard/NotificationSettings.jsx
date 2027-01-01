@@ -242,7 +242,6 @@ export default function NotificationSettings() {
         <span><strong>Organisation:</strong> {meta.organizationName || 'Smart CRM'}</span>
         <span><strong>Timezone:</strong> {meta.timezone}</span>
         <span><strong>Country code:</strong> +{meta.defaultCountryCode}</span>
-        <span><strong>WhatsApp mode:</strong> {meta.provider === 'whatsapp' ? 'Meta Cloud API' : 'Test mode (no WhatsApp messages sent)'}</span>
       </div>
 
       {readOnly && (

@@ -1,10 +1,13 @@
 import { Calendar } from '../date-picker';
+import { TimeField, validTime } from '../time-field';
 import { RefreshButton } from '../mobile-ui';
 import {
   getTeachers,
   getSchedule,
   getScheduleByClass,
   createSchedule,
+  updateSchedule,
+  deleteSchedule,
 } from '@/api/teachers';
 import { classLevels, studentGrades, studentClassLevel } from '@/api/students';
 import { Select } from '@/components/workspace-ui';
@@ -36,6 +39,7 @@ import {
   timeLabel,
   minutes,
   lessonStatus,
+  type Lesson,
 } from './teachers-store';
 const empty = {
   title: '',
@@ -43,6 +47,7 @@ const empty = {
   section: 'A',
   start: '09:00',
   end: '10:00',
+  day: '',
 };
 const days = [
   'SUNDAY',
@@ -53,6 +58,11 @@ const days = [
   'FRIDAY',
   'SATURDAY',
 ];
+const dayOf = (date: string) => days[new Date(`${date}T12:00:00`).getDay()];
+const dayLabel = (day: string) => day.charAt(0) + day.slice(1).toLowerCase();
+const gradeOf = (item: Lesson) =>
+  studentGrades.find((grade) => classLevels[grade] === item.classLevel) ||
+  item.grade;
 export default function TeacherTimetableScreen({
   teacherId,
 }: {
@@ -62,9 +72,10 @@ export default function TeacherTimetableScreen({
   const [selected, setSelected] = useState(teacherId || teachers[0]?.id || '');
   const [date, setDate] = useState(localDate());
   const [now, setNow] = useState(() => new Date());
-  const [modal, setModal] = useState<'teacher' | 'date' | 'schedule' | null>(
-    null,
-  );
+  const [modal, setModal] = useState<
+    'teacher' | 'date' | 'schedule' | 'delete' | null
+  >(null);
+  const [editing, setEditing] = useState<Lesson | null>(null);
   const [draft, setDraft] = useState(empty);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -114,7 +125,7 @@ export default function TeacherTimetableScreen({
       };
     }, [teacherId, reload, classFilter, sectionFilter]),
   );
-  const dayOfWeek = days[new Date(`${date}T12:00:00`).getDay()];
+  const dayOfWeek = dayOf(date);
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 60000);
     return () => clearInterval(timer);
@@ -142,26 +153,30 @@ export default function TeacherTimetableScreen({
       return;
     }
     if (
-      !/^([01]\d|2[0-3]):[0-5]\d$/.test(draft.start) ||
-      !/^([01]\d|2[0-3]):[0-5]\d$/.test(draft.end) ||
+      !validTime(draft.start) ||
+      !validTime(draft.end) ||
       draft.start >= draft.end
     ) {
-      setError('Use HH:MM; end time must be after start time.');
+      setError('End time must be after start time.');
       return;
     }
     setSaving(true);
     try {
-      await createSchedule({
+      const day = editing ? draft.day : dayOfWeek;
+      const input = {
         teacherId: teacher._id,
         subject: draft.title.trim(),
         classLevel: studentClassLevel(draft.grade),
         section: draft.section,
-        dayOfWeek,
+        dayOfWeek: day,
         startTime: draft.start,
         endTime: draft.end,
-      });
+      };
+      if (editing) await updateSchedule(editing.id, input);
+      else await createSchedule(input);
       setModal(null);
-      setNotice('Weekly class schedule saved.');
+      setNotice(editing ? 'Class updated.' : 'Weekly class schedule saved.');
+      setDate(weekDates(date).find((item) => dayOf(item) === day) ?? date);
       setClassFilter('');
       setReload((value) => value + 1);
     } catch (error) {
@@ -171,6 +186,37 @@ export default function TeacherTimetableScreen({
     } finally {
       setSaving(false);
     }
+  }
+  async function remove() {
+    if (saving || !editing) return;
+    setError('');
+    setSaving(true);
+    try {
+      await deleteSchedule(editing.id);
+      setModal(null);
+      setNotice('Class deleted.');
+      setReload((value) => value + 1);
+    } catch (error) {
+      setError(
+        error instanceof Error ? error.message : 'Unable to delete class.',
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+  function open(item: Lesson, next: 'schedule' | 'delete') {
+    setEditing(item);
+    setDraft({
+      title: item.title,
+      grade: gradeOf(item),
+      section: item.section,
+      start: item.start,
+      end: item.end,
+      day: item.dayOfWeek,
+    });
+    setError('');
+    setNotice('');
+    setModal(next);
   }
   return (
     <SafeAreaView style={s.safe}>
@@ -218,6 +264,7 @@ export default function TeacherTimetableScreen({
             disabled={!teacher}
             style={[s.button, { flex: 1, opacity: teacher ? 1 : 0.5 }]}
             onPress={() => {
+              setEditing(null);
               setDraft(empty);
               setError('');
               setModal('schedule');
@@ -383,12 +430,27 @@ export default function TeacherTimetableScreen({
                 </Text>
                 <View style={s.meta}>
                   <Text style={s.metaText}>
-                    ♧ Grade{' '}
-                    {studentGrades.find(
-                      (grade) => classLevels[grade] === item.classLevel,
-                    ) || item.grade}
+                    ♧ Grade {gradeOf(item)}
                   </Text>
                   <Text style={s.metaText}>Section {item.section}</Text>
+                </View>
+                <View style={s.lessonActions}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Edit ${item.title}`}
+                    style={s.lessonAction}
+                    onPress={() => open(item, 'schedule')}
+                  >
+                    <Text style={s.link}>Edit</Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Delete ${item.title}`}
+                    style={s.lessonAction}
+                    onPress={() => open(item, 'delete')}
+                  >
+                    <Text style={[s.link, { color: '#ba3442' }]}>Delete</Text>
+                  </Pressable>
                 </View>
               </View>
             );
@@ -426,7 +488,7 @@ export default function TeacherTimetableScreen({
               <Text style={s.loadLabel}>NEXT CLASS</Text>
               <Text style={s.loadValue}>
                 {next
-                  ? `${studentGrades.find((grade) => classLevels[grade] === next.classLevel) || next.grade} / ${next.section}`
+                  ? `${gradeOf(next)} / ${next.section}`
                   : '—'}
               </Text>
             </View>
@@ -459,7 +521,11 @@ export default function TeacherTimetableScreen({
                   ? 'Select Teacher'
                   : modal === 'date'
                     ? 'Choose Date'
-                    : 'Schedule Class'}
+                    : modal === 'delete'
+                      ? 'Delete Class'
+                      : editing
+                        ? 'Edit Class'
+                        : 'Schedule Class'}
               </Text>
               <Pressable
                 accessibilityRole="button"
@@ -499,11 +565,54 @@ export default function TeacherTimetableScreen({
                     setModal(null);
                   }}
                 />
+              ) : modal === 'delete' && editing ? (
+                <>
+                  <Text style={s.teacherName}>{editing.title}</Text>
+                  <Text style={s.confirmText}>
+                    Grade {gradeOf(editing)} · Section {editing.section} ·{' '}
+                    {timeLabel(editing.start)}. This class will be removed from
+                    every {dayLabel(editing.dayOfWeek)}.
+                  </Text>
+                  <View style={s.actions}>
+                    <Pressable
+                      accessibilityRole="button"
+                      style={[s.button, s.cancel]}
+                      disabled={saving}
+                      onPress={() => setModal(null)}
+                    >
+                      <Text style={[s.buttonText, { color: '#34415a' }]}>
+                        Cancel
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      style={[s.button, { flex: 1, backgroundColor: '#ba3442' }]}
+                      disabled={saving}
+                      onPress={remove}
+                    >
+                      <Text style={s.buttonText}>
+                        {saving ? 'Deleting...' : 'Delete Class'}
+                      </Text>
+                    </Pressable>
+                  </View>
+                </>
               ) : (
                 <>
                   <Text style={s.caption}>
-                    {teacher?.name} · Repeats every {dayOfWeek.toLowerCase()}
+                    {teacher?.name} · Repeats every{' '}
+                    {(editing ? draft.day : dayOfWeek).toLowerCase()}
                   </Text>
+                  {editing && (
+                    <Select
+                      label="Day"
+                      value={draft.day}
+                      options={weekDates(date).map((item) => ({
+                        value: dayOf(item),
+                        label: dayLabel(dayOf(item)),
+                      }))}
+                      onChange={(day) => setDraft({ ...draft, day })}
+                    />
+                  )}
                   <Select
                     label="Grade"
                     value={draft.grade}
@@ -522,26 +631,35 @@ export default function TeacherTimetableScreen({
                     ]}
                     onChange={(section) => setDraft({ ...draft, section })}
                   />
+                  <View>
+                    <Text style={s.label}>Class title</Text>
+                    <TextInput
+                      accessibilityLabel="Class title"
+                      style={s.input}
+                      value={draft.title}
+                      onChangeText={(title) =>
+                        setDraft((previous) => ({ ...previous, title }))
+                      }
+                      maxLength={100}
+                    />
+                  </View>
                   {(
                     [
-                      ['title', 'Class title'],
-                      ['start', 'Start time (HH:MM, 24-hour)'],
-                      ['end', 'End time (HH:MM, 24-hour)'],
+                      ['start', 'Start time'],
+                      ['end', 'End time'],
                     ] as const
                   ).map(([key, label]) => (
                     <View key={key}>
                       <Text style={s.label}>{label}</Text>
-                      <TextInput
-                        accessibilityLabel={label}
-                        style={s.input}
+                      <TimeField
+                        label={label}
                         value={draft[key]}
-                        onChangeText={(value) =>
+                        onChange={(value) =>
                           setDraft((previous) => ({
                             ...previous,
                             [key]: value,
                           }))
                         }
-                        maxLength={key === 'start' || key === 'end' ? 5 : 100}
                       />
                     </View>
                   ))}
@@ -552,7 +670,11 @@ export default function TeacherTimetableScreen({
                     onPress={save}
                   >
                     <Text style={s.buttonText}>
-                      {saving ? 'Saving...' : 'Schedule Class'}
+                      {saving
+                        ? 'Saving...'
+                        : editing
+                          ? 'Save Changes'
+                          : 'Schedule Class'}
                     </Text>
                   </Pressable>
                 </>
@@ -733,6 +855,28 @@ const s = StyleSheet.create({
     gap: 8,
   },
   metaText: { fontSize: 12, color: '#7a869a' },
+  lessonActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 8,
+    marginTop: 6,
+    marginBottom: -8,
+  },
+  lessonAction: {
+    minHeight: 44,
+    minWidth: 56,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  link: { fontSize: 14, fontWeight: '600', color: '#0754d5' },
+  confirmText: {
+    fontSize: 14,
+    lineHeight: 21,
+    color: '#5b6880',
+    marginTop: 8,
+    marginBottom: 18,
+  },
+  cancel: { flex: 1, backgroundColor: '#edf0f4' },
   empty: { color: '#7a869a', padding: 20, lineHeight: 22 },
   load: { backgroundColor: '#2c3336', padding: 22, borderRadius: 16 },
   loadTitle: { color: 'white', fontSize: 20 },

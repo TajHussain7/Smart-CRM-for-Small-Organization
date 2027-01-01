@@ -1,5 +1,11 @@
 import { Request, Response, NextFunction } from "express";
-import { createSchedule, getSchedule, getScheduleByClass } from "./classSchedule.service";
+import {
+  createSchedule,
+  deleteSchedule,
+  getSchedule,
+  getScheduleByClass,
+  updateSchedule,
+} from "./classSchedule.service";
 import { sendSuccess } from "../../../common/utils/apiResponse";
 import { ClassLevel } from "../../../common/constants/classLevel";
 import { Section } from "../../../common/constants/section";
@@ -9,6 +15,25 @@ export const create = async (req: Request, res: Response, next: NextFunction) =>
     const workspaceId = req.user!.workspaceId;
     const schedule = await createSchedule({ workspaceId, ...req.body });
     return sendSuccess(res, 201, "Class scheduled", schedule);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const update = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const workspaceId = req.user!.workspaceId;
+    const schedule = await updateSchedule(req.params.id as string, { ...req.body, workspaceId });
+    return sendSuccess(res, 200, "Class updated", schedule);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const remove = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const schedule = await deleteSchedule(req.user!.workspaceId, req.params.id as string);
+    return sendSuccess(res, 200, "Class deleted", schedule);
   } catch (error) {
     next(error);
   }

@@ -1,12 +1,16 @@
 import { editStudent, studentClassLevel } from '@/api/students';
-import { useStudents, getStudent, addStudent } from './students-store';
+import { useStudents, getStudent, addStudent, type Student } from './students-store';
 import { readStudentNotes, writeStudentNotes } from './student-notes';
 export type ProfileFields = { name: string; grade: string; section: string; monthlyFee: string; address: string; guardian: string; phone: string; email: string };
-export function getProfileSnapshot(id: string) {
-  const student = getStudent(id);
+function toProfile(student?: Student) {
   return student ? { student: { ...student, ...readStudentNotes(student.notes), guardian: student.guardianName, phone: student.guardianPhone, email: student.guardianEmail || '' } } : null;
 }
-export function useProfile(id: string) { useStudents(); return getProfileSnapshot(id); }
+// Build the profile from the list the hook returns. React Compiler caches anything that
+// reads the store directly, so the screen would never see the loaded or edited student.
+export function useProfile(id: string) {
+  const students = useStudents();
+  return toProfile(students.find(student => student.id === id || student._id === id));
+}
 export async function updateProfile(id: string, fields: ProfileFields) {
   const student = getStudent(id);
   if (!student) throw new Error('Student not found.');

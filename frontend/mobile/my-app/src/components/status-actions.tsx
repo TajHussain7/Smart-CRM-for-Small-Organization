@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Text } from './responsive-text';
 import { Ionicons } from '@expo/vector-icons';
@@ -5,18 +6,19 @@ export function StatusActions({
   status,
   disabled,
   change,
-  barber = false,
+  confirm = false,
 }: {
   status: string;
   disabled: boolean;
   change: (status: string) => void;
-  barber?: boolean;
+  /** Ask before Cancel and No show, which cannot be undone. */
+  confirm?: boolean;
 }) {
+  const [asking, setAsking] = useState('');
   const choices =
     status === 'CONFIRMED'
       ? [
           'IN_PROGRESS',
-          ...(barber ? ['COMPLETED'] : []),
           'NO_SHOW',
           'CANCELLED',
         ]
@@ -38,6 +40,40 @@ export function StatusActions({
     CANCELLED: 'close-circle-outline',
   } as const;
 
+  if (asking && choices.includes(asking)) {
+    const button = (label: string, color: string, backgroundColor: string, press: () => void) => (
+      <Pressable
+        accessibilityRole="button"
+        disabled={disabled}
+        onPress={press}
+        style={{
+          flex: 1,
+          minHeight: 46,
+          padding: 8,
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderRadius: 10,
+          backgroundColor,
+          opacity: disabled ? 0.5 : 1,
+        }}
+      >
+        <Text style={{ color, fontWeight: '600', fontSize: 14 }}>{label}</Text>
+      </Pressable>
+    );
+    return (
+      <View style={{ gap: 10 }}>
+        <Text>{labels[asking]} this appointment?</Text>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {button('Go back', '#254568', '#edf1f7', () => setAsking(''))}
+          {button('Yes, ' + labels[asking].toLowerCase(), '#fff', '#ad343b', () => {
+            setAsking('');
+            change(asking);
+          })}
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
       {choices.map((choice, index) => {
@@ -47,7 +83,9 @@ export function StatusActions({
             key={choice}
             accessibilityRole="button"
             disabled={disabled}
-            onPress={() => change(choice)}
+            onPress={() =>
+              confirm && ['NO_SHOW', 'CANCELLED'].includes(choice) ? setAsking(choice) : change(choice)
+            }
             style={({ pressed }) => ({
               flexGrow: 1,
               flexBasis: 104,

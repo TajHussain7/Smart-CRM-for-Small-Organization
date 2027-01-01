@@ -1,13 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { overview, revenue } from '@/api/workspace';
-import { subscription } from '@/api/subscription';
 import { useLive } from '../live-data';
-import PlanBadge from '../plan-badge';
-import { useWorkspace } from '../workspace-store';
+import { saveWorkspace, useWorkspace } from '../workspace-store';
 import { Text, useCompactLayout } from '../responsive-text';
 import { TopBar, u, blue } from '../mobile-ui';
 import FacilitySummary from '../facility-summary';
@@ -25,24 +23,21 @@ export default function SchoolDashboard() {
   const compact = useCompactLayout();
   const workspace = useWorkspace();
   const { data, control, feedback, refresh, loading } = useLive(overview);
-  const { data: account } = useLive(subscription);
   const [period, setPeriod] = useState<'monthly' | 'weekly'>('monthly');
   const [selected, setSelected] = useState(5);
   const [expanded, setExpanded] = useState(false);
   const classes = data?.summary.today.classes ?? [];
   const pending = data?.bills.filter((i) => i.amountPaid < i.amountDue).length;
+  const name = data?.workspace.name;
+  // Sign in saves the name, but it is lost when the page reloads. The menu needs it too.
+  useEffect(() => {
+    if (name) saveWorkspace(name);
+  }, [name]);
   return (
     <SafeAreaView style={u.safe}>
-      <TopBar title="Smart CRM" refresh={refresh} busy={loading} />
+      <TopBar title={name || workspace.name || 'Dashboard'} refresh={refresh} busy={loading} />
       <ScrollView contentContainerStyle={u.content} refreshControl={control}>
         {feedback}
-        <View style={[u.row, { marginBottom: 14 }]}>
-          <Ionicons name="business-outline" size={19} color={blue} />
-          <View style={{ flex: 1 }}>
-            <Text style={u.title}>{data?.workspace.name ?? workspace.name}</Text>
-            {account && <PlanBadge account={account} />}
-          </View>
-        </View>
         <View style={s.hero}>
           <Pressable
             accessibilityRole="button"

@@ -8,7 +8,7 @@ import { useLive } from '@/components/live-data';
 import { displayDate } from '@/components/record-card';
 import { Text } from '@/components/responsive-text';
 import { Select, WorkspacePage, ui } from '@/components/workspace-ui';
-import type { Member } from '../gym-members';
+import { memberName, type Member } from '../gym-members';
 
 export default function RenewMembership() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -40,7 +40,7 @@ export default function RenewMembership() {
         </View>
       ) : data && plan ? (
         <View style={ui.card}>
-          <Text style={ui.title}>{data.name}</Text>
+          <Text style={ui.title}>{memberName(data)}</Text>
           <Text>{data.membershipId} · {data.status}</Text>
           <Select
             label="Plan"

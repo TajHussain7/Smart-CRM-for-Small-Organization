@@ -17,34 +17,10 @@ export type Invoice = {
 };
 export type Session = {
   _id: string;
-  studentId: Named | null;
+  studentId: (Named & { studentId?: string }) | null;
   staffName?: string;
   scheduledAt: string;
   notes?: string;
-  status: string;
-};
-export type Client = Named & {
-  phone: string;
-  email?: string;
-  style?: string;
-  preferences?: string[];
-  notes?: string;
-  loyaltyPoints: number;
-  loyaltyTier: string;
-  loyaltyMember: boolean;
-};
-export type Service = Named & {
-  isActive?: boolean;
-  priceInPaisas: number;
-  durationMinutes: number;
-};
-export type Booking = {
-  _id: string;
-  clientId: Named | null;
-  barberId: Named | null;
-  serviceId: Service | null;
-  date: string;
-  time: string;
   status: string;
 };
 type Dashboard = {
@@ -89,10 +65,6 @@ export const visitTime = (iso: string) => new Date(iso).toLocaleString('en-GB', 
   hour: '2-digit',
   minute: '2-digit',
 }) + ' PKT';
-export const bookings = () => request<Booking[]>('/barber/appointments');
-export const clients = () => request<Client[]>('/barber/clients');
-export const services = (activeOnly = true) =>
-  request<Service[]>('/barber/services?activeOnly=' + activeOnly);
 export const staff = () => request<Named[]>('/users');
 export const save = <T = unknown>(
   path: string,
@@ -140,17 +112,16 @@ export async function fees() {
 export async function overview() {
   const access = await subscription();
   if (!access.school) throw new Error('School access inactive. Open Subscription in the menu.');
-  const [summary, school, received, training, appointments, visits, workspace] =
+  const [summary, school, received, training, visits, workspace] =
     await Promise.all([
       request<Dashboard>('/school/dashboard'),
       fees(),
       payments(),
       access.gym ? sessions() : [],
-      access.barber ? bookings() : [],
       access.barber ? studentVisits() : [],
       request<Named>('/workspaces/me'),
     ]);
-  return { access, summary, ...school, received, training, appointments, visits, workspace };
+  return { access, summary, ...school, received, training, visits, workspace };
 }
 
 export function revenue(rows: Payment[], period: 'monthly' | 'weekly') {
