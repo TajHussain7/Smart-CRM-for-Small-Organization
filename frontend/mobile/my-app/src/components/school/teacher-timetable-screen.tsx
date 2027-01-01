@@ -721,6 +721,7 @@ const s = StyleSheet.create({
   avatarText: { color: 'white', fontSize: 11 },
   content: {
     padding: 16,
+    paddingBottom: 84,
     maxWidth: 640,
     width: '100%',
     alignSelf: 'center',

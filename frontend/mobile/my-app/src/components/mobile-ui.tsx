@@ -227,7 +227,8 @@ export const u = StyleSheet.create({
     alignSelf: 'center',
     paddingHorizontal: '4%',
     paddingTop: 18,
-    paddingBottom: 32,
+    // Lets the last item scroll clear of the assistant button.
+    paddingBottom: 84,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   title: { fontWeight: '700', fontSize: 17, color: ink },
