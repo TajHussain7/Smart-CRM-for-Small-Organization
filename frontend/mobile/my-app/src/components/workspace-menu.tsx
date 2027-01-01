@@ -7,6 +7,7 @@ import Icon from './school/school-icon';
 import { useWorkspace } from './workspace-store';
 import { subscription } from '@/api/subscription';
 import { useLive } from './live-data';
+import PlanBadge from './plan-badge';
 const destinations = [
   ['Overview', 'dashboard', '/school-dashboard'],
   ['Students', 'students', '/students'],
@@ -56,7 +57,7 @@ export default function WorkspaceMenu({
             />
             <View style={{ flex: 1 }}>
               <Text style={s.title}>{workspace.name}</Text>
-              <Text style={s.note}>School · Gym · Barber</Text>
+              {rights ? <PlanBadge account={rights} onPress={onClose} /> : <Text style={s.note}>School · Gym · Barber</Text>}
             </View>
             <Pressable
               accessibilityLabel="Close menu"

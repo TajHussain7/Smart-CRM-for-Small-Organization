@@ -5,6 +5,7 @@ import register from "../../src/modules/school/teachers/teacherAttendance.routes
 import { Workspace } from "../../src/modules/workspaces/workspace.model";
 import { Teacher } from "../../src/modules/school/teachers/teacher.model";
 import { Admin } from "../../src/modules/auth/admin.model";
+import { Notification } from "../../src/modules/notifications/notification.model";
 import "../../src/modules/subscriptions/planPrice.model";
 
 jest.mock("../../src/common/middleware/auth.middleware", () => ({
@@ -54,6 +55,7 @@ const staff = (method: string, url = "/", body = {}) => call(method, url, body, 
 
 test("Non-super admins cannot list workspaces, manage plans", async () => {
   process.env.SUPER_ADMIN_IDS = "";
+  expect(await call("GET", "/devices")).toBe(403);
   expect(await call("GET", "/")).toBe(403);
   expect(await call("PATCH", "/" + school)).toBe(403);
   expect(await call("PUT", "/price", { monthlyPrice: 5000 })).toBe(403);
@@ -144,6 +146,7 @@ test("Activation writes plan flags once and rejects stale or invalid requests", 
   const update = jest.spyOn(Workspace, "findOneAndUpdate").mockReturnValue({
     lean: async () => workspace,
   } as never);
+  const cancel = jest.spyOn(Notification, "updateMany").mockResolvedValue({ modifiedCount: 0 } as never);
   const change = { action: "ACTIVATE", plan: "BASIC", months: 1, revision: 0 };
   expect(await call("PATCH", "/" + school, change)).toBe(200);
   expect(update).toHaveBeenCalledWith(
@@ -158,4 +161,7 @@ test("Activation writes plan flags once and rejects stale or invalid requests", 
   expect(await call("PATCH", "/" + school, { ...change, months: 0 })).toBe(400);
   expect(await call("PATCH", "/" + school, { ...change, plan: "PREMIUM" })).toBe(400);
   expect(update).toHaveBeenCalledTimes(1);
+  // Reminders still waiting for the old expiry are cancelled once, by the change that succeeded.
+  expect(cancel).toHaveBeenCalledTimes(1);
+  expect(cancel.mock.calls[0][0]).toMatchObject({ workspaceId: school, sourceType: "subscription", status: "PENDING" });
 });

@@ -1,197 +1,181 @@
 .crm-home {
+  --gutter: max(5vw, (100vw - 1160px) / 2);
   min-height: 100vh;
   color: var(--color-primary-dark);
-  background: #faf9f4;
-  padding: 0 max(5vw, (100vw - 1160px) / 2) 56px;
+  background: white;
+  overflow-x: clip;
 }
-.crm-home header, .home-brand, .crm-home nav, .home-actions, .crm-home .home-cta {
+.crm-home > header, .crm-home main > section, .crm-home > footer { padding-inline: var(--gutter); }
+.crm-home main > section { padding-block: clamp(48px, 7vw, 96px); scroll-margin-top: 68px; }
+.crm-home h1, .crm-home h2, .crm-home h3 { color: inherit; margin: 0; text-wrap: balance; }
+.crm-home h2 { font-size: clamp(27px, 3.2vw, 40px); line-height: 1.12; letter-spacing: -.03em; max-width: 22ch; }
+.crm-home h3 { font-size: 19px; line-height: 1.3; letter-spacing: -.01em; }
+.crm-home p { margin: 0; font-size: 16px; line-height: 1.6; color: var(--color-text-muted); max-width: 62ch; }
+.crm-home img { display: block; max-width: 100%; height: auto; }
+
+.crm-home > header, .home-brand, .crm-home nav, .home-actions, .home-hero-actions {
   display: flex;
   align-items: center;
 }
-.crm-home header {
+.crm-home > header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
   justify-content: space-between;
-  padding: 22px 0;
+  gap: 12px 20px;
+  padding-block: 12px;
+  background: white;
   border-bottom: 1px solid var(--color-border);
 }
-.home-brand { gap: 10px; font-weight: 750; font-size: 22px; letter-spacing: -.8px; }
-.home-brand img { object-fit: contain; }
-.crm-home nav, .home-actions { gap: clamp(14px, 2vw, 30px); font-size: 15px; font-weight: 600; }
-.crm-home nav button { color: inherit; background: none; padding: 0; border: 0; font: inherit; }
+.home-brand { gap: 10px; min-height: 44px; font-weight: 750; font-size: 21px; letter-spacing: -.03em; color: inherit; }
+.crm-home nav, .home-actions { gap: clamp(14px, 2vw, 28px); font-size: 15px; font-weight: 600; }
+.crm-home nav button, .home-actions a { display: inline-flex; align-items: center; min-height: 44px; }
+.crm-home nav button { color: inherit; background: none; padding: 0; border: 0; font: inherit; cursor: pointer; }
 .crm-home nav button:hover { color: var(--color-primary); }
 .crm-home .home-cta {
   display: inline-flex;
-  padding: 12px 23px;
-  gap: 18px;
-  border-radius: 12px;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 22px;
+  border-radius: 10px;
   background: var(--color-primary);
   color: white;
-  font-weight: 600;
+  font-weight: 650;
 }
 .crm-home .home-cta:hover { background: var(--color-primary-hover); }
-.home-hero {
+
+/* The blue field stops partway down the screenshot. */
+.crm-home main > .home-hero {
   display: grid;
-  grid-template-columns: 1.12fr 1fr;
-  align-items: center;
-  padding: clamp(46px, 6vw, 96px) 0;
-  gap: 6%;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: clamp(28px, 4vw, 52px) 6%;
+  align-items: end;
+  padding-block: clamp(36px, 5vw, 64px) 0;
+  background: linear-gradient(var(--color-primary) calc(100% - 14vw), white 0);
 }
-.home-kicker {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  text-transform: uppercase;
-  font-weight: 700;
-  font-size: 12px;
-  letter-spacing: 2px;
-  color: var(--color-primary);
-}
-.home-kicker::before { content: ''; width: 32px; height: 3px; background: currentColor; }
-.home-hero h1 {
-  color: inherit;
-  font-size: clamp(40px, 5.65vw, 74px);
-  line-height: 1.07;
-  font-family: Georgia, 'Times New Roman', serif;
-  letter-spacing: -.045em;
-  font-weight: 500;
-  margin: 20px 0;
-}
-.home-hero em { color: var(--color-primary); font-style: italic; }
-.crm-home p { color: var(--color-text-muted); line-height: 1.65; margin: 0; }
-.home-hero p { max-width: 475px; font-size: clamp(16px, 1.5vw, 19px); }
-.home-hero .home-cta {
-  margin-top: 30px;
-  font-size: 17px;
-  padding: 16px 30px;
-  border-radius: 7px;
-}
-.fee-sheet {
-  background: white;
-  border: 1px solid #d9d9ce;
-  border-top: 5px solid var(--color-primary);
-  border-radius: 4px;
-  padding: clamp(20px, 3vw, 38px);
-  box-shadow: 4px 5px 0 #f3f1e8, 5px 6px 0 #d9d9ce, 10px 18px 32px #2824120c;
-}
-.crm-home .fee-sheet h2 { margin-bottom: 4px; font-size: clamp(22px, 2vw, 28px); }
-.fee-sheet p { font-size: 15px; }
-.fee-sheet label, .fee-sheet dl div {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px;
-}
-.fee-sheet .fee-grade { margin-top: 22px; font-weight: 600; }
-.fee-grade select {
-  padding: 8px 12px;
+.home-hero h1 { color: white; font-size: clamp(34px, 4.7vw, 58px); line-height: 1.06; letter-spacing: -.035em; }
+.crm-home .home-hero p { color: white; font-size: clamp(16px, 1.4vw, 18px); }
+.home-hero-actions { flex-wrap: wrap; gap: 8px 22px; margin-top: 22px; }
+.crm-home .home-hero .home-cta { background: white; color: var(--color-primary); min-height: 50px; }
+.crm-home .home-hero .home-cta:hover { background: var(--color-primary-light); }
+.home-hero-actions button {
   min-height: 44px;
-  background: white;
-  color: inherit;
-  border: 1px solid #b7bcc2;
-  border-radius: 6px;
-  min-width: 55%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: white;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
 }
-.fee-sheet .fee-kinship { justify-content: flex-start; cursor: pointer; min-height: 48px; }
-.fee-kinship input { width: 18px; height: 18px; accent-color: var(--color-primary); }
-.fee-sheet dl { margin: 8px 0 14px; font-variant-numeric: tabular-nums; }
-.fee-sheet dl div { padding: 10px 0; border-top: 1px solid var(--color-border); }
-.fee-sheet dd { margin: 0; font-weight: 600; }
-.fee-sheet dl div:last-child {
-  border-top: 2px solid currentColor;
-  font-size: clamp(17px, 1.6vw, 21px);
-  font-weight: 700;
-  color: var(--color-primary);
-}
-.fee-sheet small { color: var(--color-text-muted); }
-.crm-home #about { border-top: 1px solid var(--color-border); padding-top: 34px; }
-.crm-home h2 { font-size: 28px; letter-spacing: -.04em; margin: 0 0 26px; }
-.crm-home #about h2 { margin-bottom: 12px; }
-.crm-home .home-intro {
-  max-width: 78ch;
-  margin-bottom: 32px;
-  font-size: clamp(16px, 1.3vw, 18px);
-}
-.crm-home nav button, .home-actions a {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-}
-.crm-home section { scroll-margin-top: 20px; }
-.home-modules { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5%; }
-.home-modules article { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-content: start; }
-.home-modules svg { color: var(--color-primary); }
-.home-modules h3 { font-size: 19px; margin: 0; }
-.home-modules p { grid-column: 2; font-size: 15px; }
-@media (max-width: 760px) {
-  .home-hero, .home-modules { grid-template-columns: 1fr; gap: 24px; }
-  .home-hero h1 { font-size: clamp(36px, 10.6vw, 64px); }
-
-  .home-hero { padding: 40px 0 28px; }
-
-  .home-brand { font-size: 19px; gap: 6px; }
-  .home-brand img { width: 34px; height: 34px; }
-}
-@media (max-width: 580px) {
-  .home-actions .home-cta { display: none; }
-  .home-actions { gap: 12px; font-size: 14px; }
-  .crm-home nav { font-size: 14px; gap: 10px; }
-
+.home-hero a:focus-visible, .home-hero button:focus-visible { outline-color: white; outline-offset: 3px; }
+.crm-home .home-overview {
+  grid-column: 1 / -1;
+  width: 100%;
+  border-radius: 14px;
+  border: 1px solid var(--color-border);
+  box-shadow: 0 24px 60px -24px color-mix(in srgb, var(--color-primary-dark) 45%, transparent);
 }
 
-.crm-home .home-guide,
-.crm-home .home-faq {
+.home-problem {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  gap: 8%;
-  margin-top: clamp(42px, 6vw, 84px);
+  gap: 28px 6%;
+  align-items: center;
+  padding-top: clamp(36px, 5vw, 64px);
 }
-.home-guide {
-  padding: clamp(24px, 4vw, 56px);
-  border-radius: 26px;
-  background: white;
+.home-problem h3 { font-size: clamp(22px, 2.2vw, 28px); line-height: 1.18; letter-spacing: -.02em; margin: 18px 0 10px; }
+.crm-home .home-before { font-size: 15px; }
+.home-before strong { display: block; color: var(--color-warning); font-weight: 650; }
+.crm-home picture img {
+  width: 100%;
   border: 1px solid var(--color-border);
-  scroll-margin-top: 24px;
+  border-radius: 12px;
+  background: var(--color-bg);
 }
-.crm-home .home-guide h2 {
-  font-size: clamp(28px, 3vw, 42px);
-  line-height: 1.14;
-  margin: 18px 0 28px;
+
+.crm-home main > #included { background: var(--color-primary-light); }
+.home-facilities { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; margin: 32px 0 clamp(48px, 6vw, 80px); }
+.home-facilities h3 { margin: 18px 0 4px; font-size: 22px; }
+.home-extras {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px 40px;
+  margin: 32px 0 0;
+  padding: 0;
+  list-style: none;
 }
-.home-guide ol {
+.home-extras svg { color: var(--color-primary); }
+.home-extras h3 { margin: 10px 0 4px; }
+.home-extras p { font-size: 15px; }
+
+.crm-home main > .home-mobile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 32px 8%;
+  align-items: center;
+  padding-bottom: 0;
+  background: var(--color-primary-dark);
+  color: white;
+}
+.crm-home .home-mobile p { margin-top: 16px; color: white; font-size: 17px; }
+.home-phones { display: flex; justify-content: center; gap: 24px; max-height: 520px; overflow: hidden; }
+.home-phones img {
+  width: calc(50% - 12px);
+  max-width: 270px;
+  align-self: flex-start;
+  border: 7px solid #0b0f18;
+  border-radius: 34px;
+}
+.home-phones img + img { margin-top: 48px; }
+
+.home-start ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px 40px;
+  margin: 32px 0 0;
+  padding: 0;
   list-style: none;
   counter-reset: step;
-  padding: 0;
-  margin: 0;
 }
-.home-guide li {
-  counter-increment: step;
-  position: relative;
-  padding-left: 54px;
-}
-.home-guide li:not(:last-child) { padding-bottom: 28px; }
-.home-guide li:not(:last-child)::after {
-  content: '';
-  position: absolute;
-  top: 40px;
-  bottom: 2px;
-  left: 18px;
-  border-left: 2px dotted var(--color-border);
-}
-.home-guide li::before {
+.home-start li { counter-increment: step; }
+.home-start li::before {
   content: counter(step);
-  position: absolute;
-  left: 0;
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 14px;
   border-radius: 50%;
-  background: var(--color-primary-light);
-  color: var(--color-primary);
+  background: var(--color-primary);
+  color: white;
   font-weight: 700;
 }
-.home-guide h3 { margin: 0 0 6px; font-size: 18px; }
-.home-guide p, .home-faq p { font-size: 15px; }
+.home-start p { margin-top: 4px; }
+
+.crm-home main > #plans { padding-top: 0; scroll-margin-top: 104px; }
+.home-plans {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 32px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+}
+.home-plans article { padding: clamp(22px, 3vw, 36px); }
+.home-plans article + article { border-left: 1px solid var(--color-border); }
+.home-plans strong { display: block; margin: 6px 0 10px; font-size: clamp(30px, 3.4vw, 42px); line-height: 1.1; letter-spacing: -.03em; color: var(--color-primary); }
+.home-plans .home-cta { margin-top: 20px; }
+
+.crm-home main > .home-faq {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 20px 6%;
+  padding-top: 0;
+  scroll-margin-top: 104px;
+}
 .home-faq details { border-bottom: 1px solid var(--color-border); }
 .home-faq summary {
   display: flex;
@@ -199,52 +183,65 @@
   align-items: center;
   gap: 14px;
   padding: 18px 0;
+  font-size: 16px;
   font-weight: 600;
   cursor: pointer;
   list-style: none;
 }
 .home-faq summary::-webkit-details-marker { display: none; }
-.home-faq summary::after {
-  content: '+';
-  font-size: 24px;
-  line-height: 1;
-  color: var(--color-primary);
-}
+.home-faq summary::after { content: '+'; font-size: 24px; line-height: 1; color: var(--color-primary); }
 .home-faq details[open] summary::after { content: '−'; }
-.home-faq p { padding: 0 16px 20px 0; }
-@media (max-width: 760px) {
-  .crm-home .home-guide, .crm-home .home-faq {
-    grid-template-columns: 1fr;
-    gap: 22px;
-  }
-  .home-guide li { padding-left: 46px; }
-  .home-faq h2 { margin-bottom: 0; }
+.home-faq details p { padding: 0 16px 20px 0; }
+
+.crm-home > footer { padding-block: clamp(36px, 5vw, 60px) 20px; background: var(--color-primary-dark); color: white; }
+.home-footer { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.3fr); gap: 32px 6%; }
+.crm-home > footer h2 { font-size: clamp(22px, 2.2vw, 28px); }
+.crm-home > footer h3 { margin-bottom: 8px; font-size: 16px; }
+.crm-home > footer p, .home-footer li { color: #d5def0; font-size: 15px; }
+.home-footer section p { margin: 10px 0 6px; max-width: 44ch; }
+.home-footer a { display: inline-flex; align-items: center; min-height: 44px; color: white; font-size: 18px; font-weight: 650; text-decoration: underline; text-underline-offset: 4px; }
+.home-footer ul { margin: 0; padding: 0; list-style: none; }
+.home-footer li { padding: 6px 0; line-height: 1.5; }
+.crm-home .home-footer nav { display: block; order: 0; width: auto; }
+.crm-home .home-footer nav button { display: block; min-height: 36px; color: #d5def0; font-size: 15px; font-weight: 400; }
+.crm-home .home-footer nav button:hover { color: white; text-decoration: underline; }
+.home-footer a:focus-visible, .home-footer button:focus-visible { outline-color: white; }
+.home-legal { margin-top: 36px; padding-top: 18px; border-top: 1px solid #ffffff2e; }
+.crm-home .home-legal p { font-size: 14px; }
+
+@media (max-width: 860px) {
+  .crm-home > header { flex-wrap: wrap; padding-block: 8px 0; row-gap: 0; }
+  .crm-home nav { order: 1; width: 100%; justify-content: space-between; }
+  .crm-home main > section { scroll-margin-top: 97px; }
+  .crm-home main > #plans, .crm-home main > .home-faq { scroll-margin-top: 128px; }
+  .crm-home main > .home-hero, .home-problem, .crm-home main > .home-mobile, .crm-home main > .home-faq { grid-template-columns: minmax(0, 1fr); }
+  .home-extras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-footer { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-footer > :first-child { grid-column: 1 / -1; }
 }
-@media (max-width: 940px) {
-  .crm-home header {
-    flex-wrap: wrap;
-    padding: 14px 0 4px;
-    row-gap: 10px;
-  }
-  .crm-home nav {
-    order: 1;
-    width: 100%;
-    justify-content: space-evenly;
-    border-top: 1px solid var(--color-border);
-  }
-  .home-modules { gap: 24px; }
+@media (max-width: 600px) {
+  .crm-home nav { font-size: 14px; gap: 8px; }
+  .home-facilities, .home-extras, .home-start ol, .home-plans { grid-template-columns: minmax(0, 1fr); }
+  .crm-home .home-footer nav button { min-height: 44px; }
+  .home-plans article + article { border-left: 0; border-top: 1px solid var(--color-border); }
+  .home-extras li, .home-start li { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 14px; }
+  .home-extras h3 { margin-top: 0; }
+  .home-start li::before { grid-row: 1 / 3; }
+  .home-extras p, .home-start p { grid-column: 2; }
+  .home-phones { gap: 14px; max-height: 360px; }
+  .home-phones img { width: calc(50% - 7px); border-width: 4px; border-radius: 20px; }
+  .home-phones img + img { margin-top: 28px; }
 }
-@media (min-width: 761px) and (max-width: 940px) {
-  .home-modules article { gap: 10px; }
-  .home-modules p { grid-column: 1 / -1; }
+/* On a phone held sideways the menu would cover too much of the screen. */
+@media (max-height: 480px) {
+  .crm-home > header { position: static; }
+  .crm-home main > section { scroll-margin-top: 0; }
+  .crm-home main > #plans, .crm-home main > .home-faq { scroll-margin-top: 24px; }
 }
-@media (max-width: 580px) {
-  .crm-home { padding-bottom: 32px; }
-  .crm-home .home-guide { padding: 22px 16px; }
-  .home-guide .home-cta { width: 100%; justify-content: center; padding-inline: 10px; }
-  .home-hero { padding-top: 30px; gap: 32px; }
-  .home-hero h1 { font-size: 10.4vw; }
-  .home-hero .home-cta { margin-top: 22px; }
-  .home-modules article + article { border-top: 1px solid var(--color-border); padding-top: 20px; }
-  .home-modules article { column-gap: 10px; }
+@media (max-width: 400px) {
+  .crm-home > header { column-gap: 8px; }
+  .crm-home > header .home-brand img { width: 34px; height: 34px; }
+  .crm-home > header .home-actions { gap: 10px; font-size: 14px; }
+  .crm-home > header .home-cta { padding-inline: 14px; }
+  .home-brand { font-size: 18px; gap: 6px; }
 }

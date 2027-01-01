@@ -1,3 +1,5 @@
+import { checkIn, deviceAnalytics } from "./deviceAnalytics";
+import rateLimit from "express-rate-limit";
 import { workspaceAccess } from "./access";
 import { Router, Request, RequestHandler } from "express";
 import { z } from "zod";
@@ -6,7 +8,8 @@ import { BadRequestError, ForbiddenError, NotFoundError, ConflictError } from ".
 import { sendSuccess } from "../../common/utils/apiResponse";
 import { Workspace } from "../workspaces/workspace.model";
 import { Admin } from "../auth/admin.model";
-import { access, transition, Subscription } from "./policy";
+import { cancelPendingNotifications } from "../notifications/notificationQueue.service";
+import { access, activateUntil, renewUntil, transition, Subscription } from "./policy";
 import { basicPrice, setBasicPrice } from "./planPrice.model";
 
 const router = Router();
@@ -21,8 +24,18 @@ const changes = z.union([
 
 // What a Super Admin may see of a workspace: its plan only, never its modules or records.
 function planOf(workspace: Parameters<typeof access>[0]) {
-  const { plan, status, expiresAt, revision } = access(workspace);
-  return { plan, status, expiresAt, revision };
+  const now = new Date();
+  const current = access(workspace, now);
+  const { plan, status, expiresAt, revision } = current;
+  return {
+    plan, status, expiresAt, revision,
+    // Expiry each choice would give, so the apps never calculate it themselves.
+    terms: ([1, 12] as const).map(months => ({
+      months,
+      activateUntil: activateUntil(current, months, now),
+      renewUntil: renewUntil(current, months, now),
+    })),
+  };
 }
 
 async function isSuper(req: Request) {
@@ -56,6 +69,11 @@ export const requirePlan: RequestHandler = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
+// Anonymous write-only reports include installations that haven't signed in.
+router.post("/devices/check-in", rateLimit({
+  windowMs: 60000, max: 120, standardHeaders: true, legacyHeaders: false,
+}), checkIn);
+
 router.use(authenticate);
 router.get("/me", async (req, res, next) => {
   try {
@@ -72,6 +90,8 @@ router.use(async (req, res, next) => {
     next();
   } catch (error) { next(error); }
 });
+
+router.get("/devices", deviceAnalytics);
 
 router.get("/", async (req, res, next) => {
   try {
@@ -134,6 +154,11 @@ router.patch("/:workspaceId", async (req, res, next) => {
       }),
     } }, { returnDocument: "after", runValidators: true }).lean();
     if (!updated) throw stale;
+    if (subscription.expiresAt?.getTime() !== current.expiresAt?.getTime()) {
+      // The plan is already saved, so a failure here must not report the change as failed.
+      await cancelPendingNotifications(workspace._id, "subscription", workspace._id, "Cancelled: the plan changed")
+        .catch(error => console.error("[Subscriptions] Could not cancel reminders:", error instanceof Error ? error.message : error));
+    }
     sendSuccess(res, 200, "Subscription updated", planOf(updated));
   } catch (error) { next(error); }
 });

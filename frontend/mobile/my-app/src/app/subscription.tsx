@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { request } from '@/api/client';
-import { management, type Owner } from '@/api/subscription';
+import { longDate, management, readable, type Owner } from '@/api/subscription';
+import DeviceAnalytics from '@/components/device-analytics';
+import PlanCard, { rupees } from '@/components/plan-card';
 import { Text, TextInput } from '@/components/responsive-text';
 import { useLive } from '@/components/live-data';
 import { Select, WorkspacePage, ui } from '@/components/workspace-ui';
 
-const readable = (value: string) => value[0] + value.slice(1).toLowerCase();
 const option = (value: string) => ({ value, label: readable(value) });
 const planName = (plan: string) => (plan === 'TRIAL' ? 'Free trial' : readable(plan));
-const rupees = (value: number) => 'PKR ' + value.toLocaleString('en-PK');
 const day = (value: string | null) => (value ? new Date(value).toLocaleDateString('en-GB') : '-');
 
 function Button({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
@@ -52,6 +52,7 @@ export default function SubscriptionPage() {
 
   function manage(owner: Owner) {
     const paid = !['LEGACY', 'TRIAL'].includes(owner.plan);
+    const until = owner.terms?.find(item => String(item.months) === term);
     return <>
       <Select label="Action" value={action} onChange={setAction} options={[
         'ACTIVATE',
@@ -60,12 +61,15 @@ export default function SubscriptionPage() {
         ...(owner.status === 'SUSPENDED' ? ['RESUME'] : []),
         ...(owner.status !== 'EXPIRED' ? ['EXPIRE'] : []),
       ].map(option)} />
-      {action === 'ACTIVATE' && <Text style={ui.note}>Basic plan. Activation replaces the current term immediately.</Text>}
+      {action === 'ACTIVATE' && <Text style={ui.note}>Basic plan. Activation replaces the current term.</Text>}
       {['ACTIVATE', 'RENEW'].includes(action) && <Select label="Term" value={term} onChange={setTerm}
         options={[1, 12].map(n => ({
           value: String(n),
           label: (n === 1 ? '1 month' : '12 months') + (monthly ? ' · ' + rupees(monthly * n) : ''),
         }))} />}
+      {until && ['ACTIVATE', 'RENEW'].includes(action) && (
+        <Text>Valid until {longDate(action === 'ACTIVATE' ? until.activateUntil : until.renewUntil)}</Text>
+      )}
       {!!action && <Button label={'Confirm ' + action.toLowerCase() + ' / ' + owner.name}
         disabled={busy} onPress={() => commit(owner)} />}
     </>;
@@ -74,13 +78,9 @@ export default function SubscriptionPage() {
   return <WorkspacePage title="Subscription" control={control} footer={feedback && (
     <View style={{ padding: 12, backgroundColor: 'white' }}>{feedback}</View>
   )}>
-    {account && <View style={ui.card}>
-      <Text style={ui.title}>{planName(account.plan)} / {readable(account.status)}</Text>
-      <Text>{account.expiresAt ? 'Expiry ' + new Date(account.expiresAt).toLocaleString() : 'No scheduled expiry'}</Text>
-      <Text>{[account.school && 'School', account.gym && 'Gym', account.barber && 'Barber'].filter(Boolean).join(' + ') || 'Access paused. Contact your Super Admin.'}</Text>
-      {!!monthly && <Text>Basic plan price: {rupees(monthly)} per month</Text>}
-    </View>}
+    {account && <PlanCard account={account} />}
     {account?.superAdmin && <>
+      <DeviceAnalytics />
       <View style={ui.card}>
         <Text style={ui.title}>Basic plan price</Text>
         <Text>Price per month (PKR)</Text>

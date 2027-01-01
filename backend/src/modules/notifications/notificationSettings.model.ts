@@ -112,7 +112,9 @@ export const NotificationSettings = mongoose.model<INotificationSettings>(
 
 export type NotificationCategoryKey = "attendance" | "fees" | "membership" | "appointments";
 
-export function getCategoryForNotificationType(type: NotificationType): NotificationCategoryKey {
+export function getCategoryForNotificationType(
+  type: Exclude<NotificationType, NotificationType.SUBSCRIPTION_REMINDER>
+): NotificationCategoryKey {
   switch (type) {
     case NotificationType.ATTENDANCE_ALERT:
       return "attendance";
@@ -130,6 +132,8 @@ export function isChannelEnabled(
   type: NotificationType,
   channel: NotificationChannel
 ): boolean {
+  // Sent by the platform to the owner about their own plan, so there is no switch for it.
+  if (type === NotificationType.SUBSCRIPTION_REMINDER) return channel !== NotificationChannel.SMS;
   const category = getCategoryForNotificationType(type);
   const section = settings[category];
   if (channel === NotificationChannel.WHATSAPP) {

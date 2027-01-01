@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import Subscriptions from './Subscriptions'
 import { useSubscription } from './useSubscription'
+import { planState } from './plan-format'
 import Alerts from './Alerts'
 import FeeInvoiceForm from './FeeInvoiceForm'
 import BarberApp from '../barber/BarberApp'
@@ -29,6 +30,7 @@ import { getStudents } from '../api/school.js'
 import '../gym/gym.css'
 import '../components/workspace-ui.css'
 import './school-workspace.css'
+import './subscription.css'
 
 const navGroups = [
   {
@@ -198,6 +200,8 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
     .join('')
     .toUpperCase() || 'A'
 
+  const plan = access && planState(access)
+
   const isStudentProfile = route.startsWith('#student/')
 
   return (
@@ -210,7 +214,7 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
 
       <aside id="workspace-sidebar" className={`g-sidebar${menu ? ' open' : ''}`} aria-label="Primary sidebar">
         <a className="g-brand" aria-label="Smart CRM" href="#school-dashboard" onClick={closeMenu}>
-          <img className="g-brand-mark" src="/crm-logo.png" alt="" />
+          <img className="g-brand-mark" src="/logo.png" alt="" />
           <span>Smart CRM</span>
         </a>
 
@@ -220,7 +224,11 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
           </span>
           <div>
             <strong>{workspaceName}</strong>
-            <small>Organization workspace</small>
+            {plan ? (
+              <a className={'g-badge ' + plan.tone} href="#school-subscription" onClick={closeMenu}>
+                {plan.name}{plan.note && ' · ' + plan.note}
+              </a>
+            ) : <small>Organization workspace</small>}
           </div>
         </div>
 
@@ -268,8 +276,9 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
       </aside>
 
       <div className="g-mobile-bar" aria-hidden="true">
-        <img src="/crm-logo.png" alt="" />
+        <img src="/logo.png" alt="" />
         <span>Smart CRM</span>
+        {plan && <span className={'g-badge ' + plan.tone}>{plan.name}{!plan.active && ' · ' + plan.note}</span>}
       </div>
       <button
         type="button"

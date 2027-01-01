@@ -146,7 +146,7 @@ export default function AlertsScreen() {
             icon="pricetags-outline"
             value={type}
             change={setType}
-            options={['Fee Reminder', 'Membership Reminder', 'Appointment Reminder', 'Attendance Alert']}
+            options={['Fee Reminder', 'Membership Reminder', 'Appointment Reminder', 'Attendance Alert', 'Subscription Reminder']}
           />
         </View>
         <View style={[u.row, { marginTop: 10 }]}>
@@ -244,7 +244,9 @@ export default function AlertsScreen() {
                           ? 'calendar-outline'
                           : a.type === 'Membership Reminder'
                             ? 'barbell-outline'
-                            : 'school-outline'
+                            : a.type === 'Subscription Reminder'
+                              ? 'card-outline'
+                              : 'school-outline'
                     }
                     size={20}
                     color={blue}
@@ -285,7 +287,7 @@ export default function AlertsScreen() {
                   size={16}
                 />
                 <Text style={u.note}>
-                  {a.module.toUpperCase()} · {a.channel} · {new Date(a.createdAt).toLocaleString()}
+                  {a.type === 'Subscription Reminder' ? '' : a.module.toUpperCase() + ' · '}{a.channel} · {new Date(a.createdAt).toLocaleString()}
                 </Text>
               </View>
               {a.scheduledFor && a.status === 'PENDING' && (

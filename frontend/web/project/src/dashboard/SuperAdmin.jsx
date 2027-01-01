@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { request } from '../api/client'
+import DeviceAnalytics from './DeviceAnalytics'
 import Icon from '../components/Icon'
-import { planName, readable, rupees } from './plan-format'
+import { longDate, planName, readable, rupees } from './plan-format'
 
 const base = '/subscriptions'
 const day = value => value ? new Date(value).toLocaleDateString('en-GB') : '-'
@@ -17,6 +18,8 @@ export default function SuperAdmin({ monthlyPrice, refresh }) {
   const [busy, setBusy] = useState(false)
   const panel = useRef(null)
   const owner = rows?.find(row => row._id === id)
+  const term = owner?.terms?.find(item => item.months === months)
+  const canRenew = owner && !['TRIAL', 'LEGACY'].includes(owner.plan) && owner.status !== 'SUSPENDED'
   const visible = (rows || []).filter(row =>
     [row.ownerName, row.ownerEmail, row.name].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
 
@@ -55,8 +58,9 @@ export default function SuperAdmin({ monthlyPrice, refresh }) {
 
   function change(action) {
     const extra = action === 'ACTIVATE' ? { plan: 'BASIC', months } : action === 'RENEW' ? { months } : {}
-    const detail = action === 'ACTIVATE' ? `Basic for ${months} month(s) starting now. This replaces the existing term.` :
-      action === 'RENEW' ? `Extend by ${months} month(s).` : 'Access will change immediately.'
+    // An older backend sends no dates.
+    const detail = !term ? 'The plan will change immediately.' : action === 'ACTIVATE' ? `Basic will be valid until ${longDate(term.activateUntil)}. This replaces the existing term.` :
+      action === 'RENEW' ? `Basic will be valid until ${longDate(term.renewUntil)}.` : 'Access will change immediately.'
     if (!window.confirm(`${readable(action)} ${owner.name}? ${detail}`)) return
     run(() => request(base + '/' + id, {
       method: 'PATCH', body: JSON.stringify({ action, ...extra, revision: owner.revision }),
@@ -64,6 +68,7 @@ export default function SuperAdmin({ monthlyPrice, refresh }) {
   }
 
   return <>
+    <DeviceAnalytics />
     <form className="g-panel g-form" onSubmit={savePrice}>
       <h2>Basic plan price</h2>
       <div className="g-form-grid">
@@ -85,9 +90,11 @@ export default function SuperAdmin({ monthlyPrice, refresh }) {
           <option value={12}>12 months{monthlyPrice ? ' · ' + rupees(monthlyPrice * 12) : ''}</option>
         </select></label>
       </div>
+      {term && <p>Activate: valid until <strong>{longDate(term.activateUntil)}</strong>
+        {canRenew && <><br />Renew: valid until <strong>{longDate(term.renewUntil)}</strong></>}</p>}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
         {['ACTIVATE',
-          ...(!['TRIAL', 'LEGACY'].includes(owner.plan) && owner.status !== 'SUSPENDED' ? ['RENEW'] : []),
+          ...(canRenew ? ['RENEW'] : []),
           ...(owner.status === 'ACTIVE' ? ['SUSPEND'] : []),
           ...(owner.status === 'SUSPENDED' ? ['RESUME'] : []),
           ...(owner.status !== 'EXPIRED' ? ['EXPIRE'] : []),

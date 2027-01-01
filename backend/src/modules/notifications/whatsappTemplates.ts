@@ -19,6 +19,7 @@ export const WHATSAPP_TEMPLATE_NAMES = {
   MEMBERSHIP_REMINDER: "crm_membership_reminder",
   MEMBERSHIP_RENEWED: "crm_membership_renewed",
   APPOINTMENT_REMINDER: "crm_appointment_reminder",
+  SUBSCRIPTION_REMINDER: "crm_subscription_reminder",
 } as const;
 
 export type WhatsAppTemplateName =
@@ -127,6 +128,28 @@ export function buildAppointmentReminderTemplate(params: {
   const message = `[${templateParams[0]}] Dear ${templateParams[1]}, this is a reminder for your upcoming ${templateParams[2]} scheduled at ${templateParams[3]}.`;
   return {
     templateName: WHATSAPP_TEMPLATE_NAMES.APPOINTMENT_REMINDER,
+    templateParams,
+    message,
+  };
+}
+
+export function buildSubscriptionReminderTemplate(params: {
+  appName: string;
+  ownerName: string;
+  workspaceName: string;
+  statusLabel: string;
+  expiry: string;
+}) {
+  const templateParams = [
+    sanitizeTemplateParam(params.appName, "Smart CRM"),
+    sanitizeTemplateParam(params.ownerName, "Admin"),
+    sanitizeTemplateParam(params.workspaceName, "your workspace"),
+    sanitizeTemplateParam(params.statusLabel),
+    sanitizeTemplateParam(params.expiry),
+  ];
+  const message = `[${templateParams[0]}] Dear ${templateParams[1]}, the Basic plan for ${templateParams[2]} ends ${templateParams[3]}. Valid until: ${templateParams[4]}. Please contact your Super Admin to renew it and keep your access.`;
+  return {
+    templateName: WHATSAPP_TEMPLATE_NAMES.SUBSCRIPTION_REMINDER,
     templateParams,
     message,
   };

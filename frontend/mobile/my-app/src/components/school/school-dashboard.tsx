@@ -4,7 +4,9 @@ import { useState } from 'react';
 import { View, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { overview, revenue } from '@/api/workspace';
+import { subscription } from '@/api/subscription';
 import { useLive } from '../live-data';
+import PlanBadge from '../plan-badge';
 import { useWorkspace } from '../workspace-store';
 import { Text, useCompactLayout } from '../responsive-text';
 import { TopBar, u, blue } from '../mobile-ui';
@@ -23,6 +25,7 @@ export default function SchoolDashboard() {
   const compact = useCompactLayout();
   const workspace = useWorkspace();
   const { data, control, feedback, refresh, loading } = useLive(overview);
+  const { data: account } = useLive(subscription);
   const [period, setPeriod] = useState<'monthly' | 'weekly'>('monthly');
   const [selected, setSelected] = useState(5);
   const [expanded, setExpanded] = useState(false);
@@ -35,7 +38,10 @@ export default function SchoolDashboard() {
         {feedback}
         <View style={[u.row, { marginBottom: 14 }]}>
           <Ionicons name="business-outline" size={19} color={blue} />
-          <Text style={u.title}>{data?.workspace.name ?? workspace.name}</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={u.title}>{data?.workspace.name ?? workspace.name}</Text>
+            {account && <PlanBadge account={account} />}
+          </View>
         </View>
         <View style={s.hero}>
           <Pressable
