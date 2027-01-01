@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { request } from '@/api/client';
 import { createGymMember, type GymPlan, type StudentRecord } from '@/api/students';
 import type { Named } from '@/api/workspace';
+import { GymTabs } from '@/components/gym/gym-tabs';
 import { gymPlans } from '@/components/gym/plans';
 import { StudentPicker } from '@/components/gym/student-picker';
 import { useLive } from '@/components/live-data';
@@ -58,12 +59,11 @@ export default function Members() {
     }
   }
   return (
-    <WorkspacePage title="Gym Memberships" control={control}>
-      <Pressable onPress={() => router.replace('/gym-training')}>
-        <Text style={{ color: '#0755d7', fontWeight: '600', paddingVertical: 12 }}>
-          ← Back to Gym Training
-        </Text>
-      </Pressable>
+    <WorkspacePage title="Gym Members" control={control}>
+      <GymTabs
+        current="members"
+        note="Directory of registered students enrolled as gym members and their plan status."
+      />
       {feedback}
       <Text style={ui.note}>
         Separate gym memberships do not change a student’s school fee status.
@@ -77,7 +77,7 @@ export default function Members() {
           setStudent(null);
         }}
       >
-        <Text style={ui.white}>{registering ? 'Close registration' : 'Register Member'}</Text>
+        <Text style={ui.white}>{registering ? 'Close' : 'Add Students as Members'}</Text>
       </Pressable>
       {registering && (
         <View style={ui.card}>
@@ -100,7 +100,7 @@ export default function Members() {
             disabled={saving || loading || !student || !plan}
             onPress={confirm}
           >
-            <Text style={ui.white}>Save Member</Text>
+            <Text style={ui.white}>Add Student as Member</Text>
           </Pressable>
         </View>
       )}
