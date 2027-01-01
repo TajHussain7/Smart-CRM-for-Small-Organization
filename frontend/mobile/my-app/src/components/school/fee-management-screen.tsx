@@ -33,7 +33,7 @@ export default function FeeManagementScreen() {
   const [studentId, setStudent] = useState('');
   const [selectedInvoiceId, setSelectedInvoiceId] = useState('');
   const [payMethod, setPayMethod] = useState<
-    'CASH' | 'CARD' | 'JAZZCASH' | 'EASYPAISA'
+    'CASH' | 'CARD'
   >('CASH');
   const [amount, setAmount] = useState('');
   const [payNotice, setPayNotice] = useState('');
@@ -146,11 +146,9 @@ export default function FeeManagementScreen() {
             options={[
               { value: 'CASH', label: 'Cash' },
               { value: 'CARD', label: 'Debit / Credit Card' },
-              { value: 'JAZZCASH', label: 'JazzCash' },
-              { value: 'EASYPAISA', label: 'Easypaisa' },
             ]}
             onChange={(value) =>
-              setPayMethod(value as 'CASH' | 'CARD' | 'JAZZCASH' | 'EASYPAISA')
+              setPayMethod(value as 'CASH' | 'CARD')
             }
           />
           <Pressable
