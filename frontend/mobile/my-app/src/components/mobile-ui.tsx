@@ -54,7 +54,7 @@ export function TopBar({
   return (
     <View style={u.header}>
       <SchoolMenuButton />
-      <Text accessibilityRole="header" style={u.heading}>
+      <Text accessibilityRole="header" numberOfLines={2} style={u.heading}>
         {title}
       </Text>
       {children}

@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { u, blue } from '../mobile-ui';
 import {
   createTeacher,
   updateTeacher,
@@ -61,9 +60,7 @@ function buildTeacherEmail(teacherName: string, schoolName: string) {
 export default function AddTeacherButton({
   teacher,
   onSaved,
-  compact,
 }: {
-  compact?: boolean;
   teacher?: TeacherRecord;
   onSaved?: (teacher: TeacherRecord) => void;
 }) {
@@ -152,23 +149,11 @@ export default function AddTeacherButton({
     <>
       <Pressable
         accessibilityRole="button"
-        style={
-          compact
-            ? [
-                u.action,
-                {
-                  backgroundColor: '#e4eeff',
-                  borderColor: '#c5d9fb',
-                  borderWidth: 1,
-                },
-              ]
-            : s.button
-        }
+        style={s.button}
         disabled={saving}
         onPress={openForm}
       >
-        {compact && <Ionicons name="school-outline" size={19} color={blue} />}
-        <Text style={compact ? [u.actionText, { color: blue }] : s.buttonText}>
+        <Text style={s.buttonText}>
           {teacher ? 'Edit Teacher' : 'Add Teacher'}
         </Text>
       </Pressable>
