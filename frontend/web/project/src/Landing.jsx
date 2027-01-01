@@ -8,7 +8,7 @@ const problems = [
     alt: 'Fee Management: invoices with amount due, paid, balance and status for each student',
     before: 'A parent asks what they owe, and someone searches the register.',
     title: 'Know who has paid and who has not',
-    text: 'Generate the month’s invoices for all students in one step. Record full or part payments and the balance updates. Filter by class or status to see what is still open.',
+    text: 'Invoices for all students are created on the 1st of every month. Record full or part payments and the balance updates. Filter by class or status to see what is still open.',
   },
   {
     image: 'attendance',
@@ -60,7 +60,7 @@ const extras = [
 const steps = [
   ['Create your workspace', 'Sign up with your school name and email, then enter the code we send you.'],
   ['Add students and teachers', 'Choose a class and the monthly tuition is filled in. Add the guardian’s contact so reminders can reach them.'],
-  ['Generate the first invoices', 'Open Fee Management, pick the month and create an invoice for every student.'],
+  ['Generate the first invoices', 'Open Fee Management and create this month’s invoices. From next month they are created for you on the 1st.'],
 ]
 
 const questions = [

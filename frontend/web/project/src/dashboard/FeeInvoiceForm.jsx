@@ -237,7 +237,7 @@ export default function FeeInvoiceForm() {
           <div className="g-panel-head">
             <div>
               <h2>Generate Monthly Fee Invoices</h2>
-              <p className="g-caption">Creates invoices for all students who do not yet have one for the selected month.</p>
+              <p className="g-caption">Invoices are created automatically on the 1st of every month. Use this form for another month, or for students who do not have one yet.</p>
             </div>
             <button
               type="button"
@@ -447,7 +447,7 @@ export default function FeeInvoiceForm() {
               title="No invoices found"
               description={
                 invoices.length === 0
-                  ? 'Generate monthly invoices to start tracking student tuition fees.'
+                  ? 'Invoices are created automatically on the 1st of every month. Generate them now to start sooner.'
                   : 'Try adjusting your search or filter selections.'
               }
               action={

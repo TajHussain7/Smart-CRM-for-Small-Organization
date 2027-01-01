@@ -51,8 +51,8 @@ export default function CreateFeeInvoice() {
     <WorkspacePage title="Create Fee Invoices">
       <View style={ui.card}>
         <Text>
-          Generate monthly invoices for all students in this workspace. Existing
-          invoices are skipped.
+          Invoices are created automatically on the 1st of every month. Use this
+          form for another month, or for students who do not have one yet.
         </Text>
         <Select
           required
