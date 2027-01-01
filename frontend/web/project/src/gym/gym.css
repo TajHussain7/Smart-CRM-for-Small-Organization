@@ -74,8 +74,7 @@
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior-y: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-border-dark) transparent;
+  scrollbar-width: none;
   transition: transform var(--transition-base);
 }
 
@@ -214,7 +213,13 @@
   min-height: 100px;
   align-content: start;
   overflow-y: auto;
-  scrollbar-width: thin;
+  scrollbar-width: none;
+}
+
+/* The menu still scrolls; only the bar is hidden. */
+.g-sidebar::-webkit-scrollbar,
+.g-sidebar nav::-webkit-scrollbar {
+  display: none;
 }
 
 .g-sidebar-bottom {
