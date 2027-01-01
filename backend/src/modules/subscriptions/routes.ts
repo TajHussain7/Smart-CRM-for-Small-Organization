@@ -7,15 +7,23 @@ import { sendSuccess } from "../../common/utils/apiResponse";
 import { Workspace } from "../workspaces/workspace.model";
 import { Admin } from "../auth/admin.model";
 import { access, transition, Subscription } from "./policy";
+import { basicPrice, setBasicPrice } from "./planPrice.model";
 
 const router = Router();
 const months = z.union([z.literal(1), z.literal(12)]);
 const revision = z.number().int().nonnegative();
+const price = z.object({ monthlyPrice: z.number().int().min(1).max(10_000_000) }).strict();
 const changes = z.union([
   z.object({ action: z.literal("ACTIVATE"), plan: z.literal("BASIC"), months, revision }).strict(),
   z.object({ action: z.literal("RENEW"), months, revision }).strict(),
   z.object({ action: z.enum(["RESUME", "EXPIRE", "SUSPEND"]), revision }).strict(),
 ]);
+
+// What a Super Admin may see of a workspace: its plan only, never its modules or records.
+function planOf(workspace: Parameters<typeof access>[0]) {
+  const { plan, status, expiresAt, revision } = access(workspace);
+  return { plan, status, expiresAt, revision };
+}
 
 async function isSuper(req: Request) {
   const { userId, workspaceId } = req.user!;
@@ -51,8 +59,10 @@ export const requirePlan: RequestHandler = async (req, res, next) => {
 router.use(authenticate);
 router.get("/me", async (req, res, next) => {
   try {
-    const rights = await workspaceAccess(req.user!.workspaceId);
-    sendSuccess(res, 200, "Subscription", { ...rights, superAdmin: await isSuper(req) });
+    const [rights, superAdmin, monthlyPrice] = await Promise.all([
+      workspaceAccess(req.user!.workspaceId), isSuper(req), basicPrice(),
+    ]);
+    sendSuccess(res, 200, "Subscription", { ...rights, superAdmin, monthlyPrice });
   } catch (error) { next(error); }
 });
 
@@ -63,10 +73,30 @@ router.use(async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-router.get("/", async (_req, res, next) => {
+router.get("/", async (req, res, next) => {
   try {
-    const rows = await Workspace.find({ isDemo: { $ne: true } }).sort({ name: 1 }).lean();
-    sendSuccess(res, 200, "Workspaces", rows.map(w => ({ _id: w._id, name: w.name, ...access(w) })));
+    const rows = await Workspace.find({ isDemo: { $ne: true } }).sort({ createdAt: -1 }).lean();
+    const admins = await Admin.find({ workspaceId: { $in: rows.map(w => w._id) } })
+      .select("workspaceId name email").sort({ _id: -1 }).lean();
+    // Sorted newest first, so the account that created the workspace is the one kept.
+    const owners = new Map(admins.map(a => [String(a.workspaceId), a]));
+    sendSuccess(res, 200, "Workspace owners", rows.map(w => {
+      const owner = owners.get(String(w._id));
+      return {
+        _id: w._id, name: w.name, createdAt: w.createdAt, own: String(w._id) === req.user!.workspaceId,
+        ownerName: owner?.name || w.ownerName, ownerEmail: owner?.email || w.ownerEmail,
+        ...planOf(w),
+      };
+    }));
+  } catch (error) { next(error); }
+});
+
+router.put("/price", async (req, res, next) => {
+  try {
+    const body = price.safeParse(req.body);
+    if (!body.success) throw new BadRequestError("Enter a monthly price in whole rupees, from 1 to 10,000,000.");
+    const monthlyPrice = await setBasicPrice(body.data.monthlyPrice, req.user!.userId);
+    sendSuccess(res, 200, "Basic plan price updated", { monthlyPrice });
   } catch (error) { next(error); }
 });
 
@@ -104,7 +134,7 @@ router.patch("/:workspaceId", async (req, res, next) => {
       }),
     } }, { returnDocument: "after", runValidators: true }).lean();
     if (!updated) throw stale;
-    sendSuccess(res, 200, "Subscription updated", access(updated));
+    sendSuccess(res, 200, "Subscription updated", planOf(updated));
   } catch (error) { next(error); }
 });
 

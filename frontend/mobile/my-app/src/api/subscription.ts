@@ -9,10 +9,19 @@ export type Access = {
   barber: boolean;
   revision: number;
 };
-export type School = Access & { _id: string; name: string };
-export const subscription = () => request<Access & { superAdmin: boolean }>('/subscriptions/me');
+export type Plan = Pick<Access, 'plan' | 'status' | 'expiresAt' | 'revision'>;
+export type Owner = Plan & {
+  _id: string;
+  name: string;
+  ownerName: string;
+  ownerEmail: string;
+  createdAt: string;
+  own: boolean;
+};
+export const subscription = () =>
+  request<Access & { superAdmin: boolean; monthlyPrice: number | null }>('/subscriptions/me');
 export async function management() {
   const account = await subscription();
-  const schools = account.superAdmin ? await request<School[]>('/subscriptions') : [];
-  return { account, schools };
+  const owners = account.superAdmin ? await request<Owner[]>('/subscriptions') : [];
+  return { account, owners };
 }

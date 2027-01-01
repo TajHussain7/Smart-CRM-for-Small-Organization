@@ -5,6 +5,7 @@ import register from "../../src/modules/school/teachers/teacherAttendance.routes
 import { Workspace } from "../../src/modules/workspaces/workspace.model";
 import { Teacher } from "../../src/modules/school/teachers/teacher.model";
 import { Admin } from "../../src/modules/auth/admin.model";
+import "../../src/modules/subscriptions/planPrice.model";
 
 jest.mock("../../src/common/middleware/auth.middleware", () => ({
   authenticate: (_req: Request, _res: Response, next: NextFunction) => next(),
@@ -55,6 +56,17 @@ test("Non-super admins cannot list workspaces, manage plans", async () => {
   process.env.SUPER_ADMIN_IDS = "";
   expect(await call("GET", "/")).toBe(403);
   expect(await call("PATCH", "/" + school)).toBe(403);
+  expect(await call("PUT", "/price", { monthlyPrice: 5000 })).toBe(403);
+});
+
+test("Super Admin sets one whole monthly price for Basic", async () => {
+  const save = jest.spyOn(mongoose.model("PlanPrice"), "findOneAndUpdate").mockResolvedValue({} as never);
+  for (const monthlyPrice of [0, -5, 10.5, "5000", 10_000_001]) {
+    expect(await call("PUT", "/price", { monthlyPrice })).toBe(400);
+  }
+  expect(save).not.toHaveBeenCalled();
+  expect(await call("PUT", "/price", { monthlyPrice: 5000 })).toBe(200);
+  expect(save).toHaveBeenCalledWith({ _id: "BASIC" }, { $set: { monthlyPrice: 5000, changedBy: userId } }, expect.objectContaining({ upsert: true }));
 });
 
 test("Super Admin routes no longer expose teacher attendance", async () => {
