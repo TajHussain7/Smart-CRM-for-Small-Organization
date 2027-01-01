@@ -53,7 +53,7 @@ export default function Landing() {
     <main className="crm-home">
       <header>
         <div className="home-brand">
-          <img src="/crm-logo.png" width="42" height="42" alt="" />
+          <img src="/logo.png" width="42" height="42" alt="" />
           Smart CRM
         </div>
         <nav aria-label="Main">

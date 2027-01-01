@@ -214,7 +214,7 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
 
       <aside id="workspace-sidebar" className={`g-sidebar${menu ? ' open' : ''}`} aria-label="Primary sidebar">
         <a className="g-brand" aria-label="Smart CRM" href="#school-dashboard" onClick={closeMenu}>
-          <img className="g-brand-mark" src="/crm-logo.png" alt="" />
+          <img className="g-brand-mark" src="/logo.png" alt="" />
           <span>Smart CRM</span>
         </a>
 
@@ -276,7 +276,7 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
       </aside>
 
       <div className="g-mobile-bar" aria-hidden="true">
-        <img src="/crm-logo.png" alt="" />
+        <img src="/logo.png" alt="" />
         <span>Smart CRM</span>
         {plan && <span className={'g-badge ' + plan.tone}>{plan.name}{!plan.active && ' · ' + plan.note}</span>}
       </div>
