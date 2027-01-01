@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { overview, revenue } from '@/api/workspace';
 import {
@@ -25,6 +26,7 @@ import { blue, ink, u, Search, Filter, Empty } from '@/components/mobile-ui';
 type Module = 'School' | 'Gym' | 'Barber';
 type Data = Awaited<ReturnType<typeof overview>>;
 type Tab = 'first' | 'second';
+const icons = { School: 'wallet-outline', Gym: 'barbell-outline', Barber: 'cut-outline' } as const;
 
 function Choices<T extends string>({
   options,
@@ -134,31 +136,36 @@ function Records({
       ) : (
         <>
           <ReportExport title={exportTitle} head={head} rows={matches} />
-          <View style={[u.card, { paddingVertical: 0 }]}>
-            {matches.slice(0, limit).map((r, index) => {
+          <View style={{ gap: 12 }}>
+            {matches.slice(0, limit).map((r) => {
               const done = ['PAID', 'COMPLETED'].includes(r.tag);
               const warning = ['OVERDUE', 'CANCELLED', 'NO_SHOW'].includes(r.tag);
+              const followUp = !payments && !done;
               return (
-                <View key={r.id} style={[s.entry, index > 0 && s.divider]}>
-                  <View style={s.line}>
-                    <Text style={s.name}>{r.title}</Text>
-                    <Text
-                      style={[
-                        s.status,
-                        { color: done ? '#076749' : warning ? '#aa3434' : blue },
-                      ]}
-                    >
+                <View key={r.id} style={[u.card, { gap: 10 }]}>
+                  <View style={u.row}>
+                    <View style={s.icon}>
+                      <Ionicons
+                        name={payments ? 'cash-outline' : icons[section]}
+                        size={20}
+                        color={blue}
+                      />
+                    </View>
+                    <View style={{ flex: 1, gap: 3 }}>
+                      <Text style={[u.title, { fontSize: 16 }]}>{r.title}</Text>
+                      <Text style={u.note}>{r.when}</Text>
+                    </View>
+                    <Text style={[u.badge, done ? s.good : warning ? s.bad : s.open]}>
                       {label(r.tag)}
                     </Text>
                   </View>
-                  <Text style={u.note}>{r.when}</Text>
-                  {!!r.detail && <Text style={{ color: ink }}>{r.detail}</Text>}
-                  <View style={s.actions}>
-                    {section === 'School' && <PdfButton id={r.id} receipt={payments} />}
-                    {!payments && !done && (
-                      <Advice key={r.tag} moduleName={section} status={r.tag} />
-                    )}
-                  </View>
+                  {!!r.detail && <Text style={s.detail}>{r.detail}</Text>}
+                  {(section === 'School' || followUp) && (
+                    <View style={s.actions}>
+                      {section === 'School' && <PdfButton id={r.id} receipt={payments} />}
+                      {followUp && <Advice key={r.tag} moduleName={section} status={r.tag} />}
+                    </View>
+                  )}
                 </View>
               );
             })}
@@ -346,11 +353,19 @@ const s = StyleSheet.create({
   },
   className: { color: ink, fontSize: 15, fontWeight: '600' },
   balance: { alignItems: 'flex-end', gap: 2 },
-  entry: { gap: 4, paddingVertical: 14 },
+  icon: { backgroundColor: '#eaf2ff', borderRadius: 12, padding: 10 },
+  good: { color: '#106845', backgroundColor: '#e2f6ef' },
+  bad: { color: '#b12737', backgroundColor: '#ffebee' },
+  open: { color: blue, backgroundColor: '#eaf2ff' },
+  detail: { color: '#344c67', fontSize: 15, lineHeight: 22 },
   divider: { borderTopWidth: 1, borderColor: '#e5edf9' },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  name: { flex: 1, fontSize: 16, fontWeight: '600', color: ink },
-  status: { fontSize: 14, fontWeight: '600' },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 20 },
+  actions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: 20,
+    borderTopWidth: 1,
+    borderColor: '#edf1f7',
+    paddingTop: 8,
+  },
   more: { alignItems: 'center', padding: 14 },
 });
