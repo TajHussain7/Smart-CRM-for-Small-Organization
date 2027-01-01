@@ -1,15 +1,14 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { request } from '@/api/client';
-import { management, type Owner } from '@/api/subscription';
+import { management, readable, type Owner } from '@/api/subscription';
+import PlanCard, { rupees } from '@/components/plan-card';
 import { Text, TextInput } from '@/components/responsive-text';
 import { useLive } from '@/components/live-data';
 import { Select, WorkspacePage, ui } from '@/components/workspace-ui';
 
-const readable = (value: string) => value[0] + value.slice(1).toLowerCase();
 const option = (value: string) => ({ value, label: readable(value) });
 const planName = (plan: string) => (plan === 'TRIAL' ? 'Free trial' : readable(plan));
-const rupees = (value: number) => 'PKR ' + value.toLocaleString('en-PK');
 const day = (value: string | null) => (value ? new Date(value).toLocaleDateString('en-GB') : '-');
 
 function Button({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
@@ -74,12 +73,7 @@ export default function SubscriptionPage() {
   return <WorkspacePage title="Subscription" control={control} footer={feedback && (
     <View style={{ padding: 12, backgroundColor: 'white' }}>{feedback}</View>
   )}>
-    {account && <View style={ui.card}>
-      <Text style={ui.title}>{planName(account.plan)} / {readable(account.status)}</Text>
-      <Text>{account.expiresAt ? 'Expiry ' + new Date(account.expiresAt).toLocaleString() : 'No scheduled expiry'}</Text>
-      <Text>{[account.school && 'School', account.gym && 'Gym', account.barber && 'Barber'].filter(Boolean).join(' + ') || 'Access paused. Contact your Super Admin.'}</Text>
-      {!!monthly && <Text>Basic plan price: {rupees(monthly)} per month</Text>}
-    </View>}
+    {account && <PlanCard account={account} />}
     {account?.superAdmin && <>
       <View style={ui.card}>
         <Text style={ui.title}>Basic plan price</Text>
