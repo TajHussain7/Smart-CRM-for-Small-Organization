@@ -20,8 +20,14 @@ export type Member = Named & {
   plan: GymPlan;
   expiryDate: string;
   status: string;
+  startDate?: string;
+  studentId?: Pick<
+    StudentRecord,
+    '_id' | 'studentId' | 'name' | 'grade' | 'section' | 'guardianName' | 'guardianPhone' | 'guardianEmail' | 'feeStatus'
+  > | null;
 };
-const members = () => request<Member[]>('/gym/members');
+export const memberName = (m: Member) => m.studentId?.name || m.name;
+export const members = () => request<Member[]>('/gym/members');
 
 export default function Members() {
   const { data, submit, feedback, control, saving, loading } = useLive(members);
@@ -29,8 +35,11 @@ export default function Members() {
   const [query, setQuery] = useState('');
   const [plan, setPlan] = useState<GymPlan | ''>('');
   const [student, setStudent] = useState<StudentRecord | null>(null);
+  const [notes, setNotes] = useState('');
+  const [planFilter, setPlanFilter] = useState('');
   const rows = data?.filter((m) =>
-    [m.name, m.phone, m.membershipId]
+    (!planFilter || m.plan === planFilter) &&
+    [m.name, m.studentId?.name, m.phone, m.membershipId, m.studentId?.studentId]
       .join(' ')
       .toLowerCase()
       .includes(query.trim().toLowerCase()),
@@ -38,12 +47,13 @@ export default function Members() {
   async function confirm() {
     if (!student || !plan) return;
     const ok = await submit(
-      () => createGymMember({ studentId: student._id, plan }),
+      () => createGymMember({ studentId: student._id, plan, notes: notes.trim() || undefined }),
       'Member registered.',
     );
     if (ok) {
       setRegistering(false);
       setPlan('');
+      setNotes('');
       setStudent(null);
     }
   }
@@ -63,6 +73,7 @@ export default function Members() {
         onPress={() => {
           setRegistering(open => !open);
           setPlan('');
+          setNotes('');
           setStudent(null);
         }}
       >
@@ -76,6 +87,13 @@ export default function Members() {
             options={gymPlans}
             value={plan}
             onChange={(value) => setPlan(value as GymPlan)}
+          />
+          <TextInput
+            style={ui.input}
+            accessibilityLabel="Notes"
+            placeholder="Notes (optional)"
+            value={notes}
+            onChangeText={setNotes}
           />
           <Pressable
             style={ui.button}
@@ -94,15 +112,28 @@ export default function Members() {
         value={query}
         onChangeText={setQuery}
       />
+      <Select
+        label="Membership plan"
+        value={planFilter}
+        onChange={setPlanFilter}
+        options={['', 'STANDARD', 'PREMIUM', 'ANNUAL'].map((value) => ({
+          value,
+          label: value ? readable(value) : 'All plans',
+        }))}
+      />
       {rows?.length === 0 && <Text>No matching members.</Text>}
       {rows?.map((m) => (
         <RecordCard
           key={m._id}
-          title={m.name}
+          title={memberName(m)}
           subtitle={readable(m.plan) + ' · ' + m.membershipId}
           status={m.status}
           details={[
-            ['call-outline', m.phone],
+            ['call-outline', m.studentId?.guardianPhone || m.phone],
+            ...(m.studentId ? [
+              ['school-outline', 'Class ' + m.studentId.grade + '-' + m.studentId.section] as const,
+              ['wallet-outline', 'School fee: ' + m.studentId.feeStatus] as const,
+            ] : []),
             ['calendar-outline', 'Expires ' + displayDate(new Date(m.expiryDate))],
           ]}
         >

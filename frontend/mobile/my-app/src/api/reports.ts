@@ -1,4 +1,4 @@
-import type { Booking, Invoice, Payment, Session } from './workspace';
+import type { Invoice, Payment, Session } from './workspace';
 
 // Keep these rules in step with the web app: web/project/src/dashboard/report-data.js.
 export const periods = [
@@ -25,7 +25,6 @@ export const columns = {
   payments: ['Student', 'Invoice', 'Receipt', 'Received', 'Amount', 'Method'],
   sessions: ['Student', 'Date and time (PKT)', 'Trainer', 'Notes', 'Status'],
   visits: ['Student', 'Date and time (PKT)', 'Barber', 'Notes', 'Status'],
-  clients: ['Client', 'Date and time', 'Barber', 'Service', 'Status'],
 };
 
 export function periodRange(period: Period, now = new Date()): Range {
@@ -164,28 +163,6 @@ export function visitReport(visits: Session[], range: Range) {
       };
     }),
     rows.map((v) => v.studentId?._id),
-  );
-}
-
-export function bookingReport(bookings: Booking[], range: Range) {
-  const start = (b: Booking) => new Date(b.date + 'T' + b.time);
-  const rows = bookings.filter((b) => within(start(b), range));
-  return visitFigures(
-    rows.map((b) => {
-      const title = b.clientId?.name || 'Removed client';
-      const when = b.date + ' · ' + b.time;
-      const barber = b.barberId?.name || 'Unassigned';
-      return {
-        id: b._id,
-        title,
-        tag: b.status,
-        time: start(b).getTime(),
-        when,
-        detail: join(b.serviceId?.name, barber),
-        cells: [title, b.date + ' ' + b.time, barber, b.serviceId?.name || '', label(b.status)],
-      };
-    }),
-    rows.map((b) => b.clientId?._id),
   );
 }
 

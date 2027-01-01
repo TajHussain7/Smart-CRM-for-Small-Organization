@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { overview, revenue } from '@/api/workspace';
 import {
-  bookingReport,
   columns,
   label,
   money,
@@ -263,40 +262,27 @@ function SchoolBody({ data, range }: { data: Data; range: Range }) {
 }
 
 function VisitBody({ data, range, section }: { data: Data; range: Range; section: 'Gym' | 'Barber' }) {
-  const [view, setView] = useState<Tab>('first');
   const gym = section === 'Gym';
-  const clients = !gym && view === 'second';
-  const report = clients
-    ? bookingReport(data.appointments, range)
-    : visitReport(gym ? data.training : data.visits, range);
-  const title = gym ? 'Training sessions' : clients ? 'Client bookings' : 'Student visits';
+  const report = visitReport(gym ? data.training : data.visits, range);
+  const title = gym ? 'Training sessions' : 'Student visits';
   return (
     <>
-      {!gym && (
-        <Choices
-          options={[['first', 'Student visits'], ['second', 'Client bookings']]}
-          value={view}
-          onChange={setView}
-        />
-      )}
       <Figures
         items={[
           [title, report.total],
           ['Completed', report.completed],
           ['Cancelled or no show', report.missed],
-          [clients ? 'Clients' : 'Students', report.people],
+          ['Students', report.people],
         ]}
       />
       <Advice
-        key={view}
         moduleName={section}
         stats={{ total: report.total, completed: report.completed, cancelledOrNoShow: report.missed }}
       />
       <Records
-        key={view + 'records'}
         title={title}
         exportTitle={section + ' ' + title + ' ' + periodText(range)}
-        head={gym ? columns.sessions : clients ? columns.clients : columns.visits}
+        head={gym ? columns.sessions : columns.visits}
         rows={report.rows}
         section={section}
       />

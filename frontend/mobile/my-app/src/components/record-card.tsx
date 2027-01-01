@@ -27,7 +27,7 @@ export function RecordCard({
   title: string;
   status: string;
   subtitle: string;
-  details: [IconName, string][];
+  details: readonly (readonly [IconName, string])[];
   children: ReactNode;
 }) {
   const [color, backgroundColor] =
