@@ -16,7 +16,7 @@ export default function ReportExport({
 }) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
-  const fileName = title.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.csv';
+  const fileName = title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   // The byte order mark lets Excel read Urdu names correctly.
   const csv = () => '\ufeff' + toCsv(head, rows);
 
@@ -25,17 +25,16 @@ export default function ReportExport({
     setNotice('');
     try {
       if (Platform.OS === 'web') {
-        if (format === 'pdf') {
-          const Print = await import('expo-print');
-          await Print.printAsync({ html: toHtml(title, head, rows) });
-        } else {
-          const url = URL.createObjectURL(new Blob([csv()], { type: 'text/csv' }));
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = fileName;
-          a.click();
-          setTimeout(() => URL.revokeObjectURL(url), 1000);
-        }
+        const blob =
+          format === 'pdf'
+            ? await (await import('./report-pdf')).reportPdf(title, head, rows)
+            : new Blob([csv()], { type: 'text/csv' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName + '.' + format;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
         return;
       }
       const Sharing = await import('expo-sharing');
@@ -47,7 +46,7 @@ export default function ReportExport({
         uri = (await Print.printToFileAsync({ html: toHtml(title, head, rows) })).uri;
       } else {
         const { File, Paths } = await import('expo-file-system');
-        const file = new File(Paths.cache, fileName);
+        const file = new File(Paths.cache, fileName + '.csv');
         file.create({ overwrite: true });
         file.write(csv());
         uri = file.uri;
