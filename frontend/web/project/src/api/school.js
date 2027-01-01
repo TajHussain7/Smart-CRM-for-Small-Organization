@@ -94,6 +94,17 @@ export async function createScheduleEntry(data) {
 }
 
 // ─── Invoices & Fees ───────────────────────────────────────────────────────
+export async function updateScheduleEntry(id, data) {
+  return request(`/school/schedule/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  });
+}
+
+export async function deleteScheduleEntry(id) {
+  return request(`/school/schedule/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
 export async function getInvoices(params = {}) {
   const query = new URLSearchParams();
   if (params.month) query.append('month', params.month);

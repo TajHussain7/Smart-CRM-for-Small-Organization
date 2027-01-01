@@ -12,11 +12,21 @@ import {
   lessonStatus,
   timeLabel,
 } from './teachers-store'
-import { getTeachers, getSchedule, getScheduleByClass, createScheduleEntry } from '../api/school.js'
+import {
+  getTeachers,
+  getSchedule,
+  getScheduleByClass,
+  createScheduleEntry,
+  updateScheduleEntry,
+  deleteScheduleEntry,
+} from '../api/school.js'
 import AddTeacher from './AddTeacher'
 import './timetable.css'
 
 const DAY_NAMES = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY']
+const dayOf = date => DAY_NAMES[new Date(`${date}T12:00:00`).getDay()]
+const dayLabel = day => day[0] + day.slice(1).toLowerCase()
+const gradeOf = item => studentGrades.find(grade => classLevels[grade] === item.classLevel) || item.grade
 
 export default function TeacherTimetable({ teacherId }) {
   const { teachers, lessons } = useTeachers()
@@ -31,6 +41,8 @@ export default function TeacherTimetable({ teacherId }) {
   const [reload, setReload] = useState(0)
   const [classFilter, setClassFilter] = useState('')
   const [sectionFilter, setSectionFilter] = useState('A')
+  const [editingId, setEditingId] = useState('')
+  const [deleteError, setDeleteError] = useState('')
 
   useEffect(() => {
     let mounted = true
@@ -68,7 +80,7 @@ export default function TeacherTimetable({ teacherId }) {
   }, [teacherId, reload, classFilter, sectionFilter])
 
   const teacher = teachers.find(item => item.id === selected || item._id === selected)
-  const currentDayOfWeek = DAY_NAMES[new Date(`${date}T12:00:00`).getDay()]
+  const currentDayOfWeek = dayOf(date)
 
   const daily = lessons
     .filter(item => {
@@ -78,6 +90,9 @@ export default function TeacherTimetable({ teacherId }) {
     })
     .sort((a, b) => a.start.localeCompare(b.start))
 
+  // Choosing another teacher or day leaves edit mode, because the class is no longer listed.
+  const editing = daily.find(item => item.id === editingId)
+
   const completed = daily.filter(item => lessonStatus(item, now, date) === 'Completed').length
   const next = daily.find(item => lessonStatus(item, now, date) === 'Upcoming')
 
@@ -86,30 +101,53 @@ export default function TeacherTimetable({ teacherId }) {
     if (saving) return
     setSaving(true)
     setError('')
+    setDeleteError('')
     setNotice('')
     const form = event.currentTarget
     const values = Object.fromEntries(new FormData(event.currentTarget))
     const teacherDocId = teacher?._id || teacher?.id || selected
+    const dayOfWeek = values.day || currentDayOfWeek
 
     try {
-      await createScheduleEntry({
+      const entry = {
         teacherId: teacherDocId,
         subject: values.title.trim(),
         classLevel: studentClassLevel(values.grade),
         section: values.section,
-        dayOfWeek: currentDayOfWeek,
+        dayOfWeek,
         startTime: values.start,
         endTime: values.end,
-      })
+      }
+      if (editing) await updateScheduleEntry(editing.id, entry)
+      else await createScheduleEntry(entry)
 
-      setNotice('Weekly class schedule saved successfully.')
+      setNotice(editing ? 'Class updated.' : 'Weekly class schedule saved successfully.')
       form.reset()
+      setEditingId('')
+      setDate(weekDates(date).find(day => dayOf(day) === dayOfWeek))
       setClassFilter('')
       setLoading(true)
       setLoadError('')
       setReload(value => value + 1)
     } catch (err) {
       setError(err.message || 'Failed to save class to schedule.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function remove(item) {
+    if (saving || !window.confirm(`Delete ${item.title} (Grade ${gradeOf(item)}, Section ${item.section}) from every ${dayLabel(currentDayOfWeek)}?`)) return
+    setSaving(true)
+    setError('')
+    setDeleteError('')
+    setNotice('')
+    try {
+      await deleteScheduleEntry(item.id)
+      setScheduleFromAPI(lessons.filter(lesson => lesson.id !== item.id))
+      setNotice('Class deleted.')
+    } catch (err) {
+      setDeleteError(err.message || 'Failed to delete class.')
     } finally {
       setSaving(false)
     }
@@ -285,6 +323,7 @@ export default function TeacherTimetable({ teacherId }) {
               ))}
             </div>
 
+            {deleteError && <p role="alert" className="msg-banner msg-error">{deleteError}</p>}
             <div className="tt-timeline">
               {daily.map(item => {
                 const status = lessonStatus(item, now, date)
@@ -296,8 +335,28 @@ export default function TeacherTimetable({ teacherId }) {
                     </div>
                     <h3>{item.title}</h3>
                     <div className="tt-meta">
-                      <span>Grade {studentGrades.find(grade => classLevels[grade] === item.classLevel) || item.grade}</span>
+                      <span>Grade {gradeOf(item)}</span>
                       <span>Section {item.section}</span>
+                    </div>
+                    <div className="tt-actions">
+                      <button
+                        type="button"
+                        className="ws-text-btn"
+                        aria-label={`Edit ${item.title}`}
+                        disabled={saving}
+                        onClick={() => { setEditingId(item.id); setError(''); setNotice('') }}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        className="ws-text-btn danger"
+                        aria-label={`Delete ${item.title}`}
+                        disabled={saving}
+                        onClick={() => remove(item)}
+                      >
+                        Delete
+                      </button>
                     </div>
                   </article>
                 )
@@ -322,7 +381,7 @@ export default function TeacherTimetable({ teacherId }) {
                   <small>NEXT CLASS</small>
                   <strong>
                     {next
-                      ? `${studentGrades.find(grade => classLevels[grade] === next.classLevel) || next.grade} / ${next.section}`
+                      ? `${gradeOf(next)} / ${next.section}`
                       : '—'}
                   </strong>
                 </section>
@@ -332,24 +391,34 @@ export default function TeacherTimetable({ teacherId }) {
 
           <aside>
             <section className="g-panel">
-              <h2>Schedule a Class</h2>
-              <form className="student-form tt-form" onSubmit={save}>
+              <h2>{editing ? 'Edit Class' : 'Schedule a Class'}</h2>
+              <form key={editing?.id || 'new'} className="student-form tt-form" onSubmit={save}>
                 <p className="g-caption">{teacher?.name || 'Select a teacher'} · {currentDayOfWeek}</p>
                 <label>
                   <span>Class Title / Subject<span className="required-mark" aria-hidden="true">*</span></span>
-                  <input name="title" type="text" required maxLength={100} />
+                  <input name="title" type="text" required maxLength={100} defaultValue={editing?.title} autoFocus={Boolean(editing)} />
                 </label>
+                {editing && (
+                  <label>
+                    <span>Day<span className="required-mark" aria-hidden="true">*</span></span>
+                    <select name="day" required defaultValue={currentDayOfWeek}>
+                      {weekDates(date).map(dayOf).map(day => (
+                        <option key={day} value={day}>{dayLabel(day)}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
                 <label>
                   <span>Start Time<span className="required-mark" aria-hidden="true">*</span></span>
-                  <input name="start" type="time" required />
+                  <input name="start" type="time" required defaultValue={editing?.start} />
                 </label>
                 <label>
                   <span>End Time<span className="required-mark" aria-hidden="true">*</span></span>
-                  <input name="end" type="time" required />
+                  <input name="end" type="time" required defaultValue={editing?.end} />
                 </label>
                 <label>
                   <span>Grade<span className="required-mark" aria-hidden="true">*</span></span>
-                  <select name="grade" required defaultValue="">
+                  <select name="grade" required defaultValue={editing ? gradeOf(editing) : ''}>
                     <option value="" disabled>Select class</option>
                     {studentGrades.map(grade => (
                       <option key={grade}>{grade}</option>
@@ -358,16 +427,28 @@ export default function TeacherTimetable({ teacherId }) {
                 </label>
                 <label>
                   <span>Section<span className="required-mark" aria-hidden="true">*</span></span>
-                  <select name="section" required defaultValue="A">
+                  <select name="section" required defaultValue={editing?.section || 'A'}>
                     <option>A</option>
                     <option>B</option>
                   </select>
                 </label>
-                <p className="g-caption">Repeats every {currentDayOfWeek.toLowerCase()} in local school time.</p>
+                <p className="g-caption">
+                  Repeats every {editing ? 'week' : currentDayOfWeek.toLowerCase()} in local school time.
+                </p>
                 {error && <p role="alert" className="msg-banner msg-error">{error}</p>}
                 <button className="g-button" disabled={!teacher || saving || loading}>
-                  {saving ? 'Saving…' : 'Schedule Class'}
+                  {saving ? 'Saving…' : editing ? 'Save Changes' : 'Schedule Class'}
                 </button>
+                {editing && (
+                  <button
+                    type="button"
+                    className="g-button secondary"
+                    disabled={saving}
+                    onClick={() => { setEditingId(''); setError('') }}
+                  >
+                    Cancel
+                  </button>
+                )}
               </form>
               {notice && <p role="status" className="msg-banner msg-success">{notice}</p>}
             </section>

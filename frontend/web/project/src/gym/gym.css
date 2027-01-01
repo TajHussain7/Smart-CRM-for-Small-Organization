@@ -607,33 +607,6 @@
   margin: 6px 0 0;
 }
 
-.g-growth {
-  margin: 18px 0;
-}
-
-.g-growth > div:first-child {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 8px;
-  font-size: 13px;
-  color: var(--g-ink-secondary);
-}
-
-.g-track {
-  height: 8px;
-  border-radius: 999px;
-  background: var(--color-surface-subtle);
-  overflow: hidden;
-}
-
-.g-track span {
-  display: block;
-  background: var(--g-blue);
-  height: 100%;
-  border-radius: 999px;
-  transition: width var(--transition-slow);
-}
-
 .g-tip {
   background: var(--color-bg-alt);
   border: 1px solid var(--g-border);
@@ -1367,10 +1340,6 @@ form.ws-section {
   }
   .g-table-wrap td:first-child:has(.g-person)::before {
     content: none;
-  }
-  .g-table-wrap td .g-track {
-    flex: 1;
-    max-width: 160px;
   }
   .g-table-wrap .ws-row-actions {
     justify-content: flex-end;

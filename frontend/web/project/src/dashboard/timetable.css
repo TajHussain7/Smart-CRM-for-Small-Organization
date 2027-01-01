@@ -149,6 +149,18 @@
   color: var(--color-text-muted);
 }
 
+.tt-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.tt-actions .ws-text-btn {
+  min-height: 36px;
+  padding: 4px 12px;
+}
+
 .tt-load {
   padding: 20px;
   border-radius: 10px;

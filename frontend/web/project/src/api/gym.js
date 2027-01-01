@@ -9,11 +9,6 @@ export async function getTrainers() {
   return request('/users');
 }
 
-// ─── Dashboard ─────────────────────────────────────────────────────────────
-export async function getGymDashboard() {
-  return request('/gym/dashboard');
-}
-
 // ─── Members ───────────────────────────────────────────────────────────────
 export async function getEligibleStudents(params = {}) {
   const query = new URLSearchParams();
@@ -99,9 +94,3 @@ export async function updateSessionStatus(id, status) {
     body: JSON.stringify({ status }),
   });
 }
-
-// ─── Reports ───────────────────────────────────────────────────────────────
-export async function getGymReports() {
-  return request('/gym/reports');
-}
-
