@@ -11,7 +11,7 @@ import {
 import { ApiError } from '@/api/client';
 import { saveAccount } from './account-store';
 import { Ionicons } from '@expo/vector-icons';
-import { Text, TextInput } from '@/components/responsive-text';
+import { Text } from '@/components/responsive-text';
 import { saveWorkspace } from './workspace-store';
 import { useEffect, useState } from 'react';
 import { Image } from 'expo-image';
@@ -23,10 +23,13 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  TextInput,
   View,
 } from 'react-native';
 
 const blue = '#064bcb';
+const placeholderColor = '#94a3b8';
+const selectionColor = Platform.OS === 'android' ? '#b8d6ff' : blue;
 const passwordRules = [
   {
     id: 'length',
@@ -59,18 +62,6 @@ const passwordRules = [
     test: (v: string) => /[^A-Za-z0-9]/.test(v),
   },
 ];
-const authIcons: Record<string, keyof typeof Ionicons.glyphMap> = {
-  mail: 'mail-outline',
-  lock: 'lock-closed-outline',
-  user: 'person-outline',
-  store: 'business-outline',
-  back: 'arrow-back',
-  arrow: 'arrow-forward',
-  rocket: 'arrow-forward',
-  chevron: 'chevron-down',
-  type: 'layers-outline',
-};
-
 type AuthStep =
   | 'main'
   | 'verify-email'
@@ -86,36 +77,15 @@ function formatCountdown(totalSeconds: number) {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
-function Icon({
-  name,
-  color = '#74798b',
-  size = 24,
-}: {
-  name: string;
-  color?: string;
-  size?: number;
-}) {
-  return (
-    <Ionicons
-      name={authIcons[name]}
-      color={color}
-      size={size}
-      accessible={false}
-    />
-  );
-}
-
 type FieldProps = {
   label: string;
-  icon: string;
   placeholder: string;
   value: string;
   onChange: (value: string) => void;
   password?: boolean;
+  newPassword?: boolean;
   trackPassword?: boolean;
   email?: boolean;
-  workspace?: boolean;
-  required?: boolean;
   action?: React.ReactNode;
 };
 
@@ -127,7 +97,7 @@ function PasswordTracker({ value }: { value: string }) {
   const count = checks.filter((rule) => rule.met).length;
 
   return (
-    <View style={s.passwordRules} pointerEvents="none">
+    <View style={s.passwordRules}>
       <Text style={s.progressLabel} accessibilityLiveRegion="polite">
         Password requirements · {count}/{checks.length}
       </Text>
@@ -156,42 +126,32 @@ function PasswordTracker({ value }: { value: string }) {
 
 function Field({
   label,
-  icon,
   placeholder,
   value,
   onChange,
   password,
+  newPassword = false,
   trackPassword = false,
   email,
-  workspace = false,
-  required = true,
   action,
 }: FieldProps) {
   const [focused, setFocused] = useState(false);
   const [visible, setVisible] = useState(false);
   return (
-    <View style={[s.field, workspace && s.workspaceField]}>
-      {trackPassword && focused && <PasswordTracker value={value} />}
+    <View style={s.field}>
       <View style={s.labelRow}>
-        <Text style={[s.label, workspace && s.workspaceLabel]}>
-          {label}
-          {required && <Text style={s.req}> *</Text>}
-        </Text>
+        <Text style={s.label}>{label}</Text>
         {action}
       </View>
-      <View
-        style={[
-          s.inputWrap,
-          workspace && s.workspaceInput,
-          focused && s.focused,
-        ]}
-      >
-        <Icon name={icon} />
+      <View style={[s.inputWrap, focused && s.focused]}>
         <TextInput
           accessibilityLabel={label}
           style={s.input}
           placeholder={placeholder}
-          placeholderTextColor="#8792a7"
+          placeholderTextColor={placeholderColor}
+          selectionColor={selectionColor}
+          cursorColor={blue}
+          underlineColorAndroid="transparent"
           value={value}
           onChangeText={onChange}
           secureTextEntry={password && !visible}
@@ -200,7 +160,7 @@ function Field({
           autoCorrect={false}
           autoComplete={
             password
-              ? workspace
+              ? newPassword
                 ? 'new-password'
                 : 'current-password'
               : email
@@ -221,12 +181,15 @@ function Field({
           >
             <Ionicons
               name={visible ? 'eye-off-outline' : 'eye-outline'}
-              size={21}
+              size={20}
               color="#64748b"
             />
           </Pressable>
         )}
       </View>
+      {trackPassword && (focused || !!value) && (
+        <PasswordTracker value={value} />
+      )}
     </View>
   );
 }
@@ -243,6 +206,7 @@ export default function AuthScreen({
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(false);
   const [otp, setOtp] = useState('');
+  const [otpFocused, setOtpFocused] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
   const [resetToken, setResetToken] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -554,12 +518,12 @@ export default function AuthScreen({
                 setStep(isReset ? 'forgot-password' : 'main');
               }}
             >
-              <Icon name="back" color={blue} />
+              <Ionicons name="arrow-back" size={22} color={blue} />
               <Text style={s.backText}>
                 {isReset ? 'Change Email' : 'Back'}
               </Text>
             </Pressable>
-            <View style={s.card}>
+            <View style={s.content}>
               <Text accessibilityRole="header" style={s.title}>
                 {isReset ? 'Verify Reset Code' : 'Verify Your Email'}
               </Text>
@@ -580,13 +544,16 @@ export default function AuthScreen({
               </View>
               <View style={s.form}>
                 <View style={s.field}>
-                  <Text style={s.label}>6-Digit Code</Text>
-                  <View style={s.inputWrap}>
+                  <Text style={[s.label, s.labelRow]}>6-digit code</Text>
+                  <View style={[s.inputWrap, otpFocused && s.focused]}>
                     <TextInput
                       accessibilityLabel="Verification code"
                       style={[s.input, s.otpInput]}
-                      placeholder="••••••"
-                      placeholderTextColor="#8792a7"
+                      placeholder="000000"
+                      placeholderTextColor={placeholderColor}
+                      selectionColor={selectionColor}
+                      cursorColor={blue}
+                      underlineColorAndroid="transparent"
                       value={otp}
                       onChangeText={(val) =>
                         setOtp(val.replace(/\D/g, '').slice(0, 6))
@@ -594,6 +561,8 @@ export default function AuthScreen({
                       keyboardType="number-pad"
                       maxLength={6}
                       autoComplete="one-time-code"
+                      onFocus={() => setOtpFocused(true)}
+                      onBlur={() => setOtpFocused(false)}
                     />
                   </View>
                 </View>
@@ -608,7 +577,7 @@ export default function AuthScreen({
                   disabled={loading || expiryLeft <= 0 || otp.length !== 6}
                   onPress={isReset ? submitVerifyResetOtp : submitVerifyEmail}
                 >
-                  <Text style={[s.primaryText, { fontSize: 18 }]}>
+                  <Text style={s.primaryText}>
                     {loading
                       ? 'Verifying...'
                       : isReset
@@ -668,10 +637,10 @@ export default function AuthScreen({
                 setStep('main');
               }}
             >
-              <Icon name="back" color={blue} />
+              <Ionicons name="arrow-back" size={22} color={blue} />
               <Text style={s.backText}>Back to Login</Text>
             </Pressable>
-            <View style={s.card}>
+            <View style={s.content}>
               <Text accessibilityRole="header" style={s.title}>
                 Forgot Password
               </Text>
@@ -682,7 +651,6 @@ export default function AuthScreen({
               <View style={s.form}>
                 <Field
                   label="Email"
-                  icon="mail"
                   placeholder="name@school.edu"
                   value={resetEmail}
                   onChange={setResetEmail}
@@ -694,7 +662,7 @@ export default function AuthScreen({
                   disabled={loading}
                   onPress={submitForgotPassword}
                 >
-                  <Text style={[s.primaryText, { fontSize: 18 }]}>
+                  <Text style={s.primaryText}>
                     {loading ? 'Sending...' : 'Send Reset Code'}
                   </Text>
                 </Pressable>
@@ -724,7 +692,7 @@ export default function AuthScreen({
             contentContainerStyle={s.page}
             keyboardShouldPersistTaps="handled"
           >
-            <View style={s.card}>
+            <View style={s.content}>
               <Text accessibilityRole="header" style={s.title}>
                 New Password
               </Text>
@@ -733,9 +701,8 @@ export default function AuthScreen({
               </Text>
               <View style={s.form}>
                 <Field
-                  workspace
+                  newPassword
                   label="New Password"
-                  icon="lock"
                   placeholder="Create a strong password"
                   value={newPassword}
                   onChange={setNewPassword}
@@ -743,9 +710,8 @@ export default function AuthScreen({
                   password
                 />
                 <Field
-                  workspace
+                  newPassword
                   label="Confirm Password"
-                  icon="lock"
                   placeholder="Re-enter password"
                   value={confirmPassword}
                   onChange={setConfirmPassword}
@@ -757,7 +723,7 @@ export default function AuthScreen({
                   disabled={loading}
                   onPress={submitResetPassword}
                 >
-                  <Text style={[s.primaryText, { fontSize: 18 }]}>
+                  <Text style={s.primaryText}>
                     {loading ? 'Updating...' : 'Update Password'}
                   </Text>
                 </Pressable>
@@ -780,7 +746,7 @@ export default function AuthScreen({
     return (
       <SafeAreaView style={s.safe}>
         <ScrollView contentContainerStyle={s.page}>
-          <View style={s.card}>
+          <View style={s.content}>
             <Text accessibilityRole="header" style={s.title}>
               Password Updated
             </Text>
@@ -798,7 +764,7 @@ export default function AuthScreen({
                   setStep('main');
                 }}
               >
-                <Text style={[s.primaryText, { fontSize: 18 }]}>
+                <Text style={s.primaryText}>
                   Continue to Login
                 </Text>
               </Pressable>
@@ -816,7 +782,7 @@ export default function AuthScreen({
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <ScrollView
-          contentContainerStyle={[s.page, workspace && s.workspacePage]}
+          contentContainerStyle={[s.page, !workspace && s.loginPage]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
@@ -828,11 +794,11 @@ export default function AuthScreen({
               style={s.back}
               onPress={() => router.replace('/')}
             >
-              <Icon name="back" color={blue} />
+              <Ionicons name="arrow-back" size={22} color={blue} />
               <Text style={s.backText}>Create Workspace</Text>
             </Pressable>
           )}
-          <View style={[s.card, workspace && s.workspaceCard]}>
+          <View style={s.content}>
             {!workspace && (
               <Image
                 source={require('../../assets/images/logo.png')}
@@ -843,40 +809,34 @@ export default function AuthScreen({
             )}
             <Text
               accessibilityRole="header"
-              style={[s.title, workspace && s.workspaceTitle]}
+              style={[s.title, !workspace && s.centered]}
             >
               {workspace ? 'Workspace Setup' : 'Welcome Back'}
             </Text>
-            <Text style={[s.subtitle, workspace && s.workspaceSubtitle]}>
+            <Text style={[s.subtitle, !workspace && s.centered]}>
               {workspace
                 ? 'Set up your school with Gym and Barber services included.'
                 : 'Sign in to manage your school, team and services.'}
             </Text>
-            <View style={[s.form, workspace && s.workspaceForm]}>
+            <View style={s.form}>
               {workspace && (
                 <>
                   <Field
-                    workspace
                     label="School Name"
-                    icon="store"
                     placeholder="Sunrise School"
                     value={business}
                     onChange={setBusiness}
                   />
                   <Field
-                    workspace
                     label="Owner Name"
-                    icon="user"
-                    placeholder="Full Name"
+                    placeholder="Your full name"
                     value={owner}
                     onChange={setOwner}
                   />
                 </>
               )}
               <Field
-                workspace={workspace}
                 label="Email"
-                icon="mail"
                 placeholder={
                   workspace ? 'name@business.com' : 'name@school.edu'
                 }
@@ -885,11 +845,10 @@ export default function AuthScreen({
                 email
               />
               <Field
-                workspace={workspace}
+                newPassword={workspace}
                 label="Password"
-                icon="lock"
                 placeholder={
-                  workspace ? 'Create a strong password' : '••••••••'
+                  workspace ? 'Create a strong password' : 'Enter your password'
                 }
                 value={password}
                 onChange={setPassword}
@@ -959,7 +918,7 @@ export default function AuthScreen({
                     ]}
                   >
                     {remember && (
-                      <Ionicons name="checkmark" size={16} color="white" />
+                      <Ionicons name="checkmark" size={14} color="white" />
                     )}
                   </View>
                   <Text style={s.rememberText}>Remember me</Text>
@@ -969,24 +928,18 @@ export default function AuthScreen({
                 accessibilityRole="button"
                 style={({ pressed }) => [
                   s.primary,
-                  workspace && s.workspacePrimary,
                   pressed && { opacity: 0.8 },
                 ]}
                 disabled={loading}
                 onPress={submitMain}
               >
-                <Text style={[s.primaryText, workspace && { fontSize: 18 }]}>
+                <Text style={s.primaryText}>
                   {loading
                     ? 'Please wait...'
                     : workspace
                       ? 'Continue & Verify Email'
                       : 'Login'}
                 </Text>
-                <Icon
-                  name={workspace ? 'rocket' : 'arrow'}
-                  color="white"
-                  size={26}
-                />
               </Pressable>
             </View>
             {!!notice && (
@@ -1016,9 +969,7 @@ export default function AuthScreen({
                   hitSlop={8}
                   onPress={() => router.push('./create-workspace')}
                 >
-                  <Text style={[s.footerText, { color: '#0054ed' }]}>
-                    Create one
-                  </Text>
+                  <Text style={s.link}>Create one</Text>
                 </Pressable>
               </View>
             )}
@@ -1030,30 +981,15 @@ export default function AuthScreen({
 }
 
 const s = StyleSheet.create({
-  req: { color: '#dc2626', fontWeight: '700' },
   passwordToggle: {
-    minWidth: 44,
-    minHeight: 44,
+    width: 48,
+    minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  passwordRules: {
-    position: 'absolute',
-    bottom: '100%',
-    left: 0,
-    right: 0,
-    marginBottom: 6,
-    gap: 8,
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: '#c6dafb',
-    elevation: 5,
-    boxShadow: '0 3px 12px rgba(20, 52, 106, 0.12)',
-  },
-  progressLabel: { fontSize: 13, fontWeight: '600', color: blue },
-  checks: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  passwordRules: { marginTop: 10, gap: 8 },
+  progressLabel: { fontSize: 13, color: '#52647d' },
+  checks: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 6 },
   passwordRuleRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   passwordRuleText: { fontSize: 13, color: '#52647d' },
   passwordRuleMet: { color: '#15803d', fontWeight: '600' },
@@ -1070,103 +1006,66 @@ const s = StyleSheet.create({
   includedBadge: { fontSize: 12, fontWeight: '600', color: blue },
   moduleTitle: { fontSize: 16, fontWeight: '600', color: '#22324b' },
   moduleDescription: { fontSize: 12, lineHeight: 18, color: '#66758c' },
-  safe: { flex: 1, backgroundColor: '#f7f8fa' },
-  page: { padding: 16, paddingTop: 16, alignItems: 'center', flexGrow: 1 },
-  workspacePage: { paddingTop: 12 },
-  card: {
-    width: '100%',
-    maxWidth: 430,
-    backgroundColor: 'white',
-    borderWidth: 1,
-    borderColor: '#d7dfec',
-    borderRadius: 16,
-    paddingHorizontal: 18,
-    paddingTop: 28,
-    paddingBottom: 24,
+  safe: { flex: 1, backgroundColor: '#ffffff' },
+  page: {
+    flexGrow: 1,
+    alignItems: 'center',
+    paddingHorizontal: 24,
+    paddingTop: 16,
+    paddingBottom: 32,
   },
-  workspaceCard: {
-    maxWidth: 518,
-    paddingHorizontal: 18,
-    paddingTop: 24,
-    paddingBottom: 24,
-    borderColor: '#bec1d8',
-  },
-  brand: { alignSelf: 'center', width: 112, height: 112, marginBottom: 16 },
+  loginPage: { justifyContent: 'center', paddingTop: 32 },
+  content: { width: '100%', maxWidth: 430 },
+  centered: { textAlign: 'center' },
+  brand: { alignSelf: 'center', width: 88, height: 88, marginBottom: 20 },
   title: {
-    textAlign: 'center',
-    fontSize: 30,
-    fontWeight: '600',
-    color: '#1d2021',
-    letterSpacing: -0.7,
-    marginBottom: 12,
+    fontSize: 27,
+    fontWeight: '700',
+    color: '#0f172a',
+    marginBottom: 8,
   },
-  workspaceTitle: { textAlign: 'left', fontWeight: '700' },
-  subtitle: {
-    textAlign: 'center',
-    fontSize: 16,
-    lineHeight: 23,
-    color: '#484b60',
-  },
-  workspaceSubtitle: { textAlign: 'left', fontSize: 17, lineHeight: 25 },
-  form: { marginTop: 24 },
-  workspaceForm: { marginTop: 28 },
-  field: { marginBottom: 20 },
-  workspaceField: { marginBottom: 20 },
+  subtitle: { fontSize: 16, lineHeight: 23, color: '#52606d' },
+  form: { marginTop: 28 },
+  field: { marginBottom: 18 },
   labelRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     flexWrap: 'wrap',
-    gap: 6,
-    marginBottom: 10,
-    paddingHorizontal: 4,
+    columnGap: 8,
+    marginBottom: 6,
   },
-  label: {
-    fontSize: 15,
-    fontWeight: '600',
-    letterSpacing: 0.5,
-    color: '#484b60',
-  },
-  workspaceLabel: {
-    fontSize: 16,
-    fontWeight: '400',
-    letterSpacing: 0,
-    color: '#484b60',
-  },
+  label: { fontSize: 15, fontWeight: '500', color: '#1e293b' },
   inputWrap: {
-    minHeight: 54,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
     borderWidth: 1,
-    borderColor: '#bec1d8',
-    borderRadius: 10,
-    backgroundColor: '#f2f3f5',
-    paddingHorizontal: 14,
-  },
-  workspaceInput: {
-    minHeight: 54,
-    backgroundColor: '#f7f8fa',
-    borderRadius: 9,
+    borderColor: '#cbd5e1',
+    borderRadius: 8,
+    backgroundColor: '#ffffff',
   },
   focused: { borderColor: blue },
   input: {
     flex: 1,
     minWidth: 0,
-    fontSize: 18,
-    color: '#202326',
-    minHeight: 52,
-    paddingVertical: 12,
+    minHeight: 48,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    fontSize: 16,
+    color: '#0f172a',
+    textAlignVertical: 'center',
+    // Hides the browser's own outline; the wrapper border shows focus.
+    outlineStyle: 'solid',
+    outlineWidth: 0,
   },
   otpInput: {
     textAlign: 'center',
-    letterSpacing: 10,
-    fontSize: 24,
-    fontWeight: '700',
-    color: '#09265b',
+    letterSpacing: 8,
+    fontSize: 22,
+    fontWeight: '600',
   },
   expiryPill: {
-    alignSelf: 'center',
+    alignSelf: 'flex-start',
     marginTop: 14,
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -1177,51 +1076,52 @@ const s = StyleSheet.create({
   },
   expiryText: { fontSize: 12, fontWeight: '600', color: blue },
   resendBtn: { marginTop: 16, alignSelf: 'center', paddingVertical: 8 },
-  link: { color: '#0053e5', fontSize: 14, fontWeight: '600' },
+  link: { color: blue, fontSize: 15, fontWeight: '600' },
   remember: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    marginBottom: 28,
+    gap: 10,
+    minHeight: 44,
+    marginTop: -8,
+    marginBottom: 14,
   },
   checkbox: {
-    width: 24,
-    height: 24,
+    width: 20,
+    height: 20,
     borderWidth: 1,
-    borderColor: '#bcc2db',
-    borderRadius: 5,
+    borderColor: '#94a3b8',
+    borderRadius: 4,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  rememberText: { fontSize: 16, flex: 1, color: '#484b60' },
+  rememberText: { fontSize: 15, flex: 1, color: '#1e293b' },
   primary: {
     backgroundColor: blue,
-    minHeight: 56,
-    borderRadius: 10,
+    minHeight: 50,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    flexDirection: 'row',
-    gap: 10,
+    paddingHorizontal: 16,
   },
-  workspacePrimary: { marginTop: 16, minHeight: 56, borderRadius: 14 },
-  primaryText: { color: 'white', fontSize: 22, fontWeight: '600' },
+  primaryText: { color: 'white', fontSize: 17, fontWeight: '600' },
   footer: {
     flexDirection: 'row',
     justifyContent: 'center',
+    alignItems: 'center',
     flexWrap: 'wrap',
     marginTop: 24,
   },
-  footerText: { fontSize: 13, color: '#373d53' },
+  footerText: { fontSize: 15, color: '#52606d' },
   back: {
     width: '100%',
-    maxWidth: 518,
+    maxWidth: 430,
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 8,
-    marginBottom: 20,
+    gap: 10,
+    marginBottom: 12,
   },
-  backText: { color: '#0053e5', fontSize: 20, fontWeight: '600' },
+  backText: { color: blue, fontSize: 17, fontWeight: '600' },
   notice: {
     marginTop: 16,
     backgroundColor: '#eff5ff',
