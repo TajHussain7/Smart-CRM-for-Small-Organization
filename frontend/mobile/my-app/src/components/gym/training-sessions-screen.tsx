@@ -97,7 +97,7 @@ export default function TrainingSessionsScreen() {
       return;
     }
     if (!validTime(time)) {
-      setError('Enter the time in 24-hour format, for example 18:30.');
+      setError('Select a session time.');
       return;
     }
     const parsed = new Date(date.getTime());
@@ -337,8 +337,8 @@ export default function TrainingSessionsScreen() {
                 }}
               />
             )}
-            <Text style={s.label}>Session Time (24-hour)</Text>
-            <TimeField label="Session time, for example 18:30" value={time} onChange={setTime} />
+            <Text style={s.label}>Session Time</Text>
+            <TimeField label="Session time" value={time} onChange={setTime} />
           </View>
           <View style={s.card}>
             <Text style={s.section}>BOOKING DETAILS</Text>

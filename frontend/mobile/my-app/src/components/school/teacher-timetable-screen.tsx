@@ -1,4 +1,5 @@
 import { Calendar } from '../date-picker';
+import { TimeField, validTime } from '../time-field';
 import { RefreshButton } from '../mobile-ui';
 import {
   getTeachers,
@@ -152,11 +153,11 @@ export default function TeacherTimetableScreen({
       return;
     }
     if (
-      !/^([01]\d|2[0-3]):[0-5]\d$/.test(draft.start) ||
-      !/^([01]\d|2[0-3]):[0-5]\d$/.test(draft.end) ||
+      !validTime(draft.start) ||
+      !validTime(draft.end) ||
       draft.start >= draft.end
     ) {
-      setError('Use HH:MM; end time must be after start time.');
+      setError('End time must be after start time.');
       return;
     }
     setSaving(true);
@@ -630,26 +631,35 @@ export default function TeacherTimetableScreen({
                     ]}
                     onChange={(section) => setDraft({ ...draft, section })}
                   />
+                  <View>
+                    <Text style={s.label}>Class title</Text>
+                    <TextInput
+                      accessibilityLabel="Class title"
+                      style={s.input}
+                      value={draft.title}
+                      onChangeText={(title) =>
+                        setDraft((previous) => ({ ...previous, title }))
+                      }
+                      maxLength={100}
+                    />
+                  </View>
                   {(
                     [
-                      ['title', 'Class title'],
-                      ['start', 'Start time (HH:MM, 24-hour)'],
-                      ['end', 'End time (HH:MM, 24-hour)'],
+                      ['start', 'Start time'],
+                      ['end', 'End time'],
                     ] as const
                   ).map(([key, label]) => (
                     <View key={key}>
                       <Text style={s.label}>{label}</Text>
-                      <TextInput
-                        accessibilityLabel={label}
-                        style={s.input}
+                      <TimeField
+                        label={label}
                         value={draft[key]}
-                        onChangeText={(value) =>
+                        onChange={(value) =>
                           setDraft((previous) => ({
                             ...previous,
                             [key]: value,
                           }))
                         }
-                        maxLength={key === 'start' || key === 'end' ? 5 : 100}
                       />
                     </View>
                   ))}

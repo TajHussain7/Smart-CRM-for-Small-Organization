@@ -96,7 +96,7 @@ export function StudentBookings() {
         </View>
         <DateField label="Visit date" value={date} onChange={setDate} />
         {!!studentId && !!date && <Text>Visit month fee: {invoice?.status || 'No invoice found'}</Text>}
-        <TimeField label="Time in PKT (14:30)" value={time} onChange={setTime} />
+        <TimeField label="Visit time (PKT)" value={time} onChange={setTime} />
         {conflict && <Text accessibilityRole="alert">Student or barber already booked within 30 minutes.</Text>}
         <TextInput style={ui.input} placeholder="Notes (optional)" value={notes} onChangeText={setNotes} />
         <Pressable style={[ui.button, (!ready || busy) && { opacity: 0.55 }]} disabled={!ready || busy} onPress={book}>
