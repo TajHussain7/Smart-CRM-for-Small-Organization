@@ -6,7 +6,7 @@ import type { ScheduleRecord } from './teachers';
 export type Named = { _id: string; name: string };
 export type Invoice = {
   _id: string;
-  studentId: Named | null;
+  studentId: (Named & { grade?: string; section?: string }) | null;
   invoiceNumber: string;
   month: number;
   year: number;
@@ -52,7 +52,14 @@ type Dashboard = {
   today: { classes: ScheduleRecord[] };
   fees: { monthlyCollection: number };
 };
-type Payment = { _id: string; amount: number; paidAt: string; method: string };
+export type Payment = {
+  _id: string;
+  amount: number;
+  paidAt: string;
+  method: string;
+  receiptNumber: string;
+  invoiceId: { invoiceNumber: string; studentId: Named | null } | null;
+};
 type Alert = {
   module: 'school' | 'gym' | 'barber';
   scheduledFor?: string;

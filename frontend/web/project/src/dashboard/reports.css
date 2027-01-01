@@ -1,0 +1,45 @@
+.gym-app .report-period,
+.gym-app .g-panel-head .report-controls select {
+  width: auto;
+  min-width: 140px;
+}
+
+.g-panel-head .report-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.report-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+
+.report-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+@media (min-width: 641px) {
+  .gym-app .g-table-wrap .report-number {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (max-width: 1200px) {
+  .report-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+
+@media print {
+  .report-controls {
+    display: none !important;
+  }
+}
