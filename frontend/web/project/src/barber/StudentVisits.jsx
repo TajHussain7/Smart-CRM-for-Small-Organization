@@ -30,7 +30,7 @@ export function VisitActions({ status, client = false, busy, change }) {
   )
 }
 
-export default function StudentVisits({ report = false }) {
+export default function StudentVisits() {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -48,13 +48,13 @@ export default function StudentVisits({ report = false }) {
 
   useEffect(() => {
     let active = true
-    Promise.all([listVisits(), ...(report ? [] : [getStudents(), getBarbers(), getInvoices()])])
+    Promise.all([listVisits(), getStudents(), getBarbers(), getInvoices()])
       .then(([visits, students, team, invoices]) => {
         if (active) setData({ visits, students, team, invoices })
       })
       .catch(err => { if (active) setError(err.message) })
     return () => { active = false }
-  }, [version, report])
+  }, [version])
 
   function refresh() {
     setDetail(null)
@@ -122,13 +122,13 @@ export default function StudentVisits({ report = false }) {
 
   return (
     <div className="ws-section student-visits">
-      {!report && <SectionHeader title="Barber Management"
+      <SectionHeader title="Barber Management"
         subtitle="School facility for registered students with a paid invoice for the visit month."
         tabs={barberTabs} currentTab="#barber-students"
-        actions={<button className="g-button secondary" disabled={busy} onClick={refresh}>Refresh</button>} />}
+        actions={<button className="g-button secondary" disabled={busy} onClick={refresh}>Refresh</button>} />
       {notice && <p className="msg-banner msg-success" role="status">{notice}</p>}
       {error && <p className="msg-banner msg-error" role="alert">{error}</p>}
-      {!report && confirmedTicket && (
+      {confirmedTicket && (
         <div style={{ margin: '16px 0' }} role="status">
           <AnimatedTicket
             key={confirmedTicket.ticketId}
@@ -141,33 +141,30 @@ export default function StudentVisits({ report = false }) {
           />
         </div>
       )}
-      {!report && (
-        <form className="g-panel g-form" onSubmit={book}>
-          <h2>Book student appointment</h2>
-          <div className="g-form-grid">
-            <label>Student
-              <select required value={studentId} onChange={e => setStudent(e.target.value)}>
-                <option value="">Select a student</option>
-                {data.students.map(s => <option key={s._id} value={s._id}>{s.name} · {s.studentId}</option>)}
-              </select>
-            </label>
-            <label>Barber (optional)
-              <input list="barber-team" value={staffName} onChange={e => setStaff(e.target.value)} placeholder="Enter or select staff name" />
-              <datalist id="barber-team">{data.team.map(t => <option key={t._id} value={t.name} />)}</datalist>
-            </label>
-            <label>Visit date<input type="date" required value={date} onChange={e => setDate(e.target.value)} /></label>
-            <label>Time (PKT)<input type="time" required value={time} onChange={e => setTime(e.target.value)} /></label>
-          </div>
-          <label>Notes (optional)<input value={notes} onChange={e => setNotes(e.target.value)} /></label>
-          {studentId && date && <p role="status">Visit month fee: {invoice?.status || 'No invoice found'}</p>}
-          {conflict && <p role="alert">Student or barber already booked within 30 minutes. Choose another time.</p>}
-          <button className="g-button" disabled={busy || !ready}>Book appointment</button>
-        </form>
-      )}
+      <form className="g-panel g-form" onSubmit={book}>
+        <h2>Book student appointment</h2>
+        <div className="g-form-grid">
+          <label>Student
+            <select required value={studentId} onChange={e => setStudent(e.target.value)}>
+              <option value="">Select a student</option>
+              {data.students.map(s => <option key={s._id} value={s._id}>{s.name} · {s.studentId}</option>)}
+            </select>
+          </label>
+          <label>Barber (optional)
+            <input list="barber-team" value={staffName} onChange={e => setStaff(e.target.value)} placeholder="Enter or select staff name" />
+            <datalist id="barber-team">{data.team.map(t => <option key={t._id} value={t.name} />)}</datalist>
+          </label>
+          <label>Visit date<input type="date" required value={date} onChange={e => setDate(e.target.value)} /></label>
+          <label>Time (PKT)<input type="time" required value={time} onChange={e => setTime(e.target.value)} /></label>
+        </div>
+        <label>Notes (optional)<input value={notes} onChange={e => setNotes(e.target.value)} /></label>
+        {studentId && date && <p role="status">Visit month fee: {invoice?.status || 'No invoice found'}</p>}
+        {conflict && <p role="alert">Student or barber already booked within 30 minutes. Choose another time.</p>}
+        <button className="g-button" disabled={busy || !ready}>Book appointment</button>
+      </form>
       <section className="g-panel">
         <div className="g-panel-head">
           <h2>Student appointments ({visits.length})</h2>
-          {report && <button className="g-button secondary" onClick={refresh}>Refresh</button>}
         </div>
         <div className="visit-filters">
           <input type="search" aria-label="Find appointment" placeholder="Student, ID, barber or date" value={query} onChange={e => setQuery(e.target.value)} />
@@ -193,8 +190,8 @@ export default function StudentVisits({ report = false }) {
               {detail?._id === v._id && <p>{detail.notes || 'No notes'} · {format(detail.status)}</p>}
             </div>
             <StatusText status={format(v.status)} />
-            {!report && <VisitActions status={v.status} busy={busy}
-              change={next => submit(() => setVisitStatus(v._id, next), 'Appointment updated.')} />}
+            <VisitActions status={v.status} busy={busy}
+              change={next => submit(() => setVisitStatus(v._id, next), 'Appointment updated.')} />
           </article>
         ))}
       </section>

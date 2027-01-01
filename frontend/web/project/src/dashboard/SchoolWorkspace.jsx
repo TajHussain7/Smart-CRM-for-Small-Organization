@@ -1,11 +1,11 @@
 import { useState, useEffect, useCallback } from 'react'
+import Subscriptions from './Subscriptions'
+import { useSubscription } from './useSubscription'
 import Alerts from './Alerts'
 import FeeInvoiceForm from './FeeInvoiceForm'
 import BarberApp from '../barber/BarberApp'
-import BarberReports from '../barber/BarberReports'
 import TrainingSessions from '../gym/TrainingSessions'
 import GymApp from '../gym/GymApp'
-import { getSessions } from '../api/gym.js'
 import { useWorkspace } from '../workspace-store'
 import { useAccount, clearAccount } from '../account-store'
 import { logout } from '../api/auth.js'
@@ -18,12 +18,14 @@ import StudentProfile from './StudentProfile'
 import Admission from './Admission'
 import AccountSettings from './AccountSettings'
 import Attendance from './Attendance'
+import TeacherAttendance from './TeacherAttendance'
 import NotificationSettings from './NotificationSettings'
+import Reports from './Reports'
 import Icon from '../components/Icon'
 import AiAssistantDrawer from '../components/AiAssistantDrawer'
-import { SectionHeader, VerifiedBadge, LoadingState, ErrorState, EmptyState, StatusText } from '../components/WorkspaceUI'
+import { VerifiedBadge, LoadingState, ErrorState, EmptyState } from '../components/WorkspaceUI'
 import { setStudents } from './students-store'
-import { getSchoolDashboard, getStudents, getPayments } from '../api/school.js'
+import { getStudents } from '../api/school.js'
 import '../gym/gym.css'
 import '../components/workspace-ui.css'
 import './school-workspace.css'
@@ -57,6 +59,12 @@ const navGroups = [
         match: r => r === '#school-teachers' || r.startsWith('#school-timetable'),
       },
       {
+        href: '#school-teacher-attendance',
+        label: 'Teacher Attendance',
+        icon: 'checkCircle',
+        match: r => r === '#school-teacher-attendance',
+      },
+      {
         href: '#school-fees',
         label: 'Fee Management',
         icon: 'fees',
@@ -80,6 +88,7 @@ const navGroups = [
     label: 'System',
     items: [
       { href: '#school-alerts', label: 'Alerts', icon: 'alerts', match: r => r === '#school-alerts' },
+      { href: '#school-subscription', label: 'Subscription', icon: 'settings', match: r => r === '#school-subscription' },
       { href: '#school-notification-settings', label: 'Notification Settings', icon: 'settings', match: r => r === '#school-notification-settings' },
       { href: '#school-reports', label: 'Reports', icon: 'reports', match: r => r === '#school-reports' },
       { href: '#school-settings', label: 'Profile & Settings', icon: 'settings', match: r => r === '#school-settings' },
@@ -88,6 +97,8 @@ const navGroups = [
 ]
 
 function getPageTitle(route) {
+  if (route === '#school-subscription') return 'Subscription'
+  if (route === '#school-teacher-attendance') return 'Teacher Attendance'
   if (route === '#school-dashboard') return 'Workspace Overview'
   if (route === '#school-attendance') return 'Attendance Management'
   if (route === '#students') return 'Student Management'
@@ -101,6 +112,7 @@ function getPageTitle(route) {
   if (route === '#gym-members') return 'Gym Members'
   if (route === '#gym-add-member') return 'Add Students as Members'
   if (route.startsWith('#gym-edit-member/')) return 'Update Gym Membership'
+  if (route.startsWith('#gym-renew-member/')) return 'Renew Gym Membership'
   if (route.startsWith('#gym-member/')) return 'Gym Member Profile'
   if (route === '#gym-reports') return 'Gym Reports'
   if (route === '#barber-students') return 'Barber Management'
@@ -112,284 +124,11 @@ function getPageTitle(route) {
   return 'Workspace'
 }
 
-function buildMonthlyBuckets(payments) {
-  const now = new Date()
-  const buckets = Array.from({ length: 6 }, (_, i) => {
-    const d = new Date(now.getFullYear(), now.getMonth() - 5 + i, 1)
-    return {
-      key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`,
-      month: d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
-      total: 0,
-      count: 0,
-    }
-  })
-  const byKey = new Map(buckets.map(b => [b.key, b]))
-  for (const p of payments) {
-    const rawDate = p.paidAt || p.createdAt
-    if (!rawDate) continue
-    const d = new Date(rawDate)
-    if (Number.isNaN(d.getTime())) continue
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-    const bucket = byKey.get(key)
-    if (bucket) {
-      bucket.total += Number(p.amount) || 0
-      bucket.count += 1
-    }
-  }
-  return buckets
-}
-
-function SchoolReports() {
-  const [summary, setSummary] = useState(null)
-  const [payments, setPayments] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [reload, setReload] = useState(0)
-
-  useEffect(() => {
-    let active = true
-    Promise.all([getSchoolDashboard(), getPayments()])
-      .then(([dash, payRes]) => {
-        if (!active) return
-        setSummary(dash)
-        const list = Array.isArray(payRes) ? payRes : payRes?.data || []
-        setPayments(list)
-        setError('')
-      })
-      .catch(err => {
-        if (active) setError(err.message || 'Failed to load school report metrics.')
-      })
-      .finally(() => {
-        if (active) setLoading(false)
-      })
-    return () => { active = false }
-  }, [reload])
-
-  if (loading) return <LoadingState message="Loading school report data…" />
-  if (error) {
-    return (
-      <ErrorState
-        message={error}
-        onRetry={() => { setError(''); setLoading(true); setReload(v => v + 1) }}
-      />
-    )
-  }
-
-  const monthlyCollection = summary?.fees?.monthlyCollection || 0
-  const totalStudents = summary?.totalStudents || 0
-  const pendingAmount = summary?.fees?.pendingAmount || 0
-  const overdueCount = summary?.fees?.overdueInvoices || 0
-
-  const buckets = buildMonthlyBuckets(payments)
-  const maxTotal = Math.max(...buckets.map(b => b.total), 1)
-  const hasAnyPayments = buckets.some(b => b.total > 0)
-
-  return (
-    <>
-      <div className="ws-kpi-grid">
-        <article className="ws-kpi-card">
-          <span className="ws-kpi-label">Monthly Collection</span>
-          <strong className="ws-kpi-value">Rs. {monthlyCollection.toLocaleString()}</strong>
-        </article>
-        <article className="ws-kpi-card">
-          <span className="ws-kpi-label">Total Enrollment</span>
-          <strong className="ws-kpi-value">{totalStudents.toLocaleString()}</strong>
-        </article>
-        <article className="ws-kpi-card">
-          <span className="ws-kpi-label">Pending Balance</span>
-          <strong className="ws-kpi-value">Rs. {pendingAmount.toLocaleString()}</strong>
-        </article>
-        <article className="ws-kpi-card">
-          <span className="ws-kpi-label">Overdue Invoices</span>
-          <strong className={`ws-kpi-value${overdueCount > 0 ? ' danger' : ''}`}>{overdueCount}</strong>
-        </article>
-      </div>
-
-      <section className="g-panel">
-        <div className="g-panel-head">
-          <div>
-            <h2>Fee Collection Trend</h2>
-            <p className="g-caption">Actual recorded payments over the last 6 months</p>
-          </div>
-        </div>
-        {hasAnyPayments ? (
-          <div className="g-table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Month</th>
-                  <th>Payments</th>
-                  <th>Amount Collected</th>
-                  <th>Relative Share</th>
-                </tr>
-              </thead>
-              <tbody>
-                {buckets.map(bucket => (
-                  <tr key={bucket.key}>
-                    <td><strong>{bucket.month}</strong></td>
-                    <td>{bucket.count}</td>
-                    <td>Rs. {bucket.total.toLocaleString()}</td>
-                    <td style={{ minWidth: 180 }}>
-                      <div className="g-track">
-                        <span style={{ width: `${(bucket.total / maxTotal) * 100}%` }} />
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <EmptyState
-            icon="wallet"
-            title="No fee payments recorded yet"
-            description="Record student fee payments in Fee Management to see monthly collection history here."
-            action={<a className="g-button secondary" href="#school-fees">Open Fee Management</a>}
-          />
-        )}
-      </section>
-    </>
-  )
-}
-
-function GymReport() {
-  const [sessions, setSessions] = useState([])
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(true)
-  const [reload, setReload] = useState(0)
-
-  useEffect(() => {
-    let mounted = true
-    getSessions()
-      .then(items => {
-        if (!mounted) return
-        const list = Array.isArray(items) ? items : items?.data || []
-        setSessions(list)
-        setError('')
-      })
-      .catch(err => {
-        if (mounted) setError(err.message || 'Unable to load gym training sessions.')
-      })
-      .finally(() => {
-        if (mounted) setLoading(false)
-      })
-    return () => { mounted = false }
-  }, [reload])
-
-  if (loading) return <LoadingState message="Loading gym training report…" />
-  if (error) {
-    return (
-      <ErrorState
-        message={error}
-        onRetry={() => { setError(''); setLoading(true); setReload(v => v + 1) }}
-      />
-    )
-  }
-
-  const uniqueStudents = new Set(
-    sessions.map(s => s.studentId?._id || s.studentId || s.memberId?._id).filter(Boolean)
-  ).size
-  const completed = sessions.filter(s => s.status === 'COMPLETED').length
-
-  return (
-    <>
-      <div className="ws-kpi-grid cols-3">
-        <article className="ws-kpi-card">
-          <span className="ws-kpi-label">Total Sessions</span>
-          <strong className="ws-kpi-value">{sessions.length}</strong>
-        </article>
-        <article className="ws-kpi-card">
-          <span className="ws-kpi-label">Students Participating</span>
-          <strong className="ws-kpi-value">{uniqueStudents}</strong>
-        </article>
-        <article className="ws-kpi-card">
-          <span className="ws-kpi-label">Completed Sessions</span>
-          <strong className="ws-kpi-value">{completed}</strong>
-        </article>
-      </div>
-
-      <section className="g-panel">
-        <div className="g-panel-head">
-          <h2>Student Training Sessions</h2>
-          <a className="g-button secondary" href="#gym-training">
-            <Icon name="plus" size={16} />
-            <span>Book Session</span>
-          </a>
-        </div>
-        {sessions.length > 0 ? (
-          <div className="g-table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Student</th>
-                  <th>Trainer</th>
-                  <th>Session Notes</th>
-                  <th>Scheduled</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sessions.map(s => {
-                  const studentName = s.studentId?.name || s.memberId?.name || 'Student'
-                  const trainerName = s.staffName || s.trainerId?.name || 'Unassigned'
-                  const dateObj = s.scheduledAt ? new Date(s.scheduledAt) : null
-                  return (
-                    <tr key={s._id || s.id}>
-                      <td><strong>{studentName}</strong></td>
-                      <td>{trainerName}</td>
-                      <td>{s.notes || 'Training session'}</td>
-                      <td>{dateObj ? dateObj.toLocaleString() : '—'}</td>
-                      <td><StatusText status={(s.status || 'CONFIRMED').replaceAll('_', ' ')} /></td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <EmptyState
-            icon="gym"
-            title="No training sessions recorded yet"
-            description="Book a student gym training session to track participation and completion here."
-            action={<a className="g-button" href="#gym-training">Book Training Session</a>}
-          />
-        )}
-      </section>
-    </>
-  )
-}
-
-function SharedReports({ initial }) {
-  const [section, setSection] = useState(initial)
-
-  return (
-    <div className="ws-section">
-      <SectionHeader
-        title="Workspace Reports"
-        subtitle="Review real-time performance across School, Gym, and Barber operations."
-        tabs={[
-          { id: 'School', label: 'School', icon: 'students' },
-          { id: 'Gym', label: 'Gym', icon: 'gym' },
-          { id: 'Barber', label: 'Barber', icon: 'scissors' },
-        ]}
-        currentTab={section}
-        onTabSelect={setSection}
-        actions={
-          <button type="button" className="g-button secondary" onClick={() => window.print()}>
-            <Icon name="print" size={16} />
-            <span>Print Report</span>
-          </button>
-        }
-      />
-      {section === 'School' ? <SchoolReports /> : section === 'Gym' ? <GymReport /> : <BarberReports />}
-    </div>
-  )
-}
-
 export default function SchoolWorkspace({ route: requested, onLogout }) {
   const config = useWorkspace()
   const account = useAccount()
   const auth = useAuth()
+  const { data: access, error: accessError, refresh } = useSubscription()
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [menu, setMenu] = useState(false)
 
@@ -405,7 +144,14 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
       })
   }, [])
 
-  let route = requested
+  function allowed(path) {
+    if (['#school-settings', '#school-subscription'].includes(path)) return true
+    if (path.startsWith('#gym-')) return access?.gym
+    if (path.startsWith('#barber-')) return access?.barber
+    return access?.school
+  }
+
+  let route = allowed(requested) ? requested : '#school-subscription'
   if (['#gym-dashboard', '#barber-dashboard'].includes(route)) route = '#school-dashboard'
   if (['#gym-alerts', '#barber-alerts'].includes(route)) route = '#school-alerts'
   const reportTab = route === '#barber-reports' ? 'Barber' : route === '#gym-reports' ? 'Gym' : 'School'
@@ -482,7 +228,7 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
           {navGroups.map(group => (
             <div className="ws-nav-group" key={group.label}>
               <p className="ws-nav-group-label">{group.label}</p>
-              {group.items.map(item => (
+              {group.items.filter(item => allowed(item.href)).map(item => (
                 <a
                   key={item.href}
                   href={item.href}
@@ -521,6 +267,10 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
         </div>
       </aside>
 
+      <div className="g-mobile-bar" aria-hidden="true">
+        <img src="/crm-logo.png" alt="" />
+        <span>Smart CRM</span>
+      </div>
       <button
         type="button"
         className="g-menu"
@@ -529,7 +279,7 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
         aria-expanded={menu}
         onClick={() => setMenu(open => !open)}
       >
-        <Icon name={menu ? 'chevronLeft' : 'chevronRight'} size={18} />
+        <Icon name={menu ? 'close' : 'menu'} size={20} />
       </button>
 
       <button
@@ -546,14 +296,21 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
 
       <div className="g-main">
         <main className="g-content">
-          {route === '#school-dashboard' ? (
-            <SchoolDashboard />
+          {accessError ? (
+            <ErrorState message={accessError} onRetry={refresh} />
+          ) : !access ? <LoadingState message="Loading subscription..." /> :
+            route === '#school-subscription' ? (
+              <Subscriptions account={access} refresh={refresh} />
+          ) : route === '#school-teacher-attendance' ? (
+            <TeacherAttendance />
+          ) : route === '#school-dashboard' ? (
+            <SchoolDashboard access={access} />
           ) : route === '#school-attendance' ? (
             <Attendance />
           ) : route === '#students' ? (
             <Students />
           ) : route === '#school-admission' ? (
-            <Admission />
+            <Admission gym={access.gym} />
           ) : isStudentProfile ? (
             <StudentProfile key={route} studentId={decodeURIComponent(route.slice(9))} />
           ) : route === '#school-teachers' ? (
@@ -575,7 +332,7 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
           ) : route === '#school-notification-settings' ? (
             <NotificationSettings />
           ) : route === '#school-reports' ? (
-            <SharedReports key={reportTab} initial={reportTab} />
+            <Reports access={access} key={reportTab + access.plan} initial={reportTab} />
           ) : route === '#school-settings' ? (
             <AccountSettings />
           ) : route === '#school-settings/verify-email' ? (

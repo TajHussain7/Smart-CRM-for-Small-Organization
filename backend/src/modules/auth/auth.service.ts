@@ -1,5 +1,6 @@
 import { Admin } from "./admin.model";
 import { EmailOtp } from "./otp.model";
+import { trial } from "../subscriptions/policy";
 import { Workspace } from "../workspaces/workspace.model";
 import { hashPassword, comparePassword } from "../../common/utils/password";
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from "../../common/utils/jwt";
@@ -171,11 +172,12 @@ export const verifyRegistrationOtp = async (rawEmail: string, otp: string) => {
 
     workspace = await Workspace.create({
       name: pending.businessName,
+      subscription: trial(),
       ownerName: pending.name,
       ownerEmail: email,
-      schoolEnabled: pending.schoolEnabled ?? true,
-      gymEnabled: pending.gymEnabled ?? true,
-      barberEnabled: pending.barberEnabled ?? true,
+      schoolEnabled: true,
+      gymEnabled: true,
+      barberEnabled: true,
     });
 
     try {
@@ -583,12 +585,9 @@ export const refreshAccessToken = async (refreshToken: string) => {
 };
 
 export const loginDemoAdmin = async () => {
-  // Find the designated demo workspace (by isDemo: true or fallback to name DEMO_WORKSPACE)
-  let workspace = await Workspace.findOne({ isDemo: true });
-  if (!workspace) {
-    workspace = await Workspace.findOne({ name: /demo/i });
-  }
-
+  // No password is required here, so only the explicit flag counts.
+  // Never match by name: a customer's workspace name may contain "demo".
+  const workspace = await Workspace.findOne({ isDemo: true });
   if (!workspace) {
     throw new UnauthorizedError("Demo Workspace is not initialized yet. Please seed demo data in MongoDB Atlas.");
   }

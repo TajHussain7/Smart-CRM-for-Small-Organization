@@ -1,3 +1,4 @@
+import { workspaceAccess } from "../modules/subscriptions/access";
 import cron from "node-cron";
 import { Notification, INotification } from "../modules/notifications/notification.model";
 import {
@@ -107,10 +108,11 @@ export const sendPendingAlertsJob = async (now: Date = new Date()): Promise<{
       }
 
       // Re-check channel switch right before sending (Requirement #4)
-      if (!isChannelEnabled(settings, alert.type, alert.channel)) {
+      const rights = await workspaceAccess(wsId);
+      if (!rights[alert.module] || !isChannelEnabled(settings, alert.type, alert.channel)) {
         alert.status = NotificationStatus.CANCELLED;
         alert.lockedAt = undefined;
-        alert.lastError = `Cancelled: ${alert.channel} notifications disabled for ${alert.type}`;
+        alert.lastError = !rights[alert.module] ? "Module unavailable on this subscription" : `Cancelled: ${alert.channel} notifications disabled for ${alert.type}`;
         await alert.save();
         stats.cancelled += 1;
         continue;

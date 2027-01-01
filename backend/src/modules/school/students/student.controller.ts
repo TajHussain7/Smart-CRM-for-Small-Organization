@@ -55,6 +55,12 @@ export const search = async (
       excludeGymMembers: excludeGymMembers === "true",
       gymMembersOnly: gymMembersOnly === "true",
     });
+    if (!res.locals.rights.gym) {
+      for (const item of result.items) {
+        item.gymMembership = null;
+        item.isGymMember = false;
+      }
+    }
     return sendSuccess(res, 200, "Students searched successfully", result);
   } catch (error) {
     next(error);

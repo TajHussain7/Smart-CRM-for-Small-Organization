@@ -38,6 +38,12 @@ jobs:
       - name: Run TypeScript type-check
         run: npm run typecheck
 
+      - name: Type-check unit tests
+        run: npm run typecheck:unit
+
+      - name: Run unit tests
+        run: npm run test:unit
+
       - name: Run production build
         run: npm run build
 

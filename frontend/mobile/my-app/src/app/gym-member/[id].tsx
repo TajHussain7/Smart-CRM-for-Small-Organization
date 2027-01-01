@@ -69,6 +69,11 @@ export default function MemberProfile() {
               {!!data.email && <Text>{data.email}</Text>}
               {!!data.classes?.length && <Text>Classes: {data.classes.join(', ')}</Text>}
               {!!data.notes && <Text>{data.notes}</Text>}
+              <Pressable style={ui.button} onPress={() =>
+                router.push({ pathname: '/gym-renew/[id]', params: { id: data._id } })
+              }>
+                <Text style={ui.white}>Renew membership</Text>
+              </Pressable>
               <Pressable style={ui.button} onPress={() => setDraft(data)}>
                 <Text style={ui.white}>Edit member</Text>
               </Pressable>

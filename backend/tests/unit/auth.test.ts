@@ -3,7 +3,7 @@ import { loginSchema, registerSchema } from '../../src/modules/auth/auth.validat
 describe('Authentication validation', () => {
   test('TC-UT-01: rejects registration without businessName', () => {
     const result = registerSchema.safeParse({
-      name: 'FYP Test User', email: 'unit@example.com', password: 'unit-only-fixture',
+      name: 'FYP Test User', email: 'unit@example.com', password: 'Unit-only-fixture1',
     });
     expect(result.success).toBe(false);
     expect(result.error?.issues).toEqual([

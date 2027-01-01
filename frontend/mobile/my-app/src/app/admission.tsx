@@ -1,3 +1,5 @@
+import { useLive } from '@/components/live-data';
+import { subscription } from '@/api/subscription';
 import { tuitionFor } from '@/components/school/tuition';
 import { studentGrades, type GymPlan } from '@/api/students';
 import { useState } from 'react';
@@ -26,6 +28,7 @@ const sections = [
 ];
 
 export default function AdmissionPage() {
+  const { data: access } = useLive(subscription);
   const [draft, setDraft] = useState<Admission>(empty);
   const fee = tuitionFor(draft.grade, draft.kinship);
   const [enrollGym, setEnrollGym] = useState(false);
@@ -139,7 +142,7 @@ export default function AdmissionPage() {
             />
           </View>
         </View>
-        <Pressable
+        {access?.gym && <Pressable
           accessibilityRole="checkbox"
           accessibilityState={{ checked: enrollGym }}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 }}
@@ -160,8 +163,8 @@ export default function AdmissionPage() {
             {enrollGym && <Text style={{ color: 'white', fontSize: 13, fontWeight: '700' }}>✓</Text>}
           </View>
           <Text>Enroll student in Gym Membership</Text>
-        </Pressable>
-        {enrollGym && (
+        </Pressable>}
+        {access?.gym && enrollGym && (
           <Select
             label="Gym Membership Plan"
             required
@@ -188,7 +191,7 @@ export default function AdmissionPage() {
           setSaving(true);
           setError('');
           try {
-            const student = await admitStudent({ ...draft, enrollGym, gymPlan });
+            const student = await admitStudent({ ...draft, enrollGym: !!access?.gym && enrollGym, gymPlan });
             router.replace({
               pathname: '/student/[id]',
               params: { id: student._id },

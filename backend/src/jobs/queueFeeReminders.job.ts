@@ -1,3 +1,4 @@
+import { access } from "../modules/subscriptions/policy";
 import cron from "node-cron";
 import { Workspace } from "../modules/workspaces/workspace.model";
 import { Invoice } from "../modules/school/invoices/invoice.model";
@@ -31,13 +32,15 @@ export const queueFeeRemindersJob = async (
 ): Promise<{ checked: number; queued: number }> => {
   const timeZone = getAppTimezone();
   const workspaces = await Workspace.find({ schoolEnabled: true })
-    .select("_id name")
+    .select("_id name schoolEnabled gymEnabled barberEnabled subscription")
     .lean();
 
   let checked = 0;
   let queued = 0;
 
   for (const ws of workspaces) {
+    const rights = access(ws);
+    if (!rights.school) continue;
     const workspaceId = ws._id.toString();
     const organizationName = ws.name || "Smart CRM";
     const settings = await getEffectiveNotificationSettings(workspaceId);

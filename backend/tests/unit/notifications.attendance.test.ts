@@ -20,6 +20,7 @@ import { enqueueNotification } from "../../src/modules/notifications/notificatio
 import {
   scheduleAbsenceNotifications,
   markAttendance,
+  bulkMarkAttendance,
   updateAttendance,
 } from "../../src/modules/school/attendance/attendance.service";
 import { Attendance } from "../../src/modules/school/attendance/attendance.model";
@@ -246,6 +247,54 @@ describe("Attendance absence scheduling & cancellation", () => {
     expect(upsertSpy).not.toHaveBeenCalled();
   });
 
+  test("bulkMarkAttendance saves a class in one write and cancels stale absence alerts", async () => {
+    const other = new mongoose.Types.ObjectId();
+    jest.spyOn(Student, "find").mockResolvedValue([{ _id: studentId }, { _id: other }] as any);
+    const write = jest.spyOn(Attendance, "bulkWrite").mockResolvedValue({} as any);
+    const saved = [studentId, other].map((id) => ({
+      _id: new mongoose.Types.ObjectId(),
+      studentId: { _id: id },
+      status: AttendanceStatus.PRESENT,
+    }));
+    jest.spyOn(Attendance, "find").mockReturnValue({
+      populate: jest.fn().mockResolvedValue(saved),
+    } as any);
+    const cancelSpy = jest.spyOn(Notification, "updateMany").mockResolvedValue({ modifiedCount: 0 } as any);
+
+    await bulkMarkAttendance({
+      workspaceId: wsId,
+      date: "2026-12-27",
+      records: [studentId, other].map((id) => ({
+        studentId: id.toString(),
+        status: AttendanceStatus.PRESENT,
+      })),
+    });
+
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(write.mock.calls[0][0]).toHaveLength(2);
+    expect(cancelSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ sourceId: { $in: saved.map((item) => item._id) } }),
+      expect.anything()
+    );
+  });
+
+  test("bulkMarkAttendance saves nothing when a student is not in the workspace", async () => {
+    jest.spyOn(Student, "find").mockResolvedValue([{ _id: studentId }] as any);
+    const write = jest.spyOn(Attendance, "bulkWrite").mockResolvedValue({} as any);
+
+    await expect(
+      bulkMarkAttendance({
+        workspaceId: wsId,
+        date: "2026-12-27",
+        records: [studentId, new mongoose.Types.ObjectId()].map((id) => ({
+          studentId: id.toString(),
+          status: AttendanceStatus.PRESENT,
+        })),
+      })
+    ).rejects.toThrow("Student not found");
+    expect(write).not.toHaveBeenCalled();
+  });
+
   test("markAttendance cancels pending absence alerts when changed to PRESENT", async () => {
     jest.spyOn(Student, "findOne").mockResolvedValue({ _id: studentId, name: "Ali" } as any);
     jest.spyOn(Attendance, "findOneAndUpdate").mockReturnValue({
@@ -304,6 +353,12 @@ describe("Attendance absence scheduling & cancellation", () => {
 describe("Pending alerts dispatcher reliability", () => {
   const wsId = new mongoose.Types.ObjectId();
 
+  beforeEach(() => {
+    jest.spyOn(Workspace, "findById").mockReturnValue({
+      lean: jest.fn().mockResolvedValue({ _id: wsId, schoolEnabled: true }),
+    } as never);
+  });
+
   test("recovers stuck PROCESSING alerts older than timeout", async () => {
     const updateSpy = jest.spyOn(Notification, "updateMany").mockResolvedValue({ modifiedCount: 2 } as any);
     const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
@@ -328,6 +383,7 @@ describe("Pending alerts dispatcher reliability", () => {
     const fakeAlert = {
       _id: new mongoose.Types.ObjectId(),
       workspaceId: wsId,
+      module: "school",
       channel: NotificationChannel.WHATSAPP,
       type: NotificationType.ATTENDANCE_ALERT,
       contact: "923001234567",
@@ -364,6 +420,7 @@ describe("Pending alerts dispatcher reliability", () => {
     const retryAlert = {
       _id: new mongoose.Types.ObjectId(),
       workspaceId: wsId,
+      module: "school",
       channel: NotificationChannel.WHATSAPP,
       type: NotificationType.ATTENDANCE_ALERT,
       contact: "923001234567",

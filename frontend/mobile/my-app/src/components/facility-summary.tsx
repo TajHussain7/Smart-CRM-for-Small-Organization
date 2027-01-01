@@ -33,7 +33,8 @@ export default function FacilitySummary({
   ] as const;
   return (
     <View style={[u.row, { alignItems: 'stretch' }]}>
-      {cards.map((item) => (
+      {cards.filter(item => item.route === '/students' ||
+        (item.route === '/gym-training' ? records?.access.gym : records?.access.barber)).map((item) => (
         <Pressable
           key={item.label}
           accessibilityRole="button"

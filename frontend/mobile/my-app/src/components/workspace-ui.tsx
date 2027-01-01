@@ -18,6 +18,7 @@ export function WorkspacePage({
   children,
   control,
   active,
+  footer,
 }: {
   title: string;
   children: ReactNode;
@@ -25,6 +26,8 @@ export function WorkspacePage({
     import('react-native').RefreshControlProps
   >;
   active?: 'Alerts' | 'Tasks';
+  /** Stays visible below the scrolling content. */
+  footer?: ReactNode;
 }) {
   return (
     <SafeAreaView style={ui.safe}>
@@ -44,6 +47,7 @@ export function WorkspacePage({
         >
           {children}
         </ScrollView>
+        {footer}
         <SchoolBottomNav active={active} />
       </KeyboardAvoidingView>
     </SafeAreaView>

@@ -309,7 +309,8 @@
 }
 
 .g-content {
-  padding: 28px 32px 48px;
+  /* The bottom space lets content scroll clear of the assistant button. */
+  padding: 28px 32px 104px;
   width: 100%;
   max-width: 1480px;
   margin: 0 auto;
@@ -659,6 +660,30 @@
   overflow-x: auto;
 }
 
+/* Tablets: wrap cell text to fit; if a table still scrolls, actions stay in view. */
+@media (min-width: 641px) and (max-width: 1200px) {
+  .gym-app .g-table-wrap table {
+    white-space: normal;
+  }
+  .gym-app .g-table-wrap :is(th, td) {
+    padding-inline: 8px;
+  }
+  .g-table-wrap .ws-text-btn {
+    padding-inline: 0;
+    text-align: left;
+  }
+  .g-table-wrap td[data-label^='Action'],
+  .g-table-wrap:has(td[data-label^='Action']) th:last-child {
+    position: sticky;
+    right: 0;
+    background: var(--g-surface);
+    box-shadow: -1px 0 0 var(--g-border-light);
+  }
+  .gym-app .g-table-wrap:has(td[data-label^='Action']) th:last-child {
+    background: var(--color-bg-alt);
+  }
+}
+
 .gym-app table {
   border-collapse: collapse;
   width: 100%;
@@ -795,6 +820,15 @@
 }
 
 .g-form {
+  margin: 0;
+}
+
+.g-form > * + *,
+.gym-app .g-form > * + h3 {
+  margin-top: 16px;
+}
+
+form.ws-section {
   margin: 0;
 }
 
@@ -1076,6 +1110,7 @@
 }
 
 .g-menu,
+.g-mobile-bar,
 .sidebar-toggle {
   display: none;
 }
@@ -1138,7 +1173,7 @@
     --sidebar-width: 232px;
   }
   .g-content {
-    padding: 24px 24px 40px;
+    padding: 24px 24px 104px;
   }
   .g-metrics {
     gap: 12px;
@@ -1154,28 +1189,51 @@
   }
   .g-sidebar {
     transform: translateX(-100%);
-    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+    visibility: hidden;
+    transition: transform var(--transition-base), visibility var(--transition-base);
   }
   .g-sidebar.open {
     transform: translateX(0);
+    visibility: visible;
+    transition: transform var(--transition-base);
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
   }
   .g-main {
     margin-left: 0;
   }
   .school-web .g-main {
-    padding-top: 48px;
+    padding-top: 56px;
+  }
+  .g-mobile-bar {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 8;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-left: 64px;
+    background: var(--g-surface);
+    border-bottom: 1px solid var(--g-border);
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .g-mobile-bar img {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
   }
   .g-menu {
     position: fixed;
-    top: 14px;
-    left: 0;
+    top: 6px;
+    left: 10px;
     z-index: 21;
     padding: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 38px;
-    height: 38px;
+    width: 44px;
+    height: 44px;
     border: 1px solid var(--g-border);
     border-radius: 8px;
     background: var(--g-surface);
@@ -1198,6 +1256,10 @@
   .g-form-layout {
     grid-template-columns: 1fr;
   }
+  /* Stacked panels are spaced by the grid gap only. */
+  :is(.g-columns, .g-form-layout, .ns-grid, .tt-layout, .training-layout) > .g-panel {
+    margin-bottom: 0;
+  }
   .g-actions {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1214,13 +1276,7 @@
 
 @media (max-width: 640px) {
   .g-content {
-    padding: 20px 16px 36px;
-  }
-  .g-admin-identity strong {
-    display: none;
-  }
-  .g-admin {
-    padding: 3px;
+    padding: 20px 16px 88px;
   }
   .g-metrics {
     grid-template-columns: 1fr;
@@ -1249,11 +1305,85 @@
   .g-plans label {
     flex-wrap: wrap;
   }
+
+  /* Table rows become cards: every column and action is visible. */
+  .g-table-wrap {
+    overflow: visible;
+  }
+  .g-table-wrap :is(table, tbody, tr) {
+    display: block;
+  }
+  .gym-app .g-table-wrap table {
+    white-space: normal;
+  }
+  .g-table-wrap thead {
+    display: none;
+  }
+  .g-table-wrap tr {
+    border: 1px solid var(--g-border);
+    border-radius: 10px;
+    padding: 6px 14px;
+  }
+  .g-table-wrap tr + tr {
+    margin-top: 12px;
+  }
+  .gym-app .g-table-wrap td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-width: 0 !important;
+    min-height: 40px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--g-border-light);
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+  .g-table-wrap td:first-child .g-caption {
+    margin-left: auto;
+  }
+  .gym-app .g-table-wrap td:first-child:has(.g-caption) {
+    flex-wrap: wrap;
+    gap: 2px 12px;
+  }
+  .g-table-wrap td:first-child:has(.g-caption)::before {
+    content: none;
+  }
+  .gym-app .g-table-wrap td:last-child {
+    border-bottom: 0;
+  }
+  .g-table-wrap td::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--g-muted);
+    text-align: left;
+  }
+  .gym-app .g-table-wrap td:first-child {
+    padding-block: 10px;
+    text-align: left;
+    font-size: 14px;
+  }
+  .g-table-wrap td:first-child:has(.g-person)::before {
+    content: none;
+  }
+  .g-table-wrap td .g-track {
+    flex: 1;
+    max-width: 160px;
+  }
+  .g-table-wrap .ws-row-actions {
+    justify-content: flex-end;
+    gap: 0 8px;
+  }
 }
 
 @media print {
   .g-sidebar,
   .g-menu,
+  .g-mobile-bar,
+  .ai-fab-logo,
+  .ai-drawer,
   .sidebar-toggle,
   .ws-page-actions,
   .ws-subnav,

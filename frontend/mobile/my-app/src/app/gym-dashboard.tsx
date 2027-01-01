@@ -1,2 +1,6 @@
 import { Redirect } from 'expo-router';
-export default function LegacyRoute(){return <Redirect href='/school-dashboard'/>;}
+export default function LegacyRoute()
+
+{
+    return <Redirect href='/school-dashboard'/>;
+}

@@ -163,17 +163,17 @@ function SessionList() {
                         : []
                   return (
                     <tr key={session._id}>
-                      <td>
+                      <td data-label="Student">
                         <strong>{session.studentId?.name || 'Unavailable student'}</strong>
                         {session.studentId?.studentId && (
                           <div className="g-caption">{session.studentId.studentId}</div>
                         )}
                       </td>
-                      <td>{session.staffName || 'Unassigned'}</td>
-                      <td>{new Date(session.scheduledAt).toLocaleString()}</td>
-                      <td>{session.notes || 'Training'}</td>
-                      <td><StatusText status={(session.status || 'CONFIRMED').replaceAll('_', ' ')} /></td>
-                      <td>
+                      <td data-label="Trainer">{session.staffName || 'Unassigned'}</td>
+                      <td data-label="Date &amp; Time">{new Date(session.scheduledAt).toLocaleString()}</td>
+                      <td data-label="Session">{session.notes || 'Training'}</td>
+                      <td data-label="Status"><StatusText status={(session.status || 'CONFIRMED').replaceAll('_', ' ')} /></td>
+                      <td data-label="Actions">
                         <div className="ws-row-actions">
                           {nextStatuses.length === 0 ? (
                             <span className="g-muted" style={{ fontSize: 12 }}>—</span>
