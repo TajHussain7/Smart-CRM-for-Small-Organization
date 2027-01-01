@@ -93,9 +93,13 @@ export class ApiError extends Error {
     super(message);
   }
 }
-async function send(path: string, options: RequestInit = {}) {
+type RequestOptions = RequestInit & { timeoutMs?: number };
+async function send(
+  path: string,
+  { timeoutMs = 20000, ...options }: RequestOptions = {},
+) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 20000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     return await fetch(API_BASE_URL + path, {
       ...options,
@@ -177,7 +181,7 @@ async function refresh() {
 }
 async function fetchResponse(
   path: string,
-  options: RequestInit = {},
+  options: RequestOptions = {},
   authenticated = true,
 ): Promise<Response> {
   if (authenticated && !accessToken) await refresh();
@@ -201,7 +205,7 @@ async function fetchResponse(
 
 export async function request<T>(
   path: string,
-  options: RequestInit = {},
+  options: RequestOptions = {},
   authenticated = true,
 ): Promise<T> {
   return parse<T>(await fetchResponse(path, options, authenticated));

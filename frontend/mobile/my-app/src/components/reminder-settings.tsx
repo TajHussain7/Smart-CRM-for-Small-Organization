@@ -272,7 +272,7 @@ export function ReminderSettings({
           <ScrollView
             key={key + String(!!selected)}
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={[u.content, { gap: 14 }]}
+            contentContainerStyle={[u.content, { gap: 14, paddingBottom: 32 }]}
           >
             {loading && !data && <ActivityIndicator color={blue} />}
             {!!notice && !selected && (

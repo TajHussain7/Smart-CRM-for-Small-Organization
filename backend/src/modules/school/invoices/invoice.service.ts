@@ -7,7 +7,7 @@ import { nextInvoiceNumber } from "../../../common/utils/invoiceNumber";
 import { NotFoundError, BadRequestError } from "../../../common/errors";
 import { Workspace } from "../../workspaces/workspace.model";
 import { cancelPendingNotifications } from "../../notifications/notificationQueue.service";
-const DUE_DAY_OF_MONTH = 10;
+export const DUE_DAY_OF_MONTH = 10;
 
 const mapInvoiceStatusToFeeStatus = (
   status: InvoiceStatus
@@ -67,23 +67,27 @@ interface GenerateInvoicesInput {
   workspaceId: string;
   month: number;
   year: number;
+  /** Limits which students are invoiced. Everyone is when it is left out. */
+  students?: Record<string, unknown>;
 }
 
 export const generateMonthlyInvoices = async (input: GenerateInvoicesInput) => {
-  const students = await Student.find({ workspaceId: input.workspaceId });
+  const students = await Student.find({ ...input.students, workspaceId: input.workspaceId });
+  const invoiced = new Set(
+    (
+      await Invoice.distinct("studentId", {
+        workspaceId: input.workspaceId,
+        month: input.month,
+        year: input.year,
+      })
+    ).map(String)
+  );
   const dueDate = new Date(input.year, input.month - 1, DUE_DAY_OF_MONTH);
   let created = 0;
   let skipped = 0;
 
   for (const student of students) {
-    const existing = await Invoice.findOne({
-      workspaceId: input.workspaceId,
-      studentId: student._id,
-      month: input.month,
-      year: input.year,
-    });
-
-    if (existing) {
+    if (invoiced.has(String(student._id))) {
       skipped++;
       continue;
     }

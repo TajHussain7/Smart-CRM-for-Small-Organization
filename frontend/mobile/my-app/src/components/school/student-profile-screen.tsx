@@ -357,6 +357,7 @@ const s = StyleSheet.create({
   },
   content: {
     padding: 16,
+    paddingBottom: 84,
     gap: 12,
     width: '100%',
     maxWidth: 640,

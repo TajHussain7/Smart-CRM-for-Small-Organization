@@ -10,7 +10,8 @@ export function askCrmAssistant(message, history = []) {
     method: 'POST',
     body: JSON.stringify({
       message,
-      history: history.slice(-6),
+      // The backend rejects earlier messages longer than 1200 characters.
+      history: history.slice(-6).map(({ role, content }) => ({ role, content: content.slice(0, 1200) })),
     }),
   })
 }

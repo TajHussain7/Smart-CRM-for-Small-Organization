@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from './responsive-text';
+import { AssistantButton } from './assistant/assistant-button';
 import { SchoolBottomNav } from './school/school-navigation';
 export function WorkspacePage({
   title,
@@ -47,8 +48,9 @@ export function WorkspacePage({
         >
           {children}
         </ScrollView>
+        <AssistantButton />
         {footer}
-        <SchoolBottomNav active={active} />
+        <SchoolBottomNav active={active} assistant={false} />
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -139,7 +141,9 @@ export const ui = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12 },
   title: { fontSize: 23, fontWeight: '700', color: '#0755d7' },
   content: {
-    paddingVertical: 16,
+    paddingTop: 16,
+    // Lets the last item scroll clear of the assistant button.
+    paddingBottom: 84,
     paddingHorizontal: '4%',
     gap: 18,
     width: '100%',

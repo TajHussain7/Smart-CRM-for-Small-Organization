@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Text } from '../responsive-text';
+import { AssistantButton } from '../assistant/assistant-button';
 import WorkspaceMenu from '../workspace-menu';
 import Icon from './school-icon';
 
@@ -14,31 +15,37 @@ const destinations = [
 
 export function SchoolBottomNav({
   active,
+  assistant = true,
 }: {
   active?: (typeof destinations)[number]['label'];
+  /** Turn off when the page places the assistant button itself. */
+  assistant?: boolean;
 }) {
   return (
-    <View style={s.bar}>
-      {destinations.map((item) => (
-        <Pressable
-          key={item.label}
-          accessibilityRole="tab"
-          accessibilityLabel={item.label}
-          accessibilityState={{ selected: active === item.label }}
-          style={[s.tab, active === item.label && s.selected]}
-          onPress={() => router.replace(item.route)}
-        >
-          <Icon
-            name={item.icon}
-            color={active === item.label ? '#0755d7' : '#59677e'}
-            size={22}
-          />
-          <Text style={[s.label, active === item.label && s.selectedLabel]}>
-            {item.label}
-          </Text>
-        </Pressable>
-      ))}
-    </View>
+    <>
+      {assistant && <AssistantButton />}
+      <View style={s.bar}>
+        {destinations.map((item) => (
+          <Pressable
+            key={item.label}
+            accessibilityRole="tab"
+            accessibilityLabel={item.label}
+            accessibilityState={{ selected: active === item.label }}
+            style={[s.tab, active === item.label && s.selected]}
+            onPress={() => router.replace(item.route)}
+          >
+            <Icon
+              name={item.icon}
+              color={active === item.label ? '#0755d7' : '#59677e'}
+              size={22}
+            />
+            <Text style={[s.label, active === item.label && s.selectedLabel]}>
+              {item.label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+    </>
   );
 }
 
