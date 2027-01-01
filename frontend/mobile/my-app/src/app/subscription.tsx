@@ -1,9 +1,8 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { request } from '@/api/client';
-import { management, type Access, type School } from '@/api/subscription';
-import { DateField } from '@/components/date-picker';
-import { Text, TextInput } from '@/components/responsive-text';
+import { management, type Access } from '@/api/subscription';
+import { Text } from '@/components/responsive-text';
 import { useLive } from '@/components/live-data';
 import { Select, WorkspacePage, ui } from '@/components/workspace-ui';
 
@@ -24,71 +23,9 @@ function Button({ label, onPress, disabled }: { label: string; onPress: () => vo
   </Pressable>;
 }
 
-type Register = {
-  teachers: { _id: string; name: string; subject: string }[];
-  records: { _id: string; teacherId: string; status: string; notes?: string }[];
-};
-
-function RegisterDay({ path, date }: { path: string; date: string }) {
-  const load = useCallback(() => request<Register>(path + '?date=' + date), [date, path]);
-  const { data, loading, saving, feedback, submit, refresh } = useLive(load);
-  const [teacherId, choose] = useState('');
-  const [status, mark] = useState('');
-  const [notes, edit] = useState('');
-  const [confirm, ask] = useState(false);
-  const record = data?.records.find(r => r.teacherId === teacherId);
-  const busy = loading || saving;
-
-  function select(id: string) {
-    const row = data?.records.find(r => r.teacherId === id);
-    choose(id);
-    mark(row?.status || '');
-    edit(row?.notes || '');
-    ask(false);
-  }
-  async function save(remove = false) {
-    const url = record ? path + '/' + record._id : path;
-    const payload = record ? { status, notes } : { teacherId, date, status, notes };
-    const ok = await submit(() => request(url, {
-      method: remove ? 'DELETE' : record ? 'PATCH' : 'POST',
-      body: remove ? undefined : JSON.stringify(payload),
-    }), remove ? 'Attendance removed.' : 'Attendance saved.');
-    if (ok) select('');
-  }
-  return <View style={ui.card}>
-    {feedback}
-    <Button label="Refresh register" disabled={busy} onPress={() => { select(''); void refresh(); }} />
-    {data && <>
-      <Text>{data.teachers.length ? data.records.length + ' attendance entries' : 'No teachers registered.'}</Text>
-      <Select label="Teacher" value={teacherId} onChange={select}
-        options={data.teachers.map(t => ({
-          value: t._id,
-          label: [t.name, t.subject, data.records.find(r => r.teacherId === t._id)?.status || 'Unmarked'].join(' / '),
-        }))} />
-      {!!teacherId && <>
-        <Select label="Status" options={['PRESENT','ABSENT','LATE','LEAVE'].map(option)} value={status} onChange={mark} />
-        <TextInput style={ui.input} placeholder="Notes (optional)" value={notes} onChangeText={edit} maxLength={500} />
-        <Button label={record ? 'Update attendance' : 'Mark attendance'} disabled={busy || !status} onPress={() => save()} />
-        {record && <Button label={confirm ? 'Confirm deletion of this entry' : 'Delete entry'} disabled={busy}
-          onPress={() => confirm ? save(true) : ask(true)} />}
-        {confirm && <Button label="Keep entry" onPress={() => ask(false)} />}
-      </>}
-    </>}
-  </View>;
-}
-
-function Attendance({ school }: { school: School }) {
-  const [date, setDate] = useState(() => new Date(Date.now() + 18000000).toISOString().slice(0,10));
-  return <>
-    <DateField label="Attendance date" value={date} onChange={setDate} />
-    {!!date && <RegisterDay key={date} path={'/subscriptions/' + school._id + '/teacher-attendance'} date={date} />}
-  </>;
-}
-
 export default function SubscriptionPage() {
   const { data, control, feedback, submit, saving, loading } = useLive(management);
   const [id, select] = useState('');
-  const [mode, setMode] = useState('SUBSCRIPTION');
   const [term, setTerm] = useState('1');
   const [action, setAction] = useState('');
   const school = data?.schools.find(w => w._id === id);
@@ -110,12 +47,9 @@ export default function SubscriptionPage() {
         <Text style={ui.title}>Super Admin</Text>
         <Select label="Workspace" value={id} onChange={v => { select(v); setAction(''); }}
           options={data.schools.map(w => ({ value: w._id, label: w.name + ' / ' + w._id.slice(-6) }))} />
-        <Select label="Manage" value={mode} onChange={v => { setMode(v); setAction(''); }}
-          options={[option('SUBSCRIPTION'), { value: 'ATTENDANCE', label: 'Teacher attendance' }]} />
       </View>
       {school && <Info item={school} />}
-      {school && mode === 'ATTENDANCE' && school.school && <Attendance key={id} school={school} />}
-      {school && mode === 'SUBSCRIPTION' && <View style={ui.card}>
+      {school && <View style={ui.card}>
         <Select label="Action" value={action} onChange={setAction} options={[
           'ACTIVATE',
           ...(paid && school.status !== 'SUSPENDED' ? ['RENEW'] : []),

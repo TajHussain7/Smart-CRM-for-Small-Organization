@@ -8,6 +8,7 @@ import workspaceRoutes from "../modules/workspaces/workspace.routes";
 // School
 import schoolStudentRoutes from "../modules/school/students/student.routes";
 import schoolTeacherRoutes from "../modules/school/teachers/teacher.routes";
+import teacherAttendanceRoutes from "../modules/school/teachers/teacherAttendance.routes";
 import schoolAttendanceRoutes from "../modules/school/attendance/attendance.routes";
 import schoolInvoiceRoutes from "../modules/school/invoices/invoice.routes";
 import classScheduleRoutes from "../modules/school/schedule/classSchedule.routes";
@@ -40,6 +41,7 @@ router.use("/ai", aiRoutes);
 // School management
 router.use("/school/students", schoolStudentRoutes);
 router.use("/school/teachers", schoolTeacherRoutes);
+router.use("/school/teacher-attendance", teacherAttendanceRoutes);
 router.use("/school/attendance", schoolAttendanceRoutes);
 router.use("/school/invoices", schoolInvoiceRoutes);
 router.use("/school/schedule", classScheduleRoutes);

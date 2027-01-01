@@ -18,6 +18,7 @@ import StudentProfile from './StudentProfile'
 import Admission from './Admission'
 import AccountSettings from './AccountSettings'
 import Attendance from './Attendance'
+import TeacherAttendance from './TeacherAttendance'
 import NotificationSettings from './NotificationSettings'
 import Reports from './Reports'
 import Icon from '../components/Icon'
@@ -58,6 +59,12 @@ const navGroups = [
         match: r => r === '#school-teachers' || r.startsWith('#school-timetable'),
       },
       {
+        href: '#school-teacher-attendance',
+        label: 'Teacher Attendance',
+        icon: 'checkCircle',
+        match: r => r === '#school-teacher-attendance',
+      },
+      {
         href: '#school-fees',
         label: 'Fee Management',
         icon: 'fees',
@@ -82,7 +89,6 @@ const navGroups = [
     items: [
       { href: '#school-alerts', label: 'Alerts', icon: 'alerts', match: r => r === '#school-alerts' },
       { href: '#school-subscription', label: 'Subscription', icon: 'settings', match: r => r === '#school-subscription' },
-      { href: '#school-teacher-attendance', label: 'Teacher Attendance', icon: 'teachers', match: r => r === '#school-teacher-attendance' },
       { href: '#school-notification-settings', label: 'Notification Settings', icon: 'settings', match: r => r === '#school-notification-settings' },
       { href: '#school-reports', label: 'Reports', icon: 'reports', match: r => r === '#school-reports' },
       { href: '#school-settings', label: 'Profile & Settings', icon: 'settings', match: r => r === '#school-settings' },
@@ -139,7 +145,6 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
   }, [])
 
   function allowed(path) {
-    if (path === '#school-teacher-attendance') return access?.superAdmin
     if (['#school-settings', '#school-subscription'].includes(path)) return true
     if (path.startsWith('#gym-')) return access?.gym
     if (path.startsWith('#barber-')) return access?.barber
@@ -294,8 +299,10 @@ export default function SchoolWorkspace({ route: requested, onLogout }) {
           {accessError ? (
             <ErrorState message={accessError} onRetry={refresh} />
           ) : !access ? <LoadingState message="Loading subscription..." /> :
-            route === '#school-subscription' || route === '#school-teacher-attendance' ? (
-              <Subscriptions key={route} account={access} refresh={refresh} attendance={route === '#school-teacher-attendance'} />
+            route === '#school-subscription' ? (
+              <Subscriptions account={access} refresh={refresh} />
+          ) : route === '#school-teacher-attendance' ? (
+            <TeacherAttendance />
           ) : route === '#school-dashboard' ? (
             <SchoolDashboard access={access} />
           ) : route === '#school-attendance' ? (

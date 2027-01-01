@@ -1,4 +1,4 @@
-# Workspace subscriptions and teacher attendance
+# Workspace subscriptions
 
 Deploy the backend before the web and mobile clients. Both clients use the authenticated subscription API.
 
@@ -10,7 +10,7 @@ Deploy the backend before the web and mobile clients. Both clients use the authe
 
 ## Manage access
 
-On web use Subscription or Teacher Attendance in the sidebar. On mobile open Subscription from the workspace menu and select a workspace and management mode.
+On web use Subscription in the sidebar. On mobile open Subscription from the workspace menu. Then select a workspace. A Super Admin only manages plans; teacher attendance belongs to each workspace.
 
 New workspaces get a 14-day free trial with every module after email verification. Existing workspaces keep their module flags under LEGACY until a plan is assigned. BASIC is the only paid plan and includes School, Gym and Barber. Stored STANDARD and PREMIUM records from earlier versions are treated as BASIC and keep their expiry date. This is manual activation without automatic billing or payment collection.
 
@@ -22,9 +22,13 @@ All paths below use /api/v1 and Bearer authentication. GET /subscriptions/me is 
 
 - GET /subscriptions lists workspace IDs, names, access, expiry and revision.
 - PATCH /subscriptions/{workspaceId} accepts action and the latest numeric revision. ACTIVATE requires plan (BASIC) and months. RENEW requires months. SUSPEND, RESUME and EXPIRE take neither. Refresh after a 409 conflict.
-- GET /subscriptions/{workspaceId}/teacher-attendance?date=YYYY-MM-DD returns teachers and daily records.
-- POST to the same path without the query accepts teacherId, date, status and optional notes up to 500 characters. A unique database index limits each teacher to one record per school day. Ensure the index exists before accepting writes when automatic index creation is disabled.
-- PATCH /subscriptions/{workspaceId}/teacher-attendance/{id} updates status and optional notes.
-- DELETE at the same record URL permanently removes that attendance entry. The teacher profile remains intact.
 
-Valid attendance values are PRESENT, ABSENT, LATE and LEAVE. The selected school must have active School access.
+## Teacher attendance
+
+Each workspace admin marks their own teachers under Teacher Attendance on web and mobile. The workspace comes from the access token, so no workspace ID is sent, and the workspace must have active School access.
+
+- GET /school/teacher-attendance?date=YYYY-MM-DD returns teachers and daily records.
+- POST /school/teacher-attendance accepts date and records, each with teacherId, status and optional notes up to 500 characters. It marks new entries and updates existing ones. A unique database index limits each teacher to one record per day. Ensure the index exists before accepting writes when automatic index creation is disabled.
+- DELETE /school/teacher-attendance/{id} permanently removes that entry. The teacher profile remains intact.
+
+Valid attendance values are PRESENT, ABSENT, LATE and LEAVE.

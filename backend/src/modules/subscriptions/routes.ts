@@ -7,7 +7,6 @@ import { sendSuccess } from "../../common/utils/apiResponse";
 import { Workspace } from "../workspaces/workspace.model";
 import { Admin } from "../auth/admin.model";
 import { access, transition, Subscription } from "./policy";
-import attendance from "./teacherAttendance";
 
 const router = Router();
 const months = z.union([z.literal(1), z.literal(12)]);
@@ -109,5 +108,4 @@ router.patch("/:workspaceId", async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-router.use("/:workspaceId/teacher-attendance", attendance);
 export default router;

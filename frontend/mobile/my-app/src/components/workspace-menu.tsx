@@ -14,6 +14,7 @@ const destinations = [
   ['Attendance Management', 'calendar', '/bulk-attendance'],
   ['Fee Management', 'fees', '/fee-management'],
   ['Timetable', 'calendar', '/teacher-timetable'],
+  ['Teacher Attendance', 'calendar', '/teacher-attendance'],
   ['Gym Training', 'gym', '/gym-training'],
   ['Barber Management', 'calendar', '/barber/student-visits'],
   ['Barber Clients', 'people', '/barber/clients'],
