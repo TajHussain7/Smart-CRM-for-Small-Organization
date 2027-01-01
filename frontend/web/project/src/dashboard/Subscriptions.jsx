@@ -1,6 +1,6 @@
 import Icon from '../components/Icon'
 import { SectionHeader } from '../components/WorkspaceUI'
-import { planState, readable, rupees, TRIAL_DAYS } from './plan-format'
+import { longDate, planState, readable, rupees, TRIAL_DAYS } from './plan-format'
 import SuperAdmin from './SuperAdmin'
 
 const modules = ['school', 'gym', 'barber']
@@ -8,15 +8,15 @@ const modules = ['school', 'gym', 'barber']
 function summary({ plan, status }, date) {
   if (status === 'SUSPENDED') return 'Your plan is paused. Your records are safe, and the modules open again when it is resumed.'
   if (status === 'EXPIRED') {
-    return `Your ${plan === 'TRIAL' ? 'free trial' : 'plan'} has ended. Your records are safe, and the modules open again when Basic is activated.`
+    return `Your ${plan === 'TRIAL' ? 'free trial' : 'plan'} has ended. Your records are safe, and the modules open again when Basic is ${plan === 'TRIAL' ? 'activated' : 'renewed'}.`
   }
   if (plan === 'LEGACY') return 'Your workspace keeps its existing access with no expiry date.'
-  return plan === 'TRIAL' ? `You are using the free trial. Every module is open until ${date}.` : `Your paid plan is running until ${date}.`
+  return plan === 'TRIAL' ? `You are using the free trial. Every module is open until ${date}.` : `Your paid plan is valid until ${date}. Renew it for the next month to keep access after that.`
 }
 
 export default function Subscriptions({ account, refresh }) {
   const state = planState(account)
-  const date = account.expiresAt && new Date(account.expiresAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+  const date = account.expiresAt && longDate(account.expiresAt)
   const showDays = state.active && state.days !== null
   return <div className="ws-section">
     <SectionHeader title="Subscription" subtitle="Your current plan and what it includes."
@@ -52,7 +52,7 @@ export default function Subscriptions({ account, refresh }) {
       </div>
       {account.plan !== 'LEGACY' && <p>{account.superAdmin
         ? 'To change this plan, use Manage plan next to your name in Users below.'
-        : 'To start or renew the Basic plan, contact your Super Admin.'}</p>}
+        : 'To start or renew the Basic plan, contact your Super Admin.'} Basic runs by calendar month, from the 1st to the last day.</p>}
     </section>
     {account.superAdmin && <SuperAdmin monthlyPrice={account.monthlyPrice} refresh={refresh} />}
   </div>

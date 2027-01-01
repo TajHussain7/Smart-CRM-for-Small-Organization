@@ -16,3 +16,5 @@ export function planState({ plan, status, expiresAt }) {
     tone: !active ? 'bad' : days !== null && days <= 3 ? 'warn' : plan === 'TRIAL' ? 'trial' : 'good',
   }
 }
+
+export const longDate = value => new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })

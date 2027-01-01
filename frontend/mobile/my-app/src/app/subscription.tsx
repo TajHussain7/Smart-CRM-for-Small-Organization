@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { request } from '@/api/client';
-import { management, readable, type Owner } from '@/api/subscription';
+import { longDate, management, readable, type Owner } from '@/api/subscription';
 import DeviceAnalytics from '@/components/device-analytics';
 import PlanCard, { rupees } from '@/components/plan-card';
 import { Text, TextInput } from '@/components/responsive-text';
@@ -52,6 +52,7 @@ export default function SubscriptionPage() {
 
   function manage(owner: Owner) {
     const paid = !['LEGACY', 'TRIAL'].includes(owner.plan);
+    const until = owner.terms?.find(item => String(item.months) === term);
     return <>
       <Select label="Action" value={action} onChange={setAction} options={[
         'ACTIVATE',
@@ -60,12 +61,15 @@ export default function SubscriptionPage() {
         ...(owner.status === 'SUSPENDED' ? ['RESUME'] : []),
         ...(owner.status !== 'EXPIRED' ? ['EXPIRE'] : []),
       ].map(option)} />
-      {action === 'ACTIVATE' && <Text style={ui.note}>Basic plan. Activation replaces the current term immediately.</Text>}
+      {action === 'ACTIVATE' && <Text style={ui.note}>Basic plan. Activation replaces the current term.</Text>}
       {['ACTIVATE', 'RENEW'].includes(action) && <Select label="Term" value={term} onChange={setTerm}
         options={[1, 12].map(n => ({
           value: String(n),
           label: (n === 1 ? '1 month' : '12 months') + (monthly ? ' · ' + rupees(monthly * n) : ''),
         }))} />}
+      {until && ['ACTIVATE', 'RENEW'].includes(action) && (
+        <Text>Valid until {longDate(action === 'ACTIVATE' ? until.activateUntil : until.renewUntil)}</Text>
+      )}
       {!!action && <Button label={'Confirm ' + action.toLowerCase() + ' / ' + owner.name}
         disabled={busy} onPress={() => commit(owner)} />}
     </>;

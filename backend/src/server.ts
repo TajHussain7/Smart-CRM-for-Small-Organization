@@ -6,6 +6,7 @@ import { schedulePendingAlertsJob } from "./jobs/sendPendingAlerts.job";
 import { scheduleFeeRemindersJob } from "./jobs/queueFeeReminders.job";
 import { scheduleMembershipRemindersJob } from "./jobs/queueMembershipReminders.job";
 import { scheduleAppointmentRemindersJob } from "./jobs/queueAppointmentReminders.job";
+import { scheduleSubscriptionRemindersJob } from "./jobs/queueSubscriptionReminders.job";
 
 const startServer = async () => {
   await connectDB();
@@ -14,6 +15,7 @@ const startServer = async () => {
   scheduleFeeRemindersJob();
   scheduleMembershipRemindersJob();
   scheduleAppointmentRemindersJob();
+  scheduleSubscriptionRemindersJob();
   app.listen(env.port, () => {
     console.log(`Server listening on port ${env.port} (${env.nodeEnv})`);
   });

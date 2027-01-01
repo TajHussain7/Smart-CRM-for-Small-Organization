@@ -9,7 +9,8 @@ export type NotificationSourceType =
   | "member"
   | "barber_booking"
   | "school_appointment"
-  | "gym_session";
+  | "gym_session"
+  | "subscription";
 
 export interface INotification extends Document {
   workspaceId: Types.ObjectId;
@@ -88,6 +89,7 @@ const notificationSchema = new Schema<INotification>(
         "barber_booking",
         "school_appointment",
         "gym_session",
+        "subscription",
       ],
     },
     sourceId: { type: Schema.Types.ObjectId },

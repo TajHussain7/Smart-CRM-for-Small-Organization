@@ -1,3 +1,5 @@
+import { getDateStringInTimezone, parseLocalDateTimeToUtc } from "../../common/utils/timezone";
+
 export type PaidPlan = "BASIC";
 export const TRIAL_DAYS = 14;
 export type Subscription = {
@@ -40,11 +42,26 @@ export function access(workspace: {
   };
 }
 
-function addMonths(base: Date, months: number) {
-  const end = new Date(base);
-  end.setUTCMonth(base.getUTCMonth() + months + 1, 0);
-  end.setUTCDate(Math.min(base.getUTCDate(), end.getUTCDate()));
-  return end;
+/**
+ * Paid terms follow the calendar: the month containing start is the first one
+ * covered, and access ends with the last moment of the last month (local time).
+ */
+function endOfTerm(start: Date, months: number) {
+  const [year, month] = getDateStringInTimezone(start).split("-").map(Number);
+  const next = new Date(Date.UTC(year, month - 1 + months, 1)).toISOString().slice(0, 10);
+  return new Date(parseLocalDateTimeToUtc(next, "00:00")!.getTime() - 1);
+}
+
+type Current = Pick<Subscription, "plan" | "expiresAt">;
+
+// A running trial is never cut short: the paid month is the one in which it ends.
+export function activateUntil({ plan, expiresAt }: Current, months: number, now: Date) {
+  return endOfTerm(plan === "TRIAL" && expiresAt && expiresAt > now ? expiresAt : now, months);
+}
+
+// Renewal continues from the current expiry, or covers this month if that has passed.
+export function renewUntil({ expiresAt }: Current, months: number, now: Date) {
+  return endOfTerm(expiresAt && expiresAt > now ? new Date(expiresAt.getTime() + 1) : now, months);
 }
 
 export function transition(current: ReturnType<typeof access>, change: Change, now: Date): Subscription {
@@ -53,10 +70,10 @@ export function transition(current: ReturnType<typeof access>, change: Change, n
   };
   switch (change.action) {
     case "ACTIVATE":
-      return { ...next, plan: change.plan, expiresAt: addMonths(now, change.months) };
+      return { ...next, plan: change.plan, expiresAt: activateUntil(current, change.months, now) };
     case "RENEW":
       if (current.plan === "LEGACY" || current.plan === "TRIAL" || current.status === "SUSPENDED") break;
-      return { ...next, expiresAt: addMonths(current.expiresAt && current.expiresAt > now ? current.expiresAt : now, change.months) };
+      return { ...next, expiresAt: renewUntil(current, change.months, now) };
     case "SUSPEND":
       if (current.status === "ACTIVE") return { ...next, status: "SUSPENDED" };
       break;

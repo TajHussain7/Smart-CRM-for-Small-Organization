@@ -4,7 +4,7 @@ import Icon from '../components/Icon'
 import { SectionHeader, LoadingState, ErrorState, EmptyState, StatusText } from '../components/WorkspaceUI'
 import './alerts.css'
 
-const ALERT_TYPES = ['Fee Reminder', 'Appointment Reminder', 'Membership Reminder', 'Attendance Alert']
+const ALERT_TYPES = ['Fee Reminder', 'Appointment Reminder', 'Membership Reminder', 'Attendance Alert', 'Subscription Reminder']
 const AUTO_REFRESH_INTERVAL_MS = 30_000
 const VISIBILITY_REFRESH_MIN_AGE_MS = 5_000
 
@@ -12,6 +12,7 @@ function alertIconName(type) {
   if (type === 'Fee Reminder') return 'fees'
   if (type === 'Membership Reminder') return 'gym'
   if (type === 'Attendance Alert') return 'tasks'
+  if (type === 'Subscription Reminder') return 'clock'
   return 'calendar'
 }
 
@@ -289,7 +290,7 @@ export default function Alerts({ module }) {
                   {entry.lastError && upperStatus !== 'SENT' && <small>{entry.lastError}</small>}
                   <div className="al-meta">
                     <StatusText status={upperStatus} />
-                    <span>{(entry.module || 'school').toUpperCase()}</span>
+                    {entry.type !== 'Subscription Reminder' && <span>{(entry.module || 'school').toUpperCase()}</span>}
                     <span>{entry.channel}</span>
                     {upperStatus === 'FAILED' && (
                       <button

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
-import { planState, readable, TRIAL_DAYS, type management } from '@/api/subscription';
+import { longDate, planState, readable, TRIAL_DAYS, type management } from '@/api/subscription';
 import { tones } from './plan-badge';
 import { Text } from './responsive-text';
 import { ui } from './workspace-ui';
@@ -12,18 +12,16 @@ const types: Record<string, string> = { TRIAL: 'Free', BASIC: 'Paid', LEGACY: 'E
 function summary({ plan, status }: Account, date: string) {
   if (status === 'SUSPENDED') return 'Your plan is paused. Your records are safe, and the modules open again when it is resumed.';
   if (status === 'EXPIRED') {
-    return `Your ${plan === 'TRIAL' ? 'free trial' : 'plan'} has ended. Your records are safe, and the modules open again when Basic is activated.`;
+    return `Your ${plan === 'TRIAL' ? 'free trial' : 'plan'} has ended. Your records are safe, and the modules open again when Basic is ${plan === 'TRIAL' ? 'activated' : 'renewed'}.`;
   }
   if (plan === 'LEGACY') return 'Your workspace keeps its existing access with no expiry date.';
-  return plan === 'TRIAL' ? `You are using the free trial. Every module is open until ${date}.` : `Your paid plan is running until ${date}.`;
+  return plan === 'TRIAL' ? `You are using the free trial. Every module is open until ${date}.` : `Your paid plan is valid until ${date}. Renew it for the next month to keep access after that.`;
 }
 
 export default function PlanCard({ account }: { account: Account }) {
   const state = planState(account);
   const tone = tones[state.tone];
-  const date = account.expiresAt
-    ? new Date(account.expiresAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
-    : 'No expiry';
+  const date = account.expiresAt ? longDate(account.expiresAt) : 'No expiry';
   const days = state.active ? state.days : null;
   const used = Math.max(0, TRIAL_DAYS - (days ?? 0));
   const facts = [
@@ -75,7 +73,7 @@ export default function PlanCard({ account }: { account: Account }) {
         <Text style={ui.note}>
           {account.superAdmin
             ? 'To change this plan, use Manage plan under your name in Users below.'
-            : 'To start or renew the Basic plan, contact your Super Admin.'}
+            : 'To start or renew the Basic plan, contact your Super Admin.'} Basic runs by calendar month, from the 1st to the last day.
         </Text>
       )}
     </View>

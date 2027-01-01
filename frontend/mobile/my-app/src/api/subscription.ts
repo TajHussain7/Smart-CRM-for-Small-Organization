@@ -17,6 +17,7 @@ export type Owner = Plan & {
   ownerEmail: string;
   createdAt: string;
   own: boolean;
+  terms: { months: number; activateUntil: string; renewUntil: string }[];
 };
 export const subscription = () =>
   request<Access & { superAdmin: boolean; monthlyPrice: number | null }>('/subscriptions/me');
@@ -27,6 +28,8 @@ export async function management() {
 }
 
 export const TRIAL_DAYS = 14;
+export const longDate = (value: string) =>
+  new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 export const readable = (value: string) => value[0].toUpperCase() + value.slice(1).toLowerCase();
 const names: Record<string, string> = { TRIAL: 'Free trial', BASIC: 'Basic (Paid)', LEGACY: 'Legacy plan' };
 
