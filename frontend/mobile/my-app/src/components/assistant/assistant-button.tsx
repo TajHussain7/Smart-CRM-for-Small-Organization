@@ -1,13 +1,12 @@
-import { useRef, useState } from 'react';
-import {
-  Platform,
-  Pressable,
-  StyleSheet,
-  View,
-  type GestureResponderEvent,
-  type PointerEvent,
-} from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
 import { AssistantChat } from './assistant-chat';
 import { AssistantLogo } from './assistant-logo';
 import {
@@ -22,12 +21,9 @@ const HEADER = 60;
 // A finger moves a little during a normal tap. Anything further is a drag.
 const DRAG_DISTANCE = 8;
 
-const between = (value: number, low: number, high: number) =>
-  Math.max(low, Math.min(value, Math.max(low, high)));
-
-/** Lets a fast mouse leave the button without ending the drag. Touch does this itself. */
-function followPointer({ target, nativeEvent }: PointerEvent) {
-  (target as unknown as Element).setPointerCapture(nativeEvent.pointerId);
+function between(value: number, low: number, high: number) {
+  'worklet';
+  return Math.max(low, Math.min(value, Math.max(low, high)));
 }
 
 /**
@@ -40,57 +36,75 @@ export function AssistantButton() {
   const [page, setPage] = useState({ width: 0, height: 0 });
   const insets = useSafeAreaInsets();
   const saved = useAssistantPosition();
-  const start = useRef({ x: 0, y: 0, right: 0, bottom: 0 });
   const dragged = useRef(false);
 
   // The saved place may not fit this screen, for example with the keyboard open.
-  const fit = (right: number, bottom: number) =>
-    page.width
-      ? {
-          right: between(right, EDGE, page.width - SIZE - EDGE),
-          bottom: between(
-            bottom,
-            EDGE,
-            page.height - insets.top - HEADER - SIZE - EDGE,
-          ),
-        }
-      : { right, bottom };
-  const position = fit(saved.right, saved.bottom);
+  const maxRight = page.width ? page.width - SIZE - EDGE : Infinity;
+  const maxBottom = page.width
+    ? page.height - insets.top - HEADER - SIZE - EDGE
+    : Infinity;
+  const fitRight = between(saved.right, EDGE, maxRight);
+  const fitBottom = between(saved.bottom, EDGE, maxBottom);
 
-  function touchStart({ nativeEvent }: GestureResponderEvent) {
-    dragged.current = false;
-    start.current = {
-      x: nativeEvent.pageX,
-      y: nativeEvent.pageY,
-      ...position,
-    };
-    // Leave the touch to the button, so that a tap still opens the chat.
-    return false;
+  const right = useSharedValue(fitRight);
+  const bottom = useSharedValue(fitBottom);
+  const moveX = useSharedValue(0);
+  const moveY = useSharedValue(0);
+
+  useEffect(() => {
+    right.set(fitRight);
+    bottom.set(fitBottom);
+  }, [right, bottom, fitRight, fitBottom]);
+
+  function dragStart() {
+    dragged.current = true;
   }
 
-  function isDrag({ nativeEvent }: GestureResponderEvent) {
-    return (
-      Math.hypot(
-        nativeEvent.pageX - start.current.x,
-        nativeEvent.pageY - start.current.y,
-      ) > DRAG_DISTANCE
-    );
-  }
-
-  function drag({ nativeEvent }: GestureResponderEvent) {
-    const { x, y, right, bottom } = start.current;
-    moveAssistant(
-      fit(right + x - nativeEvent.pageX, bottom + y - nativeEvent.pageY),
-    );
-  }
-
-  function dragEnd() {
+  function dragEnd(place: { right: number; bottom: number }) {
     // A browser also sends a click when a drag ends, which must not open the chat.
     setTimeout(() => {
       dragged.current = false;
     }, 100);
+    moveAssistant(place);
     void saveAssistantPosition();
   }
+
+  // These callbacks run on the UI thread, so the button follows the finger
+  // without waiting for React.
+  const pan = usePanGesture({
+    minDistance: DRAG_DISTANCE,
+    onActivate: () => {
+      'worklet';
+      scheduleOnRN(dragStart);
+    },
+    onUpdate: (event) => {
+      'worklet';
+      const nextRight = right.get() - event.translationX;
+      const nextBottom = bottom.get() - event.translationY;
+      moveX.set(right.get() - between(nextRight, EDGE, maxRight));
+      moveY.set(bottom.get() - between(nextBottom, EDGE, maxBottom));
+    },
+    onDeactivate: () => {
+      'worklet';
+      // The transform is only for the drag. Android looks for later touches
+      // where the layout placed the button, so the layout takes over here.
+      const place = {
+        right: right.get() - moveX.get(),
+        bottom: bottom.get() - moveY.get(),
+      };
+      right.set(place.right);
+      bottom.set(place.bottom);
+      moveX.set(0);
+      moveY.set(0);
+      scheduleOnRN(dragEnd, place);
+    },
+  });
+
+  const place = useAnimatedStyle(() => ({
+    right: right.get(),
+    bottom: bottom.get(),
+    transform: [{ translateX: moveX.get() }, { translateY: moveY.get() }],
+  }));
 
   return (
     <View
@@ -99,34 +113,22 @@ export function AssistantButton() {
         setPage({ width: layout.width, height: layout.y })
       }
     >
-      <View
-        // Moved by layout, not by a transform: Android looks for touches
-        // outside the parent only where the layout placed the button.
-        style={[s.place, position]}
-        onPointerDown={Platform.OS === 'web' ? followPointer : undefined}
-        onStartShouldSetResponderCapture={touchStart}
-        onMoveShouldSetResponderCapture={isDrag}
-        onResponderGrant={() => {
-          dragged.current = true;
-        }}
-        onResponderMove={drag}
-        onResponderRelease={dragEnd}
-        onResponderTerminate={dragEnd}
-        onResponderTerminationRequest={() => false}
-      >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Open AI Assistant"
-          onPress={() => {
-            if (!dragged.current) setOpen(true);
-          }}
-          style={({ pressed }) => [s.button, pressed && s.pressed]}
-        >
-          <View style={s.logo}>
-            <AssistantLogo size={38} />
-          </View>
-        </Pressable>
-      </View>
+      <GestureDetector gesture={pan}>
+        <Animated.View style={[s.place, place]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open AI Assistant"
+            onPress={() => {
+              if (!dragged.current) setOpen(true);
+            }}
+            style={({ pressed }) => [s.button, pressed && s.pressed]}
+          >
+            <View style={s.logo}>
+              <AssistantLogo size={38} />
+            </View>
+          </Pressable>
+        </Animated.View>
+      </GestureDetector>
       {open && <AssistantChat onClose={() => setOpen(false)} />}
     </View>
   );
